@@ -122,13 +122,14 @@ function copyLink() {
 
 function switchTab(tab) {
   currentTab = tab;
-  ['comparison','basic','ranking','settings'].forEach(t => {
+  ['today','comparison','basic','ranking','settings'].forEach(t => {
     $(`tpanel-${t}`).classList.toggle('hidden', t !== tab);
     $(`ttab-${t}`).classList.toggle('ttab-on', t === tab);
   });
-  if (tab === 'settings') { loadStudents(); renderOffDays(); renderBasicStart(); }
+  if (tab === 'settings') { loadStudents(); renderOffDays(); renderBasicStart(); renderGame(); }
   if (tab === 'ranking') loadRanking();
   if (tab === 'basic') loadBasic();
+  if (tab === 'today') loadToday();
   if (tab === 'comparison') { initCompareDates(); loadComparison(); }
 }
 
@@ -291,6 +292,38 @@ function loadBasic(force) {
   return loadTrackGrid(gridTrack, force);
 }
 
+/* ═══ 오늘 — 번호 순 표: 지금 레벨 · 지난번 → 오늘 맞힌 개수 · 오늘 목표 · 오늘 통과 여부 (기준은 levels.js todayGoal) ═══ */
+function loadToday(force) {
+  const tb = $('tTodayBody'), code = currentClass.code;
+  tb.innerHTML = '<tr><td colspan="6" class="px-4 py-4 text-center text-gray-500">불러오는 중...</td></tr>';
+  DB.getToday(code, currentClass.basicStart, force).then(list => {
+    if (currentTab !== 'today' || !currentClass || currentClass.code !== code) return;
+    let nDone = 0, nTry = 0, nNone = 0;
+    const md = d => d ? `${Number(d.slice(5, 7))}/${Number(d.slice(8))}` : '';
+    tb.innerHTML = list.map(it => {
+      const g = it.goal;
+      if (!g) return `<tr class="border-b"><td class="px-3 py-2 text-center font-bold">${esc(it.no)}</td>
+        <td class="px-3 py-2 text-slate-400" colspan="5">모든 레벨 끝냄</td></tr>`;
+      const lv = `<b>${Levels.levelName(g.level)}</b> <span class="text-xs text-slate-500">${esc(Levels.LEVEL_CONFIGS[g.level].label)}</span>`;
+      const prev = g.first ? '<span class="text-slate-400">처음</span>' : `<b>${g.prev}</b>/${g.size} <span class="text-xs text-slate-400">${md(g.prevDate)}</span>`;
+      const now = g.passed ? `<b class="t-ok">${g.solved ? g.best + '/' + g.size : '통과'}</b>` : g.solved ? `<b>${g.best}</b>/${g.size}` : '<span class="text-slate-400">-</span>';
+      const goal = g.first ? '1판 풀기' : Levels.goalText(g.level, g.goal);
+      let st, cls;
+      if (g.done) { st = g.passed ? '✓ 통과' : '✓ 달성'; cls = 'td-st-done'; nDone++; }
+      else if (it.today) { st = g.solved ? '아직' : '다른 레벨만'; cls = 'td-st-try'; nTry++; }
+      else { st = '기록 없음'; cls = 'td-st-none'; nNone++; }
+      return `<tr class="border-b hover:bg-slate-50">
+        <td class="px-3 py-2 text-center font-bold text-slate-700">${esc(it.no)}</td>
+        <td class="px-3 py-2">${lv}</td>
+        <td class="px-3 py-2 text-right whitespace-nowrap">${prev}</td>
+        <td class="px-3 py-2 text-right whitespace-nowrap">${now}</td>
+        <td class="px-3 py-2 text-right whitespace-nowrap">${goal}</td>
+        <td class="px-3 py-2 text-center whitespace-nowrap"><span class="td-st ${cls}">${st}</span></td></tr>`;
+    }).join('') || '<tr><td colspan="6" class="px-4 py-4 text-center text-gray-500">학생이 없습니다.</td></tr>';
+    $('tTodaySummary').textContent = `${DB.dateKey(new Date())} 기준 · 달성 ${nDone}명 · 아직 ${nTry}명 · 기록 없음 ${nNone}명 · 결석은 따로 빼지 않습니다.`;
+  }).catch(() => { tb.innerHTML = '<tr><td colspan="6" class="px-4 py-4 text-center text-red-500">불러오기 실패</td></tr>'; });
+}
+
 /* 소수의 곱셈 · 도형의 넓이 — 번호 × 레벨. ✓ 통과 · 15/20 최근 문제 창 정답 수 · 테두리 = 지금 할 레벨(열린 레벨 중 통과 못 한 첫 레벨) */
 function loadTrackGrid(track, force) {
   const L = Levels, code = currentClass.code, levels = L.TRACKS[track].levels;
@@ -387,6 +420,75 @@ function saveBasicStart() {
     renderBasicStart();
     if (currentTab === 'basic') loadBasic();
   }).catch(e => { msg.className = 'text-sm font-bold text-red-500'; msg.textContent = '저장 실패: ' + (e.message || ''); });
+}
+
+/* ── 반 보스 (반 설정, Firestore classes/{code}/game/state — 규칙은 game.js) ──
+ * 학생 수는 체력(= 학생 수 × 2) 계산에만 쓴다. 처음에는 명단 수에서 빼는 번호를 뺀 값을 채워 준다. */
+let gameNow = null;
+function renderGame(force) {
+  const code = currentClass.code;
+  Promise.all([DB.getGame(code, force), DB.getStudents(code)]).then(([g, students]) => {
+    if (!currentClass || currentClass.code !== code) return;
+    gameNow = g;
+    const on = Game.isOn(g);
+    $('gameState').textContent = on ? '· 켜짐' : '· 꺼짐';
+    $('gameOnBtn').textContent = on ? '저장' : '켜기';
+    $('gameOffBtn').classList.toggle('hidden', !on);
+    $('gameRestartBtn').classList.toggle('hidden', !on);
+    if (document.activeElement !== $('gameExclude')) $('gameExclude').value = g ? g.exclude.join(', ') : '';
+    if (document.activeElement !== $('gameN')) {
+      const ex = g ? g.exclude : [];
+      $('gameN').value = g && g.base ? Math.round(g.base / 2) : (students.filter(st => ex.indexOf(String(st.number)) === -1).length || '');
+    }
+    if (!on) { $('gameBoss').innerHTML = ''; return; }
+    return DB.getBoss(code, null, { force }).then(b => {
+      if (!b || !currentClass || currentClass.code !== code) return;
+      const boss = b.boss, pct = Math.max(0, Math.min(100, (boss.hp / boss.max) * 100));
+      $('gameBoss').innerHTML = `<div class="boss-band">
+        <div class="boss-face" aria-hidden="true">${boss.icon}</div>
+        <div class="boss-main"><div class="boss-k">${boss.stage}단계 · 쓰러뜨린 보스 ${boss.killed}마리</div><div class="boss-n">${boss.name}</div>
+          <div class="boss-hp"><i style="width:${pct}%"></i></div>
+          <div class="boss-num">남은 체력 <b>${Game.fmt(boss.hp)}</b> / ${boss.max} · 지금까지 깎은 체력 ${Game.fmt(b.total)} · 참여 ${b.list.length}명</div></div></div>
+        <p class="text-xs text-slate-500 mt-1">시작: ${new Date(g.startTs).toLocaleString('ko-KR')} · 다른 학생의 데미지는 몇 분 늦게 반영됩니다.</p>
+        ${b.kills.length ? `<table class="w-full text-sm mt-2 bg-white rounded-lg overflow-hidden"><thead><tr class="text-xs text-slate-500 bg-slate-100">
+            <th class="px-2 py-1 text-left">쓰러뜨린 보스</th><th class="px-2 py-1">막타</th><th class="px-2 py-1">보상 고르는 번호</th><th class="px-2 py-1">때</th></tr></thead><tbody>
+          ${b.kills.slice().reverse().map(k => { const bs = Game.BOSSES[(k.stage - 1) % Game.BOSSES.length]; return `<tr class="border-t">
+            <td class="px-2 py-1">${k.stage}단계 ${bs[0]} ${bs[1]}</td><td class="px-2 py-1 text-center font-bold">${esc(k.by)}번</td>
+            <td class="px-2 py-1 text-center font-black">${esc(k.pick)}번${k.pick !== k.by ? ' <span class="text-xs font-normal text-slate-500">(두 번 연속 → 다음 사람)</span>' : ''}</td>
+            <td class="px-2 py-1 text-center text-xs text-slate-500">${new Date(k.ts).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</td></tr>`; }).join('')}
+          </tbody></table>
+          <p class="text-xs text-slate-500 mt-1">같은 학생이 두 번 연속 막타면, 그 보스는 막타 바로 앞에 보스를 깎은 학생이 보상을 고릅니다.</p>` : ''}`;
+    });
+  }).catch(e => { $('gameBoss').innerHTML = `<p class="text-sm text-red-500">불러오지 못했습니다: ${esc(e.message || e)}</p>`; });
+}
+function gameSave(next, okText) {
+  const msg = $('gameMessage');
+  msg.className = 'text-sm font-bold text-gray-500'; msg.textContent = '저장 중...';
+  return DB.setGame(currentClass.code, next).then(() => {
+    msg.className = 'text-sm font-bold text-emerald-600'; msg.textContent = okText;
+    setTimeout(() => msg.textContent = '', 3000);
+    renderGame(true);
+  }).catch(e => {
+    msg.className = 'text-sm font-bold text-red-500';
+    msg.textContent = /permission|insufficient/i.test(String(e && (e.code || e.message)))
+      ? '저장 실패: 보안 규칙을 먼저 배포해야 합니다 (firebase deploy --only firestore:rules)'
+      : '저장 실패: ' + ((e && e.message) || '');
+  });
+}
+function saveGame(on) {
+  const msg = $('gameMessage');
+  const n = Math.round(Number($('gameN').value));
+  if (on && !(n >= 1 && n <= 1000)) { msg.className = 'text-sm font-bold text-red-500'; msg.textContent = '학생 수를 적어 주세요.'; return; }
+  const g = gameNow || {};
+  // 처음 켤 때만 시작 시각을 정한다. 껐다 켜도 이어서 센다(새로 시작은 따로 버튼)
+  const next = { on: !!on, startTs: g.startTs || Date.now(), base: n >= 1 ? n * 2 : (g.base || 0),
+                 coefs: g.coefs || Game.DEFAULT_COEFS.slice(), exclude: Game.parseExclude($('gameExclude').value) };
+  gameSave(next, on ? `저장했습니다 (1단계 체력 ${next.base})` : '껐습니다. 학생 화면에서 보스가 사라집니다.');
+}
+function restartGame() {
+  if (!gameNow) return;
+  if (!confirm('보스를 1단계부터 새로 시작할까요?\n지금까지 깎은 체력은 0이 됩니다. 학생들의 연습·도전 기록은 지워지지 않습니다.')) return;
+  gameSave(Object.assign({}, gameNow, { startTs: Date.now() }), '1단계부터 새로 시작했습니다.');
 }
 
 /* ── 등교 안 하는 날 (반 설정, Firestore classes/{code}.offDays) ── */
@@ -487,6 +589,6 @@ function esc(s) {
 return {
   autoRoute, showLogin, exitToStudent, toggleMode, submitAuth, resetPassword, logout,
   createClass, backHome, copyLink, switchTab,
-  saveStudent, bulkImport, clearRecords, loadRanking, loadComparison, updateCompareHeaders, compareDateChanged, setCompareAuto, saveOffDays, saveBasicStart, loadBasic, setGridTrack, printCards
+  saveStudent, bulkImport, clearRecords, loadRanking, loadComparison, updateCompareHeaders, compareDateChanged, setCompareAuto, saveOffDays, saveBasicStart, saveGame, restartGame, loadBasic, loadToday, setGridTrack, printCards
 };
 })();

@@ -8,7 +8,9 @@ const state = {
   level: null, bestScores: {},
   basicStart: {},   // 번호별 기초 트랙 시작점 — 교사 화면 설정에서 정한다(반 문서 basicStart). 없으면 시작점 없음
   progress: { passed: {}, recent: {} },   // 통과한 레벨 · 레벨별 최근 문제 정오 (규칙은 levels.js)
-  loadFailed: false   // 기록 읽기 실패 — 0점으로 덮어쓰지 않고 경고를 띄운다
+  boss: null,          // 반 보스 지금 상태 (DB.getBoss) — 게임이 꺼져 있으면 null
+  loadFailed: false,  // 기록 읽기 실패 — 0점으로 덮어쓰지 않고 경고를 띄운다
+  myRows: null        // 이 학생 기록 전부 — '오늘 목표' 계산용 (못 읽었으면 null)
 };
 
 const $ = id => document.getElementById(id);
@@ -80,7 +82,7 @@ const bestBackup = {
 /** 학생이 바뀌면 앞 학생의 점수를 지운다 — 같은 기기에서 읽기에 실패했을 때 앞 학생 점수가 보이지 않도록 */
 function resetStudent() {
   state.studentNo = null; state.studentName = '';
-  state.bestScores = {}; state.progress = { passed: {}, recent: {} }; state.loadFailed = false;
+  state.bestScores = {}; state.progress = { passed: {}, recent: {} }; state.loadFailed = false; state.myRows = null;
 }
 
 /* ═══ 부팅 ═══ */
@@ -225,7 +227,8 @@ function backToStudents() {
 
 /* ═══ 레벨 ═══ */
 function loadLevels() {
-  Promise.all([fetchBestScores(), refreshBasicStart()]).then(() => { renderLevelButtons(); only('levelSelection'); });
+  // 반 보스는 기록을 읽은 뒤에 계산한다(같은 기록 캐시를 쓴다). 실패해도 레벨 화면은 그대로 뜬다
+  Promise.all([fetchBestScores().then(fetchBoss), refreshBasicStart()]).then(() => { renderLevelButtons(); only('levelSelection'); });
 }
 
 /** 기초 시작점을 반 문서에서 다시 읽는다 — 선생님이 설정을 바꾼 뒤 학생이 반에 다시 들어오지 않아도 반영되게.
@@ -237,6 +240,26 @@ function refreshBasicStart() {
     .catch(() => {});
 }
 
+/** 반 보스 상태 읽기 — 게임이 꺼져 있거나 읽기에 실패하면 띠를 그리지 않는다 */
+function fetchBoss() {
+  if (!state.classCode || !state.studentNo) { state.boss = null; return Promise.resolve(); }
+  return DB.getBoss(state.classCode, state.studentNo)
+    .then(b => { state.boss = b; })
+    .catch(e => { console.warn('반 보스 읽기 실패', e); state.boss = null; });
+}
+
+/** 반 보스 띠 — '오늘 할 것' 카드 위에 한 줄. 학생 화면에는 반 전체 체력만 보여 준다(친구별 데미지는 교사 화면에만) */
+function bossBandHTML(b) {
+  const boss = b.boss, pct = Math.max(0, Math.min(100, (boss.hp / boss.max) * 100));
+  return `<div class="boss-face" aria-hidden="true">${boss.icon}</div>
+    <div class="boss-main">
+      <div class="boss-k">우리 반 보스 · ${boss.stage}단계</div>
+      <div class="boss-n">${boss.name}</div>
+      <div class="boss-hp" role="img" aria-label="남은 체력 ${Game.fmt(boss.hp)} / ${boss.max}"><i style="width:${pct}%"></i></div>
+      <div class="boss-num">남은 체력 <b>${Game.fmt(boss.hp)}</b> / ${boss.max}${b.mine.total > 0 ? ` · 내가 깎은 체력 ${Game.fmt(b.mine.total)}` : ''}</div>
+    </div>`;
+}
+
 /** 최고점 읽기. 실패하면 빈 기록으로 덮지 않는다 — 화면에 있던 점수나 기기 백업을 그대로 쓴다.
  *  (예전에는 실패 = 빈 기록이라, Firestore 읽기 한도가 바닥나면 다 푼 학생도 '초기화'된 것처럼 보였다) */
 function fetchBestScores() {
@@ -244,12 +267,14 @@ function fetchBestScores() {
     .then(p => {
       state.bestScores = p.best || {};
       state.progress = { passed: p.passed || {}, recent: p.recent || {} };
+      state.myRows = p.rows || null;
       state.loadFailed = false;
       bestBackup.set({ best: state.bestScores, passed: state.progress.passed, recent: state.progress.recent });
     })
     .catch(err => {
       console.warn('기록 읽기 실패', err);
       state.loadFailed = true;
+      state.myRows = null; // 오늘 목표는 기록 전부가 있어야 셀 수 있어서, 못 읽으면 보여 주지 않는다
       if (Object.keys(state.bestScores).length) return;
       const b = bestBackup.get() || {};
       if (b.best && b.passed) {
@@ -290,6 +315,28 @@ function todayLevels() {
   return t ? [nextInCurrent(t)].filter(Boolean) : [];
 }
 
+/** 오늘 목표 한 줄 (선생님 결정 2026-11-24 — 카드의 숫자를 하나로).
+ *  기준은 levels.js todayGoal = 학급 관리 사이트의 '오늘 했다'. 시작 전 카드에는 점(지난 판)과 통과 기준을 두지 않는다
+ *  — 지난번 끝내지 못한 판의 점과 '0개 정답'이 함께 보여 헷갈렸다. 점과 통과 기준은 푸는 화면에 그대로 있다. */
+function goalHTML(next) {
+  if (!state.myRows) return '';
+  const g = L.todayGoal(state.myRows, myStart(), DB.dateKey(new Date()), DB.scoreOf);
+  if (!g) return '';
+  const lv = g.level !== next ? `<b>${L.levelName(g.level)}</b> ` : '';
+  if (g.passed) return `<div class="goal goal-done">✓ 오늘 목표 달성! <b>${L.levelName(g.level)}</b> 통과</div>`;
+  if (g.done) {
+    const how = g.first ? '1판 풀었어요' : `${g.prev}개 → ${g.best}개`;
+    return `<div class="goal goal-done">✓ 오늘 목표 달성! (${how})</div>
+      <div class="goal-sub">${lv}${L.goalText(g.level, g.need)}이면 통과예요. 더 해 봐요!</div>`;
+  }
+  if (g.first) {
+    return `<div class="goal">오늘 목표: ${lv}<b>${g.solved ? '1판 더 풀기' : '1판 풀기'}</b></div>
+      ${g.solved ? `<div class="goal-sub">판이 일찍 끝났어요. 오늘 ${g.solved}문제 풀었어요</div>` : ''}`;
+  }
+  return `<div class="goal">오늘 목표: ${lv}${L.goalText(g.level, g.goal, true)}</div>
+    <div class="goal-sub">지난번 ${g.prev}개${g.solved ? ` · 오늘 최고 ${g.best}개` : ''}</div>`;
+}
+
 /** 오늘 할 것 화면 — 맨 위에 다음 도전 하나를 크게, 아래에 레벨 칩. 다 끝낸 묶음은 접어 둔다.
  *  잠긴 레벨도 누르면 카드에서 무엇을 먼저 통과해야 하는지 보여 준다. 잠금 계산은 levels.js 그대로.
  *  (자유 연습 버튼은 2026-11-17 선생님 결정으로 뺐다 — 학생 화면은 '도전' 하나. 예전 free 기록은 그대로 남고 읽힌다) */
@@ -306,6 +353,13 @@ function renderLevelButtons() {
     container.appendChild(warn);
   }
 
+  if (state.boss) {
+    const band = document.createElement('div');
+    band.className = 'boss-band';
+    band.innerHTML = bossBandHTML(state.boss);
+    container.appendChild(band);
+  }
+
   const today = todayLevels();
   const next = today[0] || null, second = today[1] || null;
   const card = document.createElement('div');
@@ -313,8 +367,8 @@ function renderLevelButtons() {
   if (next) {
     const cfg = L.LEVEL_CONFIGS[next];
     card.innerHTML = `<span class="next-k">오늘 할 것</span>
+      ${goalHTML(next)}
       <button class="next-t" data-act="card"><b>${L.levelName(next)}</b>${cfg.label}</button>
-      ${Session.windowHTML(next, state.progress.recent[next] || [], false)}
       <button class="big-btn big-go" data-act="go">🔥 도전 시작</button>
       ${second ? `<button class="next-sub" data-act="second">그다음 <b>${L.levelName(second)}</b>${L.LEVEL_CONFIGS[second].label}</button>` : ''}`;
     card.querySelector('[data-act=card]').onclick = () => selectLevel(next);
@@ -441,7 +495,7 @@ function startPractice(mode) {
 function backToLevels(after) {
   // 방금 저장한 기록은 db.js 가 캐시에 덧붙여 두므로 캐시를 비우지 않는다 (비우면 기록을 전부 다시 읽음)
   const lv = state.level;
-  Promise.all([fetchBestScores(), refreshBasicStart()]).then(() => {
+  Promise.all([fetchBestScores().then(fetchBoss), refreshBasicStart()]).then(() => {
     renderLevelButtons();
     if (after === 'again' && lv) { state.level = lv; startPractice('challenge'); }
     else if (after === 'next' && levelAfter(lv)) selectLevel(levelAfter(lv));
