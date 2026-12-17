@@ -9,6 +9,7 @@ const state = {
   basicStart: {},   // 번호별 기초 트랙 시작점 — 교사 화면 설정에서 정한다(반 문서 basicStart). 없으면 시작점 없음
   progress: { passed: {}, recent: {} },   // 통과한 레벨 · 레벨별 최근 문제 정오 (규칙은 levels.js)
   boss: null,          // 반 보스 지금 상태 (DB.getBoss) — 게임이 꺼져 있으면 null
+  look: null,          // 내 캐릭터 생김새 (DB.getLook) — 게임이 꺼져 있거나 아직 안 만들었으면 null
   loadFailed: false,  // 기록 읽기 실패 — 0점으로 덮어쓰지 않고 경고를 띄운다
   myRows: null        // 이 학생 기록 전부 — '오늘 목표' 계산용 (못 읽었으면 null)
 };
@@ -16,7 +17,7 @@ const state = {
 const $ = id => document.getElementById(id);
 const show = id => $(id).classList.remove('hidden');
 const hide = id => $(id).classList.add('hidden');
-const SCREENS = ['classEntry','studentSelection','studentPinScreen','levelSelection','modeSelection',
+const SCREENS = ['classEntry','studentSelection','studentPinScreen','levelSelection','avatarScreen','modeSelection',
                  'practiceArea',
                  'teacherLogin','teacherHome','teacherClass'];
 /** 화면 하나만 보이기. 문제를 푸는 동안에는 위쪽 제목줄도 숨겨 문제가 화면 위로 올라오게 한다 */
@@ -81,7 +82,7 @@ const bestBackup = {
 
 /** 학생이 바뀌면 앞 학생의 점수를 지운다 — 같은 기기에서 읽기에 실패했을 때 앞 학생 점수가 보이지 않도록 */
 function resetStudent() {
-  state.studentNo = null; state.studentName = '';
+  state.studentNo = null; state.studentName = ''; state.look = null;
   state.bestScores = {}; state.progress = { passed: {}, recent: {} }; state.loadFailed = false; state.myRows = null;
 }
 
@@ -228,7 +229,86 @@ function backToStudents() {
 /* ═══ 레벨 ═══ */
 function loadLevels() {
   // 반 보스는 기록을 읽은 뒤에 계산한다(같은 기록 캐시를 쓴다). 실패해도 레벨 화면은 그대로 뜬다
-  Promise.all([fetchBestScores().then(fetchBoss), refreshBasicStart()]).then(() => { renderLevelButtons(); only('levelSelection'); });
+  Promise.all([fetchBestScores().then(fetchBoss).then(fetchLook), refreshBasicStart()]).then(() => {
+    // 게임이 켜져 있고 캐릭터가 아직 없으면 처음 한 번 만들기 화면 ('나중에'를 누르면 이 탭에서는 다시 묻지 않는다)
+    if (state.boss && !state.look && !avatarLater.get()) { openAvatar(true); return; }
+    renderLevelButtons(); only('levelSelection');
+  });
+}
+
+/* ═══ 내 캐릭터 (선생님 결정 2026-12-17 — 생김새만, 팀·PIN 없음. 그리기는 avatar.js, 저장은 wallet/{번호}.look) ═══
+ * 게임(반 보스)이 켜져 있을 때만 보인다. 처음 만들기는 언제나, 바꾸기는 오늘 목표를 달성한 뒤. */
+function fetchLook() {
+  if (!state.boss || !state.classCode || !state.studentNo) { state.look = null; return Promise.resolve(); }
+  return DB.getLook(state.classCode, state.studentNo)
+    .then(v => { state.look = v; })
+    .catch(() => { state.look = null; });
+}
+const avatarLater = {
+  key() { return `mp.avatarLater.${state.classCode}.${state.studentNo}`; },
+  get() { try { return sessionStorage.getItem(avatarLater.key()) === '1'; } catch (e) { return false; } },
+  set() { try { sessionStorage.setItem(avatarLater.key(), '1'); } catch (e) {} }
+};
+function canEditLook() {
+  const g = state.myRows ? L.todayGoal(state.myRows, myStart(), DB.dateKey(new Date()), DB.scoreOf) : null;
+  return Avatar.canEdit(!!state.look, g, !!state.myRows);
+}
+let draftLook = null, draftPart = 0, avatarFirst = false;
+function openAvatar(first) {
+  avatarFirst = !!first;
+  draftLook = Object.assign({}, state.look || Avatar.DEFAULT_LOOK);
+  draftPart = 0;
+  renderAvatar();
+  only('avatarScreen');
+}
+function renderAvatar() {
+  const box = $('avatarScreen'), part = Avatar.PARTS[draftPart];
+  const opts = [];
+  for (let i = 0; i < part.n; i++) {
+    const on = draftLook[part.key] === i;
+    const inner = part.color
+      ? `<span class="av-sw" style="background:${part.color(i)}"></span>`
+      : Avatar.svg(Object.assign({}, draftLook, { [part.key]: i }), 56);
+    opts.push(`<button class="av-opt${on ? ' av-on' : ''}" data-i="${i}" aria-pressed="${on}" aria-label="${part.label} ${i + 1}">${inner}</button>`);
+  }
+  box.innerHTML = `<div class="av-head">
+      <h2 class="av-title">${avatarFirst ? '내 캐릭터를 만들어요' : '내 캐릭터 바꾸기'}</h2>
+      <div class="av-sub">${state.studentNo}번 · 마음에 드는 모양을 골라요</div>
+    </div>
+    <div class="av-preview">${Avatar.svg(draftLook, 132)}</div>
+    <div class="av-tabs">${Avatar.PARTS.map((p, i) => `<button class="av-tab${i === draftPart ? ' av-tab-on' : ''}" data-p="${i}">${p.label}</button>`).join('')}</div>
+    <div class="av-opts">${opts.join('')}</div>
+    <div id="avatarMsg" class="av-msg"></div>
+    <div class="av-btns">
+      <button class="big-btn big-go" data-act="save">저장</button>
+      <button class="av-later" data-act="later">${avatarFirst ? '나중에 만들기' : '그만두기'}</button>
+    </div>`;
+  box.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { draftPart = Number(b.dataset.p); renderAvatar(); });
+  box.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { draftLook[part.key] = Number(b.dataset.i); renderAvatar(); });
+  box.querySelector('[data-act=save]').onclick = saveAvatar;
+  box.querySelector('[data-act=later]').onclick = () => { if (avatarFirst) avatarLater.set(); renderLevelButtons(); only('levelSelection'); };
+}
+function saveAvatar() {
+  const btn = $('avatarScreen').querySelector('[data-act=save]'), msg = $('avatarMsg');
+  btn.disabled = true; btn.textContent = '저장 중...';
+  DB.saveLook(state.classCode, state.studentNo, draftLook).then(v => {
+    state.look = v;
+    renderLevelButtons(); only('levelSelection');
+  }).catch(e => {
+    console.warn('캐릭터 저장 실패', e);
+    btn.disabled = false; btn.textContent = '저장';
+    msg.textContent = '저장하지 못했어요. 잠시 뒤에 다시 눌러 주세요.';
+  });
+}
+/** 레벨 화면 맨 위 한 줄 — 내 캐릭터 얼굴과 바꾸기 버튼 */
+function meRowHTML() {
+  const can = canEditLook();
+  return `<div class="me-face">${Avatar.svg(state.look, 52)}</div>
+    <div class="me-main">
+      <div class="me-k">${state.studentNo}번의 캐릭터</div>
+      <div class="me-hint">${state.look ? (can ? '오늘 목표 달성! 바꿀 수 있어요' : '오늘 목표를 달성하면 바꿀 수 있어요') : '아직 안 만들었어요'}</div>
+    </div>
+    <button class="me-btn" data-act="avatar" ${can ? '' : 'disabled'}>${state.look ? '바꾸기' : '만들기'}</button>`;
 }
 
 /** 기초 시작점을 반 문서에서 다시 읽는다 — 선생님이 설정을 바꾼 뒤 학생이 반에 다시 들어오지 않아도 반영되게.
@@ -354,6 +434,12 @@ function renderLevelButtons() {
   }
 
   if (state.boss) {
+    const me = document.createElement('div');
+    me.className = 'me-row';
+    me.innerHTML = meRowHTML();
+    const mb = me.querySelector('[data-act=avatar]');
+    if (!mb.disabled) mb.onclick = () => openAvatar(!state.look);
+    container.appendChild(me);
     const band = document.createElement('div');
     band.className = 'boss-band';
     band.innerHTML = bossBandHTML(state.boss);

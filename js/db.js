@@ -637,6 +637,37 @@ async function loadWallets(code, force) {
                                  lastHit: Number(d.data().lastHit) || 0, kills: Array.isArray(d.data().kills) ? d.data().kills : [] }));
   }, WALLET_CACHE_MS);
 }
+/* ═══ 내 캐릭터 생김새 (그리기는 avatar.js) ═══
+ * wallet/{번호}.look = { skin, face, hair, hairColor, eyes, mouth, outfit } — 작은 정수 7개, 이름·글자 없음.
+ * 지금 보안 규칙(validWallet)의 칸 수 한도 안이라 규칙을 다시 배포하지 않아도 된다.
+ * wallet 문서가 아직 없으면(보스를 한 번도 안 깎음) 규칙이 요구하는 dmg·startTs 를 0 으로 함께 쓴다
+ *   → 진짜 데미지는 다음 접속 때 syncWallet 이 다시 쓴다(아래에서 동기화 표시를 지워 둔다).
+ * 기록 초기화(clearRecords)는 wallet 을 지우므로 생김새도 함께 사라진다 — 학생이 다시 만들면 된다. */
+const looksCache = {};   // `${code}:${no}` → look 또는 null (이 탭에서 한 번만 읽는다)
+async function getLook(code, studentNo) {
+  const no = String(studentNo), key = `${code}:${no}`;
+  if (key in looksCache) return looksCache[key];
+  let look = null;
+  if (isLocal()) look = Avatar.normalize(LS.get(`cls.${code}.looks`, {})[no]);
+  else {
+    try { const d = await walletCol(code).doc(no).get(); look = d.exists ? Avatar.normalize(d.data().look) : null; }
+    catch (e) { console.warn('캐릭터 읽기 실패', e); return null; }   // 실패는 캐시하지 않는다
+  }
+  looksCache[key] = look;
+  return look;
+}
+async function saveLook(code, studentNo, look) {
+  const no = String(studentNo), key = `${code}:${no}`, v = Avatar.toSave(look);
+  if (isLocal()) {
+    const all = LS.get(`cls.${code}.looks`, {}); all[no] = v; LS.set(`cls.${code}.looks`, all);
+  } else {
+    const ref = walletCol(code).doc(no), d = await ref.get();
+    if (d.exists) await ref.set({ studentNo: no, look: v }, { merge: true });
+    else { await ref.set({ studentNo: no, dmg: 0, startTs: 0, look: v }, { merge: true }); delete syncedWallet[key]; }
+  }
+  looksCache[key] = v;
+  return v;
+}
 const KILL_FRESH_MS = 2 * 60 * 1000;   // 방금 푼 판(2분 안)만 막타인지 따진다 — 그 뒤에는 친구들 데미지가 달라져 판정이 흔들린다
 const killChecked = {};
 /** 반 보스 지금 상태 — 게임이 꺼져 있으면 null.
@@ -849,12 +880,14 @@ async function clearRecords(code, onProgress) {
   let removed = { results: 0, logs: 0, logsBlocked: false };
   Object.keys(syncedBest).forEach(k => { if (k.startsWith(code + ':')) delete syncedBest[k]; });
   Object.keys(syncedWallet).forEach(k => { if (k.startsWith(code + ':')) delete syncedWallet[k]; });
+  Object.keys(looksCache).forEach(k => { if (k.startsWith(code + ':')) delete looksCache[k]; });
   if (isLocal()) {
     removed.results = LS.get(`cls.${code}.results`, []).length;
     removed.logs = LS.get(`cls.${code}.logs`, []).length;
     LS.set(`cls.${code}.results`, []);
     LS.set(`cls.${code}.logs`, []);
     LS.del(`cls.${code}.kills`);
+    LS.del(`cls.${code}.looks`);   // 서버에서는 wallet 과 함께 지워지는 것과 맞춘다
     invalidate();
     return removed;
   }
@@ -898,7 +931,7 @@ return {
   getStudents, upsertStudent, deleteStudent, bulkImport,
   verifyStudentPin, logAccess,
   saveResult, saveDraft: draft.save, clearDraft: draft.clear, startBackgroundSync, flushOutbox,
-  getGame, setGame, getBoss,
+  getGame, setGame, getBoss, getLook, saveLook,
   getBestScores, getProgress, scoreOf, getHistory, getRanking, getComparison, getToday, getBasicProgress, getAccessAlerts, clearRecords
 };
 })();
