@@ -64,5 +64,22 @@ check('다음 사람이 없으면(혼자 깎음) 그대로', picks([K('7', 1, 10
 check('같은 단계가 겹치면 먼저 적힌 것만', picks([K('4', 1, 12, '7'), K('7', 1, 10, '3')]) === '1:7>7');
 check('새로 시작 전의 막타는 버린다', picks([K('7', 1, -5, '3'), K('4', 1, 10, '7')]) === '1:4>4');
 
+console.log('교사 반 보스 화면 (G2)');
+check('계수 글 읽기: "1, 1.2 1.5,x,-1,0" → 1,1.2,1.5', G.parseCoefs('1, 1.2 1.5,x,-1,0').join() === '1,1.2,1.5');
+check('계수 글이 비면 []', G.parseCoefs('  ').length === 0);
+const D = G.DEFAULT_COEFS;
+check('1단계일 때: 첫 칸은 그대로, 2단계부터 바뀜', (r => r.coefs.join() === '1,1.5,2' && !r.locked)(G.mergeCoefs(D, [1, 1.5, 2], 1)));
+check('3단계일 때: 1~3칸 바꾸려 하면 잠금 표시하고 예전 값 유지', (r => r.coefs.slice(0, 4).join() === '1,1.1,1.3,9' && r.locked)(G.mergeCoefs(D, [2, 2, 2, 9], 3)));
+check('지금 단계보다 짧게 적어도 앞 칸은 지켜진다', (r => r.coefs.join() === '1,1.1,1.3')(G.mergeCoefs(D, [1], 3)));
+check('고친 뒤에도 지금까지의 체력 합은 그대로', (() => { const r = G.mergeCoefs(D, [5, 5, 5, 5], 3); const g2 = Object.assign({}, game, { coefs: r.coefs });
+  return [0, 1, 2].every(i => G.hpAt(g2, i) === G.hpAt(game, i)); })());
+const kills = [{ stage: 1, ts: T0 + 3 * DAY }, { stage: 2, ts: T0 + 5 * DAY }];
+check('지금 보스가 나온 때: 1단계=시작, 3단계=2단계 막타 시각', G.stageStartTs(game, kills, 1) === T0 && G.stageStartTs(game, kills, 3) === T0 + 5 * DAY);
+check('막타 기록이 없으면 null', G.stageStartTs(game, [], 2) === null);
+const weekday = d => d.getDay() !== 0 && d.getDay() !== 6;
+const mon = new Date(2026, 10, 23), nextMon = new Date(2026, 10, 30);
+check('월~다음 월 = 등교일 6일(주말 뺌)', G.schoolDaysSince(mon.getTime(), nextMon, weekday) === 6);
+check('같은 날이면 1일, 시작 없으면 0', G.schoolDaysSince(mon.getTime(), mon, weekday) === 1 && G.schoolDaysSince(null, mon, weekday) === 0);
+
 console.log(fails ? `\n실패 ${fails}건` : '\n모두 통과');
 process.exit(fails ? 1 : 0);

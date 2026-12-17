@@ -424,18 +424,23 @@ function saveBasicStart() {
 
 /* ── 반 보스 (반 설정, Firestore classes/{code}/game/state — 규칙은 game.js) ──
  * 학생 수는 체력(= 학생 수 × 2) 계산에만 쓴다. 처음에는 명단 수에서 빼는 번호를 뺀 값을 채워 준다. */
-let gameNow = null;
+let gameNow = null, gameStage = null;   // gameStage: 지금 보스 단계(불러오기 전에는 null)
 function renderGame(force) {
   const code = currentClass.code;
   Promise.all([DB.getGame(code, force), DB.getStudents(code)]).then(([g, students]) => {
     if (!currentClass || currentClass.code !== code) return;
     gameNow = g;
+    gameStage = null;
     const on = Game.isOn(g);
     $('gameState').textContent = on ? '· 켜짐' : '· 꺼짐';
     $('gameOnBtn').textContent = on ? '저장' : '켜기';
     $('gameOffBtn').classList.toggle('hidden', !on);
     $('gameRestartBtn').classList.toggle('hidden', !on);
     if (document.activeElement !== $('gameExclude')) $('gameExclude').value = g ? g.exclude.join(', ') : '';
+    if (document.activeElement !== $('gameCoefs')) $('gameCoefs').value = (g && g.coefs ? g.coefs : Game.DEFAULT_COEFS).join(', ');
+    // 한 번 시작한 게임을 꺼 둔 동안에는 지금 단계를 알 수 없으므로 계수를 잠근다(켠 뒤 바꾸기)
+    $('gameCoefs').disabled = !on && !!(g && g.startTs);
+    $('gameCoefs').title = $('gameCoefs').disabled ? '게임을 켠 뒤에 바꿀 수 있어요' : '';
     if (document.activeElement !== $('gameN')) {
       const ex = g ? g.exclude : [];
       $('gameN').value = g && g.base ? Math.round(g.base / 2) : (students.filter(st => ex.indexOf(String(st.number)) === -1).length || '');
@@ -444,13 +449,29 @@ function renderGame(force) {
     renderNicks(code);
     return DB.getBoss(code, null, { force }).then(b => {
       if (!b || !currentClass || currentClass.code !== code) return;
+      gameStage = b.boss.stage;
       const boss = b.boss, pct = Math.max(0, Math.min(100, (boss.hp / boss.max) * 100));
+      // 계수 조정 안내 — 지금 보스가 오래 버티거나, 바로 앞 보스가 너무 빨리 쓰러졌을 때
+      const isSD = d => SchoolDay.isSchoolDay(d, offDays());
+      const since = Game.schoolDaysSince(Game.stageStartTs(g, b.kills, boss.stage), new Date(), isSD);
+      let tip = '';
+      if (since > Game.STALL_DAYS) tip = `지금 보스가 <b>${since}등교일째</b> 버티고 있어요. 다음 단계 계수를 낮추는 걸 생각해 보세요.`;
+      else if (boss.stage > 1) {
+        const prevStart = Game.stageStartTs(g, b.kills, boss.stage - 1), prevEnd = Game.stageStartTs(g, b.kills, boss.stage);
+        const took = prevStart && prevEnd ? Game.schoolDaysSince(prevStart, new Date(prevEnd), isSD) : 0;
+        if (took && took <= Game.FAST_DAYS) tip = `바로 앞 보스가 <b>${took}등교일 만에</b> 쓰러졌어요. 다음 단계 계수를 올리는 걸 생각해 보세요.`;
+      }
+      const ranked = b.list.slice().sort((x, y) => (Number(x.studentNo) - Number(y.studentNo)) || String(x.studentNo).localeCompare(String(y.studentNo)));
+      const dmgTable = ranked.length ? `<details class="mt-2"><summary class="text-sm font-bold text-slate-700 cursor-pointer">번호별 깎은 체력 (${ranked.length}명) <span class="text-xs font-normal text-slate-500">· 교사 화면에만</span></summary>
+          <div class="grid grid-cols-4 sm:grid-cols-6 gap-1 mt-1">${ranked.map(x => `<div class="bg-white rounded-lg px-2 py-1 text-center text-sm"><span class="text-xs text-slate-500">${esc(x.studentNo)}번</span> <b>${Game.fmt(x.dmg)}</b></div>`).join('')}</div></details>` : '';
       $('gameBoss').innerHTML = `<div class="boss-band">
         <div class="boss-face" aria-hidden="true">${boss.icon}</div>
         <div class="boss-main"><div class="boss-k">${boss.stage}단계 · 쓰러뜨린 보스 ${boss.killed}마리</div><div class="boss-n">${boss.name}</div>
           <div class="boss-hp"><i style="width:${pct}%"></i></div>
           <div class="boss-num">남은 체력 <b>${Game.fmt(boss.hp)}</b> / ${boss.max} · 지금까지 깎은 체력 ${Game.fmt(b.total)} · 참여 ${b.list.length}명</div></div></div>
-        <p class="text-xs text-slate-500 mt-1">시작: ${new Date(g.startTs).toLocaleString('ko-KR')} · 다른 학생의 데미지는 몇 분 늦게 반영됩니다.</p>
+        <p class="text-xs text-slate-500 mt-1">시작: ${new Date(g.startTs).toLocaleString('ko-KR')} · 지금 보스 ${since}등교일째 · 다른 학생의 데미지는 몇 분 늦게 반영됩니다.</p>
+        ${tip ? `<p class="text-sm text-amber-800 bg-amber-100 rounded-lg px-2 py-1 mt-1">💡 ${tip}</p>` : ''}
+        ${dmgTable}
         ${b.kills.length ? `<table class="w-full text-sm mt-2 bg-white rounded-lg overflow-hidden"><thead><tr class="text-xs text-slate-500 bg-slate-100">
             <th class="px-2 py-1 text-left">쓰러뜨린 보스</th><th class="px-2 py-1">막타</th><th class="px-2 py-1">보상 고르는 번호</th><th class="px-2 py-1">때</th></tr></thead><tbody>
           ${b.kills.slice().reverse().map(k => { const bs = Game.BOSSES[(k.stage - 1) % Game.BOSSES.length]; return `<tr class="border-t">
@@ -499,13 +520,23 @@ function saveGame(on) {
   if (on && !(n >= 1 && n <= 1000)) { msg.className = 'text-sm font-bold text-red-500'; msg.textContent = '학생 수를 적어 주세요.'; return; }
   const g = gameNow || {};
   // 처음 켤 때만 시작 시각을 정한다. 껐다 켜도 이어서 센다(새로 시작은 따로 버튼)
+  const typed = Game.parseCoefs($('gameCoefs').value);
+  if (on && $('gameCoefs').value.trim() && !typed.length) { msg.className = 'text-sm font-bold text-red-500'; msg.textContent = '단계 계수는 1, 1.1, 1.3 처럼 숫자를 쉼표로 적어 주세요.'; return; }
+  // 이미 켜져 있으면 지금 단계까지는 계수를 그대로 둔다(깎은 체력·쓰러뜨린 보스 수가 바뀌지 않게)
+  if (on && Game.isOn(g) && gameStage == null) { msg.className = 'text-sm font-bold text-red-500'; msg.textContent = '보스 정보를 불러오는 중이에요. 잠시 뒤 다시 눌러 주세요.'; return; }
+  const merged = !on && g.coefs ? { coefs: g.coefs, locked: false }   // 끌 때는 계수를 건드리지 않는다
+    : Game.isOn(g) ? Game.mergeCoefs(g.coefs, typed, gameStage)
+    : g.startTs ? { coefs: g.coefs || Game.DEFAULT_COEFS.slice(), locked: false }
+    : { coefs: typed.length ? typed : Game.DEFAULT_COEFS.slice(), locked: false };
   const next = { on: !!on, startTs: g.startTs || Date.now(), base: n >= 1 ? n * 2 : (g.base || 0),
-                 coefs: g.coefs || Game.DEFAULT_COEFS.slice(), exclude: Game.parseExclude($('gameExclude').value) };
-  gameSave(next, on ? `저장했습니다 (1단계 체력 ${next.base})` : '껐습니다. 학생 화면에서 보스가 사라집니다.');
+                 coefs: merged.coefs, exclude: Game.parseExclude($('gameExclude').value) };
+  gameSave(next, !on ? '껐습니다. 학생 화면에서 보스가 사라집니다.'
+    : `저장했습니다 (1단계 체력 ${next.base})${merged.locked ? ` · ${gameStage}단계까지의 계수는 그대로 두었습니다` : ''}`);
 }
 function restartGame() {
   if (!gameNow) return;
   if (!confirm('보스를 1단계부터 새로 시작할까요?\n지금까지 깎은 체력은 0이 됩니다. 학생들의 연습·도전 기록은 지워지지 않습니다.')) return;
+  gameStage = null;
   gameSave(Object.assign({}, gameNow, { startTs: Date.now() }), '1단계부터 새로 시작했습니다.');
 }
 
