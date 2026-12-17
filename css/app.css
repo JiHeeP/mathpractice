@@ -383,17 +383,26 @@ body.num-wide .app-shell{max-width:64rem}
 .stone-title b { display:block; font-size:1.15rem; color:#0f172a; }
 .stone-title span { font-size:.8rem; color:#64748b; font-weight:700; }
 .stone-goal { background:#eff6ff; border-radius:14px; padding:6px 12px; }
-.stone-path { position:relative; display:flex; flex-direction:column; align-items:stretch; padding:14px 0 6px; border-radius:22px;
-  background: linear-gradient(#a7f3d0, #bae6fd 30%, #7dd3fc); overflow:hidden; }
-.stone-path::before { content:''; position:absolute; left:50%; top:0; bottom:0; width:70%; transform:translateX(-50%);
-  background: radial-gradient(ellipse at center, rgba(255,255,255,.35), transparent 70%); pointer-events:none; }
-.stone-sign { align-self:center; margin:10px 0 4px; padding:3px 12px; border-radius:8px; background:#92400e; color:#fffbeb; font-size:.8rem; font-weight:800;
-  box-shadow:0 2px 0 #78350f; }
-.stone-row { position:relative; display:flex; align-items:center; gap:8px; margin:6px 0; padding:0 14%; }
-.stone-row.l { justify-content:flex-start; }
-.stone-row.c { justify-content:center; }
-.stone-row.r { justify-content:flex-end; flex-direction:row-reverse; }
-.stone-row.c .stone-l { position:absolute; left:calc(50% + 46px); }
+.stone-way { display:flex; align-items:center; gap:6px; border-radius:22px; padding:10px 6px; background: linear-gradient(#bae6fd, #a7f3d0 70%, #86efac); }
+.stone-nav { flex:none; width:40px; height:40px; border-radius:50%; background:#fff; color:#0e7490; font-size:1.1rem; font-weight:900; box-shadow:0 2px 6px rgba(0,0,0,.15); }
+.stone-nav:disabled { opacity:.3; }
+.stone-track { flex:1; min-width:0; overflow:hidden; outline:none; }
+.stone-row { display:grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items:end; position:relative; }
+/* 돌 사이를 잇는 물결 길 */
+.stone-row::before { content:''; position:absolute; left:4%; right:4%; bottom:62px; height:6px; border-radius:6px;
+  background: repeating-linear-gradient(90deg, rgba(255,255,255,.85) 0 14px, transparent 14px 26px); }
+.stone-row.from-r { animation: stoneFromR .28s ease-out; }
+.stone-row.from-l { animation: stoneFromL .28s ease-out; }
+@keyframes stoneFromR { from { transform: translateX(20%); opacity:.3; } }
+@keyframes stoneFromL { from { transform: translateX(-20%); opacity:.3; } }
+.stone-cell { position:relative; display:flex; flex-direction:column; align-items:center; gap:4px; min-width:0; }
+.stone-cell.p-2, .stone-cell.p2 { transform: scale(.82); opacity:.75; }
+.stone-sign { min-height:1.5rem; padding:2px 8px; border-radius:8px; background:#92400e; color:#fffbeb; font-size:.7rem; font-weight:800; box-shadow:0 2px 0 #78350f; white-space:nowrap; max-width:100%; overflow:hidden; text-overflow:ellipsis; }
+.stone-sign.empty { visibility:hidden; }
+.stone-spot { position:relative; padding-top:44px; }
+.stone-flag { margin-bottom:70px; font-size:1.8rem; display:flex; flex-direction:column; align-items:center; }
+.stone-flag span { font-size:.7rem; font-weight:800; color:#065f46; }
+.stone-l { font-size:.72rem; font-weight:700; color:#0f172a; background:rgba(255,255,255,.8); border-radius:8px; padding:2px 6px; text-align:center; min-height:2.4em; width:100%; }
 .stone { position:relative; flex:none; width:68px; height:52px; border-radius:50% / 46%; background:radial-gradient(circle at 40% 35%, #f8fafc, #cbd5e1 70%, #94a3b8);
   box-shadow:0 5px 0 #64748b, 0 8px 10px rgba(0,0,0,.18); display:flex; flex-direction:column; align-items:center; justify-content:center; line-height:1; }
 .stone-n { font-weight:900; font-size:1rem; color:#1e293b; }
@@ -406,11 +415,24 @@ body.num-wide .app-shell{max-width:64rem}
 .stone.now { width:84px; height:64px; background:radial-gradient(circle at 40% 35%, #fffbeb, #fcd34d 70%, #f59e0b); box-shadow:0 6px 0 #b45309, 0 0 0 6px rgba(253,224,71,.55), 0 10px 14px rgba(0,0,0,.2);
   animation: stonePulse 1.6s ease-in-out infinite; }
 @keyframes stonePulse { 50% { box-shadow:0 6px 0 #b45309, 0 0 0 11px rgba(253,224,71,.25), 0 10px 14px rgba(0,0,0,.2); } }
-.stone-me { position:absolute; left:50%; bottom:78%; transform:translateX(-50%); width:46px; height:46px; border-radius:50%; overflow:hidden; border:3px solid #f59e0b; background:#fff7ed; }
-.stone-row:has(.stone.now) { margin-top:34px; }
-.stone-l { font-size:.8rem; font-weight:700; color:#0f172a; background:rgba(255,255,255,.75); border-radius:8px; padding:2px 8px; max-width:55%; }
-.stone-row.r .stone-l { text-align:right; }
-.stone-end { align-self:center; font-size:1.8rem; margin:6px 0 4px; }
+.stone-me { position:absolute; left:50%; top:0; transform:translateX(-50%); width:44px; height:44px; border-radius:50%; overflow:hidden; border:3px solid #f59e0b; background:#fff7ed; }
+.stone-dots { display:flex; flex-wrap:wrap; justify-content:center; gap:4px; }
+.stone-dots i { width:8px; height:8px; border-radius:50%; background:#cbd5e1; }
+.stone-dots i.done { background:#6ee7b7; }
+.stone-dots i.now { background:#f59e0b; }
+.stone-dots i.on { outline:2px solid #2563eb; outline-offset:1px; }
+@media (max-width: 560px) {
+  .stone-way { padding:8px 2px; gap:2px; }
+  .stone { width:46px; height:38px; } .stone.now { width:54px; height:44px; } .stone-n { font-size:.8rem; } .stone-s { font-size:.6rem; }
+  .stone-nav { width:30px; height:30px; font-size:.9rem; }
+  .stone-sign { font-size:.58rem; padding:1px 4px; }
+  .stone-me { width:36px; height:36px; } .stone-spot { padding-top:36px; }
+  .stone-row::before { bottom:auto; top:calc(1.5rem + 4px + 36px + 18px); }
+  .stone-l { display:none; }
+  .stone-cell.p0 .stone-l { display:block; position:absolute; top:100%; width:max-content; max-width:180px; margin-top:4px; z-index:1; }
+  .stone-track { padding-bottom:2.6em; }
+}
+@media (prefers-reduced-motion: reduce) { .stone-row.from-r, .stone-row.from-l { animation:none; } }
 @media (prefers-reduced-motion: reduce) { .stone.now { animation:none; } }
 
 .ih-tip { position:absolute; left:10px; top:calc(100% + 6px); z-index:2; background:#1e293b; color:#fff; font-size:.8rem; font-weight:700; padding:5px 10px; border-radius:10px; }
@@ -458,3 +480,13 @@ body.num-wide .app-shell{max-width:64rem}
 .sh-space { height:5.5rem; }
 .sh-bar .sh-act { box-shadow:0 4px 14px rgba(15,23,42,.18); }
 .sh-msg { margin-bottom:6px; text-align:center; font-size:.85rem; font-weight:800; color:#b91c1c; background:#fef2f2; border:1px solid #fecaca; border-radius:12px; padding:6px 10px; }
+/* 징검다리 팝업 — 섬 입구 위에 뜬다(선생님 요청 2026-12-18) */
+.stone-pop { position:absolute; inset:0; z-index:5; display:flex; align-items:center; justify-content:center; padding:12px;
+  background:rgba(15,23,42,.45); animation: popIn .18s ease-out; }
+@keyframes popIn { from { opacity:0; } }
+.stone-pop .stone-page { width:min(760px, 100%); max-height:100%; overflow:auto; background:#fff; border-radius:24px; padding:14px; box-shadow:0 12px 40px rgba(0,0,0,.3);
+  animation: popUp .22s ease-out; }
+@keyframes popUp { from { transform: translateY(16px) scale(.97); } }
+.stone-pop .stone-head { justify-content:space-between; }
+.stone-x { flex:none; width:40px; height:40px; border-radius:50%; background:#f1f5f9; color:#475569; font-size:1.2rem; font-weight:900; }
+@media (prefers-reduced-motion: reduce) { .stone-pop, .stone-pop .stone-page { animation:none; } }

@@ -547,8 +547,8 @@ function renderLevelButtons() {
 
   // 게임이 켜져 있으면 입구는 반 공동 섬(선생님 요청 2026-12-18) → 구역을 누르면 그 트랙 레벨이 징검다리로
   if (state.boss && window.Island && state.islView !== 'list') {
-    if (state.islView && L.TRACKS[state.islView]) renderStones(container, state.islView);
-    else renderIslandHome(container);
+    const home = renderIslandHome(container);
+    if (state.islView && L.TRACKS[state.islView]) renderStones(home, state.islView);   // 징검다리는 섬 위 팝업
     return;
   }
 
@@ -705,7 +705,7 @@ function renderIslandHome(container) {
   bindIslandCommon(home);
   home.querySelector('[data-act=list]').onclick = () => { state.islView = 'list'; renderLevelButtons(); window.scrollTo(0, 0); };
   home.querySelectorAll('.isl-zone[data-track]').forEach(z => {
-    const enter = () => { state.islView = z.dataset.track; renderLevelButtons(); window.scrollTo(0, 0); };
+    const enter = () => { state.islView = z.dataset.track; renderStones(home, z.dataset.track); };
     z.onclick = enter;
     z.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); enter(); } };
   });
@@ -719,39 +719,78 @@ function renderIslandHome(container) {
   islResize = fit;
   window.addEventListener('resize', fit);
   requestAnimationFrame(fit);
+  return home;
 }
-function renderStones(container, track) {
+/** 징검다리 — 오른쪽으로 나열하고 지금 레벨과 앞뒤 2개씩(5개)만 보인다(선생님 요청 2026-12-18).
+ *  ◀ ▶(또는 키보드 ← →, 밀기)로 한 칸씩 옮긴다. 레벨 카드에서 돌아오면 보던 자리 그대로 */
+const STONE_SPAN = 2;
+let stoneAt = {};   // 트랙별로 가운데에 둔 레벨 순번
+function renderStones(home, track) {
   const tr = L.TRACKS[track], zone = Island.zoneOf(track), next = todayLevels()[0] || null;
-  const passed = state.progress.passed;
-  const here = tr.levels.find(lv => !passed[lv] && !isSkippedByStart(lv) && L.isLevelUnlocked(lv, passed)) || null;
+  const passed = state.progress.passed, lvs = tr.levels;
+  const hereIdx = Math.max(0, lvs.findIndex(lv => !passed[lv] && !isSkippedByStart(lv) && L.isLevelUnlocked(lv, passed)));
+  const here = lvs.findIndex(lv => !passed[lv] && !isSkippedByStart(lv) && L.isLevelUnlocked(lv, passed)) === -1 ? null : lvs[hereIdx];
+  if (stoneAt[track] == null || stoneAt[track] >= lvs.length) stoneAt[track] = here ? hereIdx : lvs.length - 1;
+  const doneN = lvs.filter(lv => passed[lv] || isSkippedByStart(lv)).length;
+  home.querySelectorAll('.stone-pop').forEach(e => e.remove());
+  const pop = document.createElement('div');
+  pop.className = 'stone-pop';
+  pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-modal', 'true');
   const page = document.createElement('div');
   page.className = 'stone-page';
-  let lastGroup = null, i = 0;
-  const stones = tr.levels.map(lv => {
-    const done = !!passed[lv], skipped = !done && isSkippedByStart(lv), open = L.isLevelUnlocked(lv, passed);
-    const cls = lv === here ? 'now' : done ? 'done' : skipped ? 'skip' : open ? 'open' : 'lock';
-    const g = L.LEVEL_CONFIGS[lv].group, sign = g !== lastGroup ? `<div class="stone-sign">${L.GROUP_LABELS[g] || ''}</div>` : '';
-    lastGroup = g;
-    const side = ['l', 'c', 'r', 'c'][i++ % 4];
-    return `${sign}<div class="stone-row ${side}">
-      <button class="stone ${cls}" type="button" data-lv="${lv}" title="${escHTML(L.LEVEL_CONFIGS[lv].label)}">
-        ${lv === here ? `<span class="stone-me">${myImg('av-face')}</span>` : ''}
-        <span class="stone-n">${L.levelName(lv)}</span><span class="stone-s">${done ? '✓' : skipped ? '⤼' : open ? '' : '🔒'}</span>
-      </button><span class="stone-l">${escHTML(L.LEVEL_CONFIGS[lv].label)}</span></div>`;
-  }).join('');
-  const doneN = tr.levels.filter(lv => passed[lv] || isSkippedByStart(lv)).length;
-  page.innerHTML = `${islandTopHTML()}
-    <div class="stone-head"><button type="button" class="stone-back" data-act="island">← 우리 반 섬</button>
+  pop.appendChild(page);
+  page.innerHTML = `
+    <div class="stone-head">
       <div class="stone-title">${zone ? `<img src="${Island.SRC[zone.id]}" alt="" draggable="false">` : ''}
-        <div><b>${tr.letter} ${zone ? zone.name : ''}</b><span>${tr.label} · ${doneN}/${tr.levels.length}</span></div></div></div>
+        <div><b>${tr.letter} ${zone ? zone.name : ''}</b><span>${tr.label} · ${doneN}/${lvs.length}</span></div></div>
+      <button type="button" class="stone-x" data-act="island" aria-label="섬으로 돌아가기">✕</button></div>
     ${next && L.trackOf(next) === track ? `<div class="stone-goal">${goalHTML(next)}</div>` : ''}
-    <div class="stone-path">${stones}<div class="stone-end">🏁</div></div>`;
-  container.appendChild(page);
-  bindIslandCommon(page);
-  page.querySelector('[data-act=island]').onclick = () => { state.islView = null; renderLevelButtons(); window.scrollTo(0, 0); };
-  page.querySelectorAll('.stone[data-lv]').forEach(b => { b.onclick = () => selectLevel(b.dataset.lv); });
-  const cur = page.querySelector('.stone.now');
-  if (cur) requestAnimationFrame(() => { if (cur.isConnected && cur.offsetTop > window.innerHeight * 0.6) cur.scrollIntoView({ block: 'center' }); });
+    <div class="stone-way">
+      <button type="button" class="stone-nav" data-dir="-1" aria-label="앞 레벨">◀</button>
+      <div class="stone-track" tabindex="0" aria-label="${tr.letter} 레벨 징검다리"></div>
+      <button type="button" class="stone-nav" data-dir="1" aria-label="다음 레벨">▶</button>
+    </div>
+    <div class="stone-dots" aria-hidden="true"></div>`;
+  home.appendChild(pop);
+  const close = () => { state.islView = null; pop.remove(); document.removeEventListener('keydown', onEsc); };
+  const onEsc = e => { if (!pop.isConnected) { document.removeEventListener('keydown', onEsc); return; } if (e.key === 'Escape') close(); };
+  document.addEventListener('keydown', onEsc);
+  page.querySelector('[data-act=island]').onclick = close;
+  pop.onclick = e => { if (e.target === pop) close(); };   // 바깥(섬)을 누르면 닫힘
+
+  const stoneHTML = (i, pos) => {
+    const lv = lvs[i], done = !!passed[lv], skipped = !done && isSkippedByStart(lv), open = L.isLevelUnlocked(lv, passed);
+    const cls = lv === here ? 'now' : done ? 'done' : skipped ? 'skip' : open ? 'open' : 'lock';
+    const g = L.LEVEL_CONFIGS[lv].group, newGroup = i === 0 || L.LEVEL_CONFIGS[lvs[i - 1]].group !== g;
+    return `<div class="stone-cell p${pos}">
+      <div class="stone-sign${newGroup ? '' : ' empty'}">${newGroup ? (L.GROUP_LABELS[g] || '') : ''}</div>
+      <div class="stone-spot">${lv === here ? `<span class="stone-me">${myImg('av-face')}</span>` : ''}
+        <button class="stone ${cls}" type="button" data-lv="${lv}" title="${escHTML(L.LEVEL_CONFIGS[lv].label)}">
+          <span class="stone-n">${L.levelName(lv)}</span><span class="stone-s">${done ? '✓' : skipped ? '⤼' : open ? '' : '🔒'}</span></button></div>
+      <div class="stone-l">${escHTML(L.LEVEL_CONFIGS[lv].label)}</div></div>`;
+  };
+  const trackEl = page.querySelector('.stone-track'), dots = page.querySelector('.stone-dots');
+  const draw = dir => {
+    const c = stoneAt[track], cells = [];
+    for (let k = -STONE_SPAN; k <= STONE_SPAN; k++) {
+      const i = c + k;
+      if (i < 0) cells.push(`<div class="stone-cell p${k} edge">${k === -1 ? '<div class="stone-flag">🚩<span>출발</span></div>' : ''}</div>`);
+      else if (i >= lvs.length) cells.push(`<div class="stone-cell p${k} edge">${i === lvs.length ? '<div class="stone-flag">🏁<span>도착</span></div>' : ''}</div>`);
+      else cells.push(stoneHTML(i, k));
+    }
+    trackEl.innerHTML = `<div class="stone-row${dir ? (dir > 0 ? ' from-r' : ' from-l') : ''}">${cells.join('')}</div>`;
+    trackEl.querySelectorAll('.stone[data-lv]').forEach(b => { b.onclick = () => selectLevel(b.dataset.lv); });
+    page.querySelector('[data-dir="-1"]').disabled = c <= 0;
+    page.querySelector('[data-dir="1"]').disabled = c >= lvs.length - 1;
+    dots.innerHTML = lvs.map((lv, i) => `<i class="${i === c ? 'on' : ''}${lv === here ? ' now' : ''}${passed[lv] ? ' done' : ''}"></i>`).join('');
+  };
+  const move = d => { const n = Math.max(0, Math.min(lvs.length - 1, stoneAt[track] + d)); if (n !== stoneAt[track]) { stoneAt[track] = n; draw(d); } };
+  page.querySelectorAll('.stone-nav').forEach(b => { b.onclick = () => move(Number(b.dataset.dir)); });
+  trackEl.onkeydown = e => { if (e.key === 'ArrowRight') { e.preventDefault(); move(1); } if (e.key === 'ArrowLeft') { e.preventDefault(); move(-1); } };
+  let sx = null;
+  trackEl.addEventListener('touchstart', e => { sx = e.touches[0].clientX; }, { passive: true });
+  trackEl.addEventListener('touchend', e => { if (sx == null) return; const dx = e.changedTouches[0].clientX - sx; sx = null; if (Math.abs(dx) > 40) move(dx < 0 ? 1 : -1); });
+  draw(0);
 }
 
 /** 레벨 카드 — 이름 · 짧은 설명 · 푼 예시 하나 · 최근 문제 점 · 도전 버튼 */
