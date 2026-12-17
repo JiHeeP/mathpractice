@@ -695,6 +695,63 @@ async function clearNick(code, studentNo) {
   } else await walletCol(code).doc(no).update({ nick: firebase.firestore.FieldValue.delete() });
   delete looksCache[`${code}:${no}`];
 }
+
+/* ═══ 상점·코스튬 (G4 — 규칙·숫자는 game.js) ═══
+ * wallet/{번호} 의 items(가진 코스튬)·spent(쓴 코인)·equip({ c: 입은 것, t: 게임 시작 시각 }) — 규칙은 이미 열려 있어 다시 배포하지 않는다.
+ * 사기·입기는 거래(transaction) 하나로 한다: 서버 값을 읽고 → 잔액·가진 것 확인 → 차감·지급을 함께 쓴다.
+ *   → 두 탭에서 동시에 눌러도 한 번만 산다(뒤의 것은 서버 값을 다시 읽어 '이미 가짐'이 된다). 인터넷이 끊기면 아무것도 바뀌지 않는다.
+ * 번 코인(earned)은 기록에서 다시 계산한 값을 화면이 넘겨준다(game.js coinsOf). */
+const shopCache = {};   // `${code}:${no}` → 상점 상태
+async function getShop(code, studentNo, game, force) {
+  const no = String(studentNo), key = `${code}:${no}`;
+  if (!force && shopCache[key] && shopCache[key].t === game.startTs) return shopCache[key].v;
+  let w = null;
+  if (isLocal()) w = LS.get(`cls.${code}.shop`, {})[no] || null;
+  else { const d = await walletCol(code).doc(no).get(); w = d.exists ? d.data() : null; }
+  const v = Game.shopOf(w, game);
+  shopCache[key] = { t: game.startTs, v };
+  return v;
+}
+function shopError(why) { const e = new Error(why); e.shop = why; return e; }
+/** 상점 상태를 바꾸는 공통 거래 — change(지금 상태) 가 새 상태를 돌려주거나 shopError 를 던진다 */
+async function changeShop(code, studentNo, game, change) {
+  const no = String(studentNo), key = `${code}:${no}`;
+  const toDoc = v => ({ items: v.items, spent: v.spent, equip: { c: v.equip || '', t: game.startTs } });
+  let next;
+  if (isLocal()) {
+    const all = LS.get(`cls.${code}.shop`, {});
+    next = change(Game.shopOf(all[no], game));
+    all[no] = toDoc(next); LS.set(`cls.${code}.shop`, all);
+  } else {
+    const ref = walletCol(code).doc(no);
+    next = await db.runTransaction(async tx => {
+      const d = await tx.get(ref);
+      const v = change(Game.shopOf(d.exists ? d.data() : null, game));
+      // update 는 items 칸을 통째로 바꾼다(새로 시작 전의 것이 남지 않게). 문서가 없으면 규칙이 요구하는 칸을 0 으로 함께 쓴다
+      if (d.exists) tx.update(ref, toDoc(v));
+      else tx.set(ref, Object.assign({ studentNo: no, dmg: 0, startTs: 0 }, toDoc(v)));
+      return v;
+    });
+    delete syncedWallet[key];
+  }
+  shopCache[key] = { t: game.startTs, v: next };
+  return next;
+}
+/** 코스튬 사기 — 산 것은 바로 입는다. 실패하면 e.shop = 'owned' | 'coins' | 'unknown' */
+function buyCostume(code, studentNo, game, earned, id) {
+  return changeShop(code, studentNo, game, s => {
+    const chk = Game.buyCheck(s, earned, id);
+    if (!chk.ok) throw shopError(chk.why);
+    return Game.afterBuy(s, id, Date.now());
+  });
+}
+/** 입기·벗기 — id 가 '' 면 벗는다. 가진 것만 입을 수 있다 */
+function wearCostume(code, studentNo, game, id) {
+  return changeShop(code, studentNo, game, s => {
+    if (id && !s.items[id]) throw shopError('notOwned');
+    return Object.assign({}, s, { equip: id || '' });
+  });
+}
 const KILL_FRESH_MS = 2 * 60 * 1000;   // 방금 푼 판(2분 안)만 막타인지 따진다 — 그 뒤에는 친구들 데미지가 달라져 판정이 흔들린다
 const killChecked = {};
 /** 반 보스 지금 상태 — 게임이 꺼져 있으면 null.
@@ -910,6 +967,7 @@ async function clearRecords(code, onProgress) {
   let removed = { results: 0, logs: 0, logsBlocked: false };
   Object.keys(syncedBest).forEach(k => { if (k.startsWith(code + ':')) delete syncedBest[k]; });
   Object.keys(syncedWallet).forEach(k => { if (k.startsWith(code + ':')) delete syncedWallet[k]; });
+  Object.keys(shopCache).forEach(k => { if (k.startsWith(code + ':')) delete shopCache[k]; });
   Object.keys(looksCache).forEach(k => { if (k.startsWith(code + ':')) delete looksCache[k]; });
   if (isLocal()) {
     removed.results = LS.get(`cls.${code}.results`, []).length;
@@ -918,6 +976,7 @@ async function clearRecords(code, onProgress) {
     LS.set(`cls.${code}.logs`, []);
     LS.del(`cls.${code}.kills`);
     LS.del(`cls.${code}.looks`);   // 서버에서는 wallet 과 함께 지워지는 것과 맞춘다
+    LS.del(`cls.${code}.shop`);
     invalidate();
     return removed;
   }
@@ -960,6 +1019,7 @@ return {
   listClasses, createClass, renameClass, archiveClass, getClass, setOffDays, setBasicStart,
   getStudents, upsertStudent, deleteStudent, bulkImport,
   verifyStudentPin, logAccess,
+  getShop, buyCostume, wearCostume,
   saveResult, saveDraft: draft.save, clearDraft: draft.clear, startBackgroundSync, flushOutbox,
   getGame, setGame, getBoss, getLook, saveLook, loadNicks, clearNick,
   getBestScores, getProgress, scoreOf, getHistory, getRanking, getComparison, getToday, getBasicProgress, getAccessAlerts, clearRecords
