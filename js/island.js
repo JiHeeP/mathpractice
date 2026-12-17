@@ -63,7 +63,7 @@ function mapHTML(killed, opts) {
     return `<div class="isl-zone${lit ? '' : ' fog'}${o.tap ? ' tap' : ''}" style="${pos(z)}" data-zone="${z.letter}"${tap}>
       <img src="${src(z.id)}" alt="" draggable="false">
       <span class="isl-name">${z.letter} ${z.name}${lit ? '' : ' 🌫️'}</span>
-      ${me && o.meImg ? `<span class="isl-me">${o.meImg}<i>나</i></span>` : ''}
+      ${me && o.meImg ? `<span class="isl-me">${o.meImg}<i>나</i></span>` : ''}${me && o.mePet ? `<span class="isl-mepet">${o.mePet}</span>` : ''}
     </div>`;
   }).join('');
   const shop = o.shop ? `<div class="isl-zone tap isl-shop" style="${pos(SHOP)}" role="button" tabindex="0" aria-label="${SHOP.name} 들어가기" data-act="shop">

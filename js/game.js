@@ -217,36 +217,70 @@ const COSTUMES = [
   ['streak', '개근왕 챔피언', '🏆', 'legend'], ['grit', '노력의 명예 기사', '🎖️', 'legend']
 ].map(([id, name, emoji, grade]) => ({ id, name, emoji, grade, price: GRADES[grade].price, bonus: GRADES[grade].bonus }));
 function costumeOf(id) { return COSTUMES.find(c => c.id === id) || null; }
-/** 입은 코스튬 → 보스 데미지 배수 (안 입음 1, 상한 2.5) */
-function multOf(equipId) {
-  const c = costumeOf(equipId);
-  return c ? Math.min(MULT_CAP, r2(1 + c.bonus)) : 1;
+
+/* ── 펫 (P1, 선생님 결정 2026-12-18) ──
+ * v70 펫 16마리를 상점에서 골라 산다(값은 코스튬과 같음 60/150/300). 한 마리만 데리고 다닌다.
+ * 선생님 "모든 아이템이 공격에 도움이 되게" → 펫도 등급별 보스 데미지 +5/10/20%, 어른이 되면 +5% 더.
+ * 펫은 코인이 아니라 산 날부터 '오늘 목표를 달성한 날 수'로 자란다: 아기(1일~) → 청소년(4일~) → 어른(8일~).
+ * 저장: items 에 'pet_<id>': 산 시각(코스튬과 같은 칸) · equip.pet = 데리고 다니는 펫 id */
+const PET_BONUS = { common: 0.05, rare: 0.1, legend: 0.2 }, PET_ADULT_BONUS = 0.05;
+const PET_STAGE_DAYS = [0, 1, 4, 8];   // [_, 아기, 청소년, 어른] 이 단계가 되는 목표 달성 날 수
+const PET_STAGE_KO = ['', '아기', '청소년', '어른'];
+const PETS = [
+  ['pet_puff', '여우', '🦊', 'common'], ['pet_sprout', '토끼', '🐰', 'common'], ['pet_drop', '고양이', '🐱', 'common'],
+  ['pet_pebble', '강아지', '🐶', 'common'], ['pet_chick', '햄스터', '🐹', 'common'],
+  ['pet_bun', '판다', '🐼', 'rare'], ['pet_ember', '펭귄', '🐧', 'rare'], ['pet_fluff', '양', '🐑', 'rare'],
+  ['pet_mush', '고슴도치', '🦔', 'rare'], ['pet_leafy', '거북', '🐢', 'rare'],
+  ['pet_twinkle', '부엉이', '🦉', 'legend'], ['pet_luna', '수달', '🦦', 'legend'], ['pet_coral', '해파리', '🪼', 'legend'],
+  ['pet_bolt', '곰', '🐻', 'legend'], ['pet_drako', '꼬마용', '🐉', 'legend'], ['pet_prism', '고래', '🐋', 'legend']
+].map(([id, name, emoji, grade]) => ({ id, name, emoji, grade, pet: true, price: GRADES[grade].price, bonus: PET_BONUS[grade] }));
+function petOf(id) { return PETS.find(c => c.id === id) || null; }
+function itemOf(id) { return costumeOf(id) || petOf(id); }
+function petStage(days) { const d = Number(days) || 0; return d >= PET_STAGE_DAYS[3] ? 3 : d >= PET_STAGE_DAYS[2] ? 2 : 1; }
+function petSrc(id, stage) { return petOf(id) ? `img/pet/${id}_${Math.min(3, Math.max(1, Number(stage) || 1))}.webp` : ''; }
+/** 펫의 보스 데미지 보너스 (어른이면 +5% 더) */
+function petBonus(id, stage) { const p = petOf(id); return p ? r2(p.bonus + (Number(stage) >= 3 ? PET_ADULT_BONUS : 0)) : 0; }
+/** 산 날(sinceDay 'YYYY-MM-DD')부터 오늘 목표를 달성한 날 수 — 기록에서 다시 계산(저장 없음) */
+function petDays(rows, start, sinceDay, scoreOf) {
+  const L = window.Levels, list = (rows || []).filter(r => r && r.dateKey);
+  const days = [...new Set(list.map(r => String(r.dateKey)).filter(d => d >= sinceDay))].sort();
+  return days.filter(d => {
+    const g = L.todayGoal(list.filter(r => String(r.dateKey) <= d), start, d, scoreOf);
+    return !g || g.done;
+  }).length;
+}
+/** 입은 코스튬 + 데리고 다니는 펫 → 보스 데미지 배수 (아무것도 없으면 1, 상한 2.5) */
+function multOf(equipId, petId, petStageNo) {
+  const c = costumeOf(equipId), add = (c ? c.bonus : 0) + petBonus(petId, petStageNo);
+  return add ? Math.min(MULT_CAP, r2(1 + add)) : 1;
 }
 /** wallet 문서 → 지금 게임의 상점 상태 { items:{id:ts}, spent, equip:'', boxes: 연 상자 수, pity: 전설 없이 연 상자 수 } */
 function shopOf(w, game) {
-  const empty = { items: {}, spent: 0, equip: '', boxes: 0, pity: 0 };
+  const empty = { items: {}, spent: 0, equip: '', pet: '', boxes: 0, pity: 0 };
   if (!w || !game || !w.equip || Number(w.equip.t) !== Number(game.startTs)) return empty;
   const items = {};
-  Object.keys(w.items || {}).forEach(id => { if (costumeOf(id)) items[id] = Number(w.items[id]) || 1; });
-  const equip = items[w.equip.c] ? String(w.equip.c) : '';
+  Object.keys(w.items || {}).forEach(id => { if (itemOf(id)) items[id] = Number(w.items[id]) || 1; });
+  const equip = items[w.equip.c] && costumeOf(w.equip.c) ? String(w.equip.c) : '';
+  const pet = items[w.equip.pet] && petOf(w.equip.pet) ? String(w.equip.pet) : '';
   const int = v => Math.max(0, Math.floor(Number(v) || 0));
-  return { items, spent: Math.max(0, Number(w.spent) || 0), equip, boxes: int(w.boxes), pity: Math.min(BOX_PITY - 1, int(w.equip.p)) };
+  return { items, spent: Math.max(0, Number(w.spent) || 0), equip, pet, boxes: int(w.boxes), pity: Math.min(BOX_PITY - 1, int(w.equip.p)) };
 }
 /** 남은 코인 = 번 코인(기록에서 다시 계산) − 쓴 코인 */
 function balanceOf(earned, shop) { return Math.max(0, (Number(earned) || 0) - ((shop && shop.spent) || 0)); }
 /** 살 수 있나 → { ok, why: 'unknown' | 'owned' | 'coins', need } */
 function buyCheck(shop, earned, id) {
-  const c = costumeOf(id);
+  const c = itemOf(id);
   if (!c) return { ok: false, why: 'unknown' };
   if (shop && shop.items && shop.items[id]) return { ok: false, why: 'owned' };
   const left = balanceOf(earned, shop);
   if (left < c.price) return { ok: false, why: 'coins', need: c.price - left };
   return { ok: true, price: c.price };
 }
-/** 사고 난 뒤 상점 상태 (buyCheck 가 ok 일 때만 부른다). 산 것은 바로 입는다 */
+/** 사고 난 뒤 상점 상태 (buyCheck 가 ok 일 때만 부른다). 산 것은 바로 입는다(펫이면 바로 데리고 다닌다) */
 function afterBuy(shop, id, ts) {
   const items = Object.assign({}, shop.items); items[id] = ts || Date.now();
-  return Object.assign({}, shop, { items, spent: shop.spent + costumeOf(id).price, equip: id });
+  const it = itemOf(id), put = it.pet ? { pet: id } : { equip: id };
+  return Object.assign({}, shop, { items, spent: shop.spent + it.price }, put);
 }
 
 /* ── 랜덤 상자 (G5, 설계 2026-11-19) ──
@@ -362,7 +396,7 @@ function backupCSV(backup) {
 window.Game = { PASS_DMG, CHIP_DMG, CHIP_NEED, DEFAULT_COEFS, BOSSES, STALL_DAYS, FAST_DAYS, coefAt, hpAt, isOn, isExcluded, damageOf, bossOf, resolveKills, fmt, parseExclude,
                 parseCoefs, mergeCoefs, stageStartTs, schoolDaysSince,
                 COIN_PASS, COIN_PER_CORRECT, COIN_DAY_MAX, COIN_KILL, COIN_GIFT, coinsOf,
-                GRADES, MULT_CAP, COSTUMES, costumeOf, multOf, shopOf, balanceOf, buyCheck, afterBuy, CST_SET, costumeSrc,
+                GRADES, MULT_CAP, COSTUMES, costumeOf, multOf, PETS, PET_BONUS, PET_ADULT_BONUS, PET_STAGE_DAYS, PET_STAGE_KO, petOf, itemOf, petStage, petSrc, petBonus, petDays, shopOf, balanceOf, buyCheck, afterBuy, CST_SET, costumeSrc,
                 BOX_PRICE, BOX_PITY, BOX_ODDS, leftByGrade, boxCheck, boxOdds, boxDraw, afterBox,
                 PRAISE_MIN, PRAISE_MAX, FIX_MAX, adjOf, parseNos, adjCheck, addAdj, removeAdj, makeBackup, backupCSV, BACKUP_RESULT_KEYS };
 })();
