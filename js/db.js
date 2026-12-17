@@ -716,7 +716,7 @@ function shopError(why) { const e = new Error(why); e.shop = why; return e; }
 /** 상점 상태를 바꾸는 공통 거래 — change(지금 상태) 가 새 상태를 돌려주거나 shopError 를 던진다 */
 async function changeShop(code, studentNo, game, change) {
   const no = String(studentNo), key = `${code}:${no}`;
-  const toDoc = v => ({ items: v.items, spent: v.spent, equip: { c: v.equip || '', t: game.startTs } });
+  const toDoc = v => ({ items: v.items, spent: v.spent, boxes: v.boxes || 0, equip: { c: v.equip || '', t: game.startTs, p: v.pity || 0 } });
   let next;
   if (isLocal()) {
     const all = LS.get(`cls.${code}.shop`, {});
@@ -744,6 +744,19 @@ function buyCostume(code, studentNo, game, earned, id) {
     if (!chk.ok) throw shopError(chk.why);
     return Game.afterBuy(s, id, Date.now());
   });
+}
+/** 랜덤 상자 열기(G5) — 뽑기도 거래 안에서 한다(서버 값으로 '가진 것 제외'·10번째 전설을 판단).
+ *  돌려주는 값: 새 상점 상태 + got:{ id, grade }. 실패하면 e.shop = 'coins' | 'all' */
+async function openBox(code, studentNo, game, earned) {
+  let got = null;
+  const v = await changeShop(code, studentNo, game, s => {
+    const chk = Game.boxCheck(s, earned);
+    if (!chk.ok) throw shopError(chk.why);
+    got = Game.boxDraw(s, Math.random(), Math.random());
+    if (!got) throw shopError('all');
+    return Game.afterBox(s, got, Date.now());
+  });
+  return Object.assign({}, v, { got });
 }
 /** 입기·벗기 — id 가 '' 면 벗는다. 가진 것만 입을 수 있다 */
 function wearCostume(code, studentNo, game, id) {
@@ -1019,7 +1032,7 @@ return {
   listClasses, createClass, renameClass, archiveClass, getClass, setOffDays, setBasicStart,
   getStudents, upsertStudent, deleteStudent, bulkImport,
   verifyStudentPin, logAccess,
-  getShop, buyCostume, wearCostume,
+  getShop, buyCostume, wearCostume, openBox,
   saveResult, saveDraft: draft.save, clearDraft: draft.clear, startBackgroundSync, flushOutbox,
   getGame, setGame, getBoss, getLook, saveLook, loadNicks, clearNick,
   getBestScores, getProgress, scoreOf, getHistory, getRanking, getComparison, getToday, getBasicProgress, getAccessAlerts, clearRecords

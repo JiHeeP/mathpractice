@@ -490,3 +490,23 @@ body.num-wide .app-shell{max-width:64rem}
 .stone-pop .stone-head { justify-content:space-between; }
 .stone-x { flex:none; width:40px; height:40px; border-radius:50%; background:#f1f5f9; color:#475569; font-size:1.2rem; font-weight:900; }
 @media (prefers-reduced-motion: reduce) { .stone-pop, .stone-pop .stone-page { animation:none; } }
+/* ── 랜덤 상자 (G5) ── */
+.bx-card { margin-top:.75rem; border-radius:1rem; padding:.75rem .85rem; background:linear-gradient(135deg,#fdf4ff,#eff6ff); border:2px solid #e9d5ff; }
+.bx-top { display:flex; align-items:center; gap:10px; }
+.bx-ico { font-size:2.2rem; }
+.bx-t { font-size:1.05rem; font-weight:900; color:#1f2937; }
+.bx-t b { color:#92400e; }
+.bx-sub { font-size:.78rem; color:#64748b; }
+.bx-odds { display:flex; gap:6px; margin:.5rem 0 .25rem; flex-wrap:wrap; }
+.bx-odds span { font-size:.8rem; font-weight:900; border-radius:999px; padding:1px 10px; }
+.bx-odds .g-common { background:#e2e8f0; color:#334155; }
+.bx-odds .g-rare { background:#dbeafe; color:#1d4ed8; }
+.bx-odds .g-legend { background:#fef3c7; color:#b45309; }
+.bx-pity { font-size:.8rem; color:#6b21a8; margin-bottom:.5rem; }
+.bx-reveal { position:fixed; inset:0; z-index:60; background:rgba(15,23,42,.55); display:flex; align-items:center; justify-content:center; padding:16px; }
+.bx-pop { width:min(340px,100%); background:#fff; border-radius:1.5rem; padding:1rem 1rem .75rem; text-align:center; display:flex; flex-direction:column; gap:6px; align-items:center; animation:bxpop .35s ease-out; }
+.bx-pop.g-legend { box-shadow:0 0 0 4px #fcd34d, 0 0 40px #fde68a; }
+.bx-pop.g-rare { box-shadow:0 0 0 4px #93c5fd; }
+.bx-new { font-size:1.3rem; font-weight:900; color:#7c3aed; }
+.bx-img img { height:11rem; width:auto; }
+@keyframes bxpop { from { transform:scale(.6); opacity:0; } to { transform:scale(1); opacity:1; } }

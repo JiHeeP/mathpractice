@@ -222,14 +222,15 @@ function multOf(equipId) {
   const c = costumeOf(equipId);
   return c ? Math.min(MULT_CAP, r2(1 + c.bonus)) : 1;
 }
-/** wallet 문서 → 지금 게임의 상점 상태 { items:{id:ts}, spent, equip:'' } */
+/** wallet 문서 → 지금 게임의 상점 상태 { items:{id:ts}, spent, equip:'', boxes: 연 상자 수, pity: 전설 없이 연 상자 수 } */
 function shopOf(w, game) {
-  const empty = { items: {}, spent: 0, equip: '' };
+  const empty = { items: {}, spent: 0, equip: '', boxes: 0, pity: 0 };
   if (!w || !game || !w.equip || Number(w.equip.t) !== Number(game.startTs)) return empty;
   const items = {};
   Object.keys(w.items || {}).forEach(id => { if (costumeOf(id)) items[id] = Number(w.items[id]) || 1; });
   const equip = items[w.equip.c] ? String(w.equip.c) : '';
-  return { items, spent: Math.max(0, Number(w.spent) || 0), equip };
+  const int = v => Math.max(0, Math.floor(Number(v) || 0));
+  return { items, spent: Math.max(0, Number(w.spent) || 0), equip, boxes: int(w.boxes), pity: Math.min(BOX_PITY - 1, int(w.equip.p)) };
 }
 /** 남은 코인 = 번 코인(기록에서 다시 계산) − 쓴 코인 */
 function balanceOf(earned, shop) { return Math.max(0, (Number(earned) || 0) - ((shop && shop.spent) || 0)); }
@@ -245,7 +246,52 @@ function buyCheck(shop, earned, id) {
 /** 사고 난 뒤 상점 상태 (buyCheck 가 ok 일 때만 부른다). 산 것은 바로 입는다 */
 function afterBuy(shop, id, ts) {
   const items = Object.assign({}, shop.items); items[id] = ts || Date.now();
-  return { items, spent: shop.spent + costumeOf(id).price, equip: id };
+  return Object.assign({}, shop, { items, spent: shop.spent + costumeOf(id).price, equip: id });
+}
+
+/* ── 랜덤 상자 (G5, 설계 2026-11-19) ──
+ * 40코인 · 일반 70% · 희귀 25% · 전설 5%. 이미 가진 것은 나오지 않는다(꽝 없음).
+ * 어떤 등급을 다 모았으면 남은 등급끼리 비율을 다시 나눈다(예: 일반을 다 모으면 희귀 25:전설 5 = 83%:17%).
+ * 전설 없이 9개를 열었으면 10번째는 전설(남은 전설이 있을 때). pity = 전설 없이 연 상자 수(0~9), wallet.equip.p 에 적는다. */
+const BOX_PRICE = 40, BOX_PITY = 10;
+const BOX_ODDS = { common: 0.70, rare: 0.25, legend: 0.05 };
+/** 아직 없는 코스튬을 등급별로 */
+function leftByGrade(shop) {
+  const out = { common: [], rare: [], legend: [] };
+  COSTUMES.forEach(c => { if (!(shop && shop.items && shop.items[c.id])) out[c.grade].push(c.id); });
+  return out;
+}
+/** 상자를 열 수 있나 → { ok, why: 'all' | 'coins', need } */
+function boxCheck(shop, earned) {
+  const left = leftByGrade(shop);
+  if (!left.common.length && !left.rare.length && !left.legend.length) return { ok: false, why: 'all' };
+  const have = balanceOf(earned, shop);
+  if (have < BOX_PRICE) return { ok: false, why: 'coins', need: BOX_PRICE - have };
+  return { ok: true, price: BOX_PRICE };
+}
+/** 지금 상태에서 등급별 실제 확률(남은 것이 없는 등급은 0, 10번째 보장 반영) — 화면에 그대로 보여 준다 */
+function boxOdds(shop) {
+  const left = leftByGrade(shop), out = { common: 0, rare: 0, legend: 0 };
+  if (left.legend.length && (shop.pity || 0) >= BOX_PITY - 1) { out.legend = 1; return out; }
+  const g = Object.keys(BOX_ODDS).filter(k => left[k].length), sum = g.reduce((a, k) => a + BOX_ODDS[k], 0);
+  g.forEach(k => { out[k] = BOX_ODDS[k] / sum; });
+  return out;
+}
+/** 상자 하나 뽑기 — r1·r2 는 0 이상 1 미만 난수(검사에서 넣어 준다). 다 모았으면 null */
+function boxDraw(shop, r1, r2) {
+  const left = leftByGrade(shop), odds = boxOdds(shop);
+  let grade = null, acc = 0;
+  for (const k of ['legend', 'rare', 'common']) { acc += odds[k]; if (odds[k] > 0 && r1 < acc) { grade = k; break; } }
+  if (!grade) grade = ['common', 'rare', 'legend'].filter(k => odds[k] > 0).pop() || null;   // 소수점 끝 오차
+  if (!grade) return null;
+  const list = left[grade], id = list[Math.min(list.length - 1, Math.floor(r2 * list.length))];
+  return { id, grade };
+}
+/** 상자를 연 뒤 상태 (boxCheck 가 ok 일 때만). 나온 것은 가진 것에 더하고, 입은 것은 그대로 */
+function afterBox(shop, got, ts) {
+  const items = Object.assign({}, shop.items); items[got.id] = ts || Date.now();
+  return Object.assign({}, shop, { items, spent: shop.spent + BOX_PRICE, boxes: (shop.boxes || 0) + 1,
+                                   pity: got.grade === 'legend' ? 0 : Math.min(BOX_PITY - 1, (shop.pity || 0) + 1) });
 }
 /** 코스튬 그림 번호 — 캐릭터 9명(ch_5g 는 안경 쓴 5번)이 코스튬 8벌 세트를 나눠 쓴다 */
 const CST_SET = [1, 2, 3, 4, 5, 5, 6, 7, 8];
@@ -258,5 +304,6 @@ function costumeSrc(charIdx, id) {
 window.Game = { PASS_DMG, CHIP_DMG, CHIP_NEED, DEFAULT_COEFS, BOSSES, STALL_DAYS, FAST_DAYS, coefAt, hpAt, isOn, isExcluded, damageOf, bossOf, resolveKills, fmt, parseExclude,
                 parseCoefs, mergeCoefs, stageStartTs, schoolDaysSince,
                 COIN_PASS, COIN_PER_CORRECT, COIN_DAY_MAX, COIN_KILL, COIN_GIFT, coinsOf,
-                GRADES, MULT_CAP, COSTUMES, costumeOf, multOf, shopOf, balanceOf, buyCheck, afterBuy, CST_SET, costumeSrc };
+                GRADES, MULT_CAP, COSTUMES, costumeOf, multOf, shopOf, balanceOf, buyCheck, afterBuy, CST_SET, costumeSrc,
+                BOX_PRICE, BOX_PITY, BOX_ODDS, leftByGrade, boxCheck, boxOdds, boxDraw, afterBox };
 })();
