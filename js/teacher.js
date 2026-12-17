@@ -280,7 +280,7 @@ function updateCompareHeaders() {
 }
 
 /* ── 트랙 현황 — 위의 단추로 트랙을 고른다. 고른 트랙의 기록만 읽는다(DB.getBasicProgress) ── */
-const GRID_TRACKS = ['basic', 'dmul', 'area'];
+const GRID_TRACKS = ['basic', 'frac', 'fmul', 'dmul', 'area'];   // a b c d e 순서
 let gridTrack = 'basic';
 function setGridTrack(t) { gridTrack = t; loadBasic(); }
 function loadBasic(force) {
@@ -320,7 +320,10 @@ function loadToday(force) {
         <td class="px-3 py-2 text-right whitespace-nowrap">${goal}</td>
         <td class="px-3 py-2 text-center whitespace-nowrap"><span class="td-st ${cls}">${st}</span></td></tr>`;
     }).join('') || '<tr><td colspan="6" class="px-4 py-4 text-center text-gray-500">학생이 없습니다.</td></tr>';
-    $('tTodaySummary').textContent = `${DB.dateKey(new Date())} 기준 · 달성 ${nDone}명 · 아직 ${nTry}명 · 기록 없음 ${nNone}명 · 결석은 따로 빼지 않습니다.`;
+    $('tTodaySummary').textContent = `${DB.dateKey(new Date())} 기준 · 결석은 따로 빼지 않습니다.`;
+    $('tTodayCards').innerHTML = `<div class="tc tc-done"><b>${nDone}</b>명<span>✓ 오늘 목표 달성</span></div>
+      <div class="tc tc-try"><b>${nTry}</b>명<span>풀었지만 아직</span></div>
+      <div class="tc tc-none"><b>${nNone}</b>명<span>오늘 기록 없음</span></div>`;
   }).catch(() => { tb.innerHTML = '<tr><td colspan="6" class="px-4 py-4 text-center text-red-500">불러오기 실패</td></tr>'; });
 }
 
@@ -452,6 +455,7 @@ function renderGame(force) {
     return DB.getBoss(code, null, { force }).then(b => {
       if (!b || !currentClass || currentClass.code !== code) return;
       gameStage = b.boss.stage;
+      lastBoss = b.boss;
       const boss = b.boss, pct = Math.max(0, Math.min(100, (boss.hp / boss.max) * 100));
       // 계수 조정 안내 — 지금 보스가 오래 버티거나, 바로 앞 보스가 너무 빨리 쓰러졌을 때
       const isSD = d => SchoolDay.isSchoolDay(d, offDays());
@@ -471,7 +475,7 @@ function renderGame(force) {
         <div class="boss-main"><div class="boss-k">${boss.stage}단계 · 쓰러뜨린 보스 ${boss.killed}마리</div><div class="boss-n">${boss.name}</div>
           <div class="boss-hp"><i style="width:${pct}%"></i></div>
           <div class="boss-num">남은 체력 <b>${Game.fmt(boss.hp)}</b> / ${boss.max} · 지금까지 깎은 체력 ${Game.fmt(b.total)} · 참여 ${b.list.length}명</div></div></div>
-        <p class="text-xs text-slate-500 mt-1">시작: ${new Date(g.startTs).toLocaleString('ko-KR')} · 지금 보스 ${since}등교일째 · 다른 학생의 데미지는 몇 분 늦게 반영됩니다.</p>
+        <p class="text-xs text-slate-500 mt-1">시작: ${new Date(g.startTs).toLocaleString('ko-KR')} · 지금 보스 ${since > 0 ? since + '등교일째' : '오늘 처음 나옴'} · 다른 학생의 데미지는 몇 분 늦게 반영됩니다.</p>
         ${tip ? `<p class="text-sm text-amber-800 bg-yellow-100 rounded-lg px-2 py-1 mt-1">💡 ${tip}</p>` : ''}
         ${window.Island ? `<div class="flex flex-wrap items-center gap-2 mt-2 text-sm"><span>🏝️ <b>우리 반 섬</b> · ${Island.summary(boss.killed)}</span>
           <button class="px-3 py-1 rounded-lg bg-slate-700 text-white font-bold hover:bg-slate-800" onclick="Teacher.showIsland(${boss.killed})">크게 보기(TV)</button></div>` : ''}
@@ -647,11 +651,16 @@ function saveGame(on) {
     : `저장했습니다 (1단계 체력 ${next.base})${merged.locked ? ` · ${gameStage}단계까지의 계수는 그대로 두었습니다` : ''}`);
 }
 /** 반 공동 섬을 화면 가득 — 수업 시작에 TV로 띄우는 용도. 번호·캐릭터 없이 섬만 */
+let lastBoss = null;   // TV 화면 위 보스 막대용 — 반 보스 탭에서 읽은 값
 function showIsland(killed) {
   const ov = document.createElement('div');
   ov.className = 'isl-overlay';
+  const boss = lastBoss && lastBoss.killed === killed ? lastBoss : null;
+  const bar = boss ? `<div class="isl-ov-boss"><span aria-hidden="true">${boss.icon}</span><b>${boss.stage}단계 ${esc(boss.name)}</b>
+      <div class="boss-hp"><i style="width:${Math.max(0, Math.min(100, boss.hp / boss.max * 100))}%"></i></div>
+      <em>남은 체력 ${Math.ceil(boss.hp)} / ${boss.max}</em></div>` : '';
   ov.innerHTML = `<div class="isl-ov-box"><div class="isl-ov-head"><b>🏝️ 우리 반 섬</b><span>${Island.summary(killed)}</span>
-      <button type="button" class="isl-ov-x" aria-label="닫기">✕</button></div>${Island.mapHTML(killed, { big: true })}</div>`;
+      <button type="button" class="isl-ov-x" aria-label="닫기">✕</button></div>${bar}${Island.mapHTML(killed, { big: true })}</div>`;
   const close = () => { ov.remove(); document.removeEventListener('keydown', onKey); };
   const onKey = e => { if (e.key === 'Escape') close(); };
   ov.onclick = e => { if (e.target === ov || e.target.closest('.isl-ov-x')) close(); };
@@ -746,7 +755,7 @@ h1{font-size:14pt;margin-bottom:2mm}.note{font-size:9pt;color:#6b7280;margin-bot
 </style></head><body>
 <div class="toolbar"><button onclick="window.print()">🖨️ 인쇄</button></div>
 <h1>${esc(currentClass.name)} — 접속 카드</h1>
-<p class="note">잘라서 한 장씩 나눠 주세요. QR을 찍으면 자기 이름 화면으로 바로 들어갑니다.</p>
+<p class="note">잘라서 한 장씩 나눠 주세요. QR을 찍으면 자기 번호 화면으로 바로 들어갑니다.</p>
 <div class="grid">${cards}</div>
 </body></html>`;
     const w = window.open('', '_blank');

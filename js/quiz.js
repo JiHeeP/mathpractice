@@ -1,11 +1,10 @@
 /* quiz.js — 4지선다 엔진
  * 문제는 generator.js 가 만든 { display, choices:[{html, correct, near}] } 를 그대로 표시한다.
- * 도전 모드에서 오답을 고르면 시간 페널티 +10초 (찍기 방지).
+ * 오답이면 정답을 보여 주고 학생이 '다음'을 눌러야 넘어간다. 오답 시간 감점(−10초)은 2026-12-18 검토 반영으로 뺐다
+ * (오답은 이미 통과 판정에 들어가고, 시간 압박은 부진·다문화 학생에게 부담 — 뮤즈 M-05).
  */
 const Quiz = (() => {
-const WRONG_TIME_PENALTY = 10;                        // 초
-
-let level, cfg, queue, cur, waiting;
+let level, cfg, queue, cur, waiting, lastQ = '';
 
 function init(lv, mode, config, onExit) {
   level = lv; cfg = config;
@@ -30,8 +29,13 @@ function render() {
 function refill() { queue = Gen.generateChoiceSet(level, 20); }
 
 function nextQuestion() {
-  if (!queue.length) refill();
-  cur = queue.shift();
+  // 바로 앞 문제와 똑같은 문제는 건너뛴다(제미나이 G-11)
+  for (let k = 0; k < 6; k++) {
+    if (!queue.length) refill();
+    cur = queue.shift();
+    if (cur.display !== lastQ) break;
+  }
+  lastQ = cur.display;
   waiting = false;
   Scratch.clear();
   document.getElementById('quizBody').innerHTML = `
@@ -68,20 +72,18 @@ function pick(i, btn) {
     let msg = chosen.near
       ? `<span class="text-amber-600">${chosen.near} ❌</span>`
       : '<span class="t-no">틀렸습니다 ❌</span>';
-    if (Session.isChallenge()) {
-      Session.penalize(WRONG_TIME_PENALTY);
-      msg += `<div class="text-xs t-no mt-1">⏱ 시간 −${WRONG_TIME_PENALTY}초</div>`;
-    }
-    fb.innerHTML = msg;
+    fb.innerHTML = msg + '<div class="text-sm text-gray-600 mt-1">초록 테두리가 정답이에요</div>';
   }
 
   const done = Session.problemDone(ok);
-  setTimeout(() => {
+  const go = () => {
     if (done) {
       document.getElementById('quizBody').innerHTML = Session.finishHTML();
       Session.saveResult();
     } else nextQuestion();
-  }, ok ? 700 : (chosen.near ? 1800 : 1300));
+  };
+  if (ok) setTimeout(go, 700);
+  else Session.waitNext(fb, go, done ? '결과 보기 ▶' : '다음 ▶');
 }
 
 /* 키보드 1~4 — 보기 순서대로(왼쪽 위 1, 오른쪽 위 2, 왼쪽 아래 3, 오른쪽 아래 4). 풀이 화면이 보일 때만 */
