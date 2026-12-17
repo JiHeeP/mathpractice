@@ -998,6 +998,17 @@ return {
   get mult() { return state.boss && state.shop ? myMult() : 1; },
   /** 쓴 코인 — 결과 화면의 '내 코인'을 남은 코인으로 보여 주려고 */
   get coinSpent() { return state.shop ? state.shop.spent : 0; },
+  /** 게임(반 보스)이 켜져 있는지 — 결과 화면 문구용 */
+  get gameOn() { return !!state.boss; },
+  /** 방금 저장한 판(row)으로 오늘 목표를 막 달성했는지. 기록을 못 읽었으면 false */
+  goalJustDone(row) {
+    if (!state.myRows || !row) return false;
+    const today = DB.dateKey(new Date()), start = myStart();
+    const before = state.myRows.filter(r => r && r.ts !== row.ts);
+    const g0 = L.todayGoal(before, start, today, DB.scoreOf);
+    const g1 = L.todayGoal(before.concat([Object.assign({ dateKey: DB.dateKey(new Date(row.ts)) }, row)]), start, today, DB.scoreOf);
+    return !!(g0 && g1 && !g0.done && g1.done);
+  },
   recentOf(lv) { return state.progress.recent[lv] || []; },
   isPassed(lv) { return !!state.progress.passed[lv]; },
   only, showClassEntry, submitClassCode, leaveClass,

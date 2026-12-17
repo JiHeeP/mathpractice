@@ -114,6 +114,20 @@ function penalize(sec) {
 /** 문제 1개 끝. 도전 모드에서 목표 문제 수를 채웠거나, 아직 통과 못 한 레벨의 통과 기준을 채웠으면 true.
  *  통과 기준은 앞 판까지 이어지는 최근 문제 창(levels.js computeProgress 와 같은 계산) — 18/20(과정형 9/10).
  *  이미 통과한 레벨은 끝까지 풀어야 점수(랭킹)가 매겨지므로 일찍 끝내지 않는다. */
+/** 오답 뒤 '다음' 버튼 — 학생이 정답을 보고 눌러야 넘어간다(뮤즈 M-01 · 제미나이 G-11, 2026-12-18). Enter 로도 누른다 */
+function waitNext(fbEl, go, label) {
+  if (!fbEl) { go(); return; }
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'fb-next btn-main'; b.textContent = label || '다음 ▶';
+  let used = false;
+  const run = () => { if (used) return; used = true; document.removeEventListener('keydown', key, true); go(); };
+  const key = e => { if (e.key === 'Enter' && document.body.contains(b)) { e.preventDefault(); e.stopPropagation(); run(); } };
+  b.onclick = run;
+  fbEl.appendChild(b);
+  document.addEventListener('keydown', key, true);
+  setTimeout(() => { try { b.focus({ preventScroll: true }); } catch (e) {} }, 0);
+}
+
 function problemDone(ok) {
   S.solved++;
   if (ok) S.correct++; else S.incorrect++;
@@ -143,6 +157,7 @@ function finishHTML() {
       <div class="mb-3 text-sm font-bold text-gray-600">이 레벨은 한 판에서 ${Levels.passWindow(S.level).need}개를 맞혀야 통과해요.<br>처음부터 다시 해 봐요!</div>
       <div class="res-row"><span class="t-ok">⭕ ${S.correct}</span><span class="t-no">❌ ${S.incorrect}</span></div>
       <div class="mb-4 text-sm text-gray-500"><span id="sessScoreNote">저장 중...</span><span id="sessScore" class="hidden"></span></div>
+      <div id="sessGoal"></div>
       <div id="sessBoss"></div>
       <div class="flex flex-col gap-3"><button onclick="Session.exit('again')" class="big-btn big-go">🔁 다시 하기</button>
         <button onclick="Session.exit()" class="text-sm font-bold text-gray-500 underline mt-1">목록으로</button></div>
@@ -169,7 +184,8 @@ function finishHTML() {
     ${passNote}
     ${S.passedEarly
       ? '<div class="mb-4 text-sm text-gray-500"><span id="sessScoreNote">저장 중...</span><span id="sessScore" class="hidden"></span></div>'
-      : '<div class="mb-4 text-sm text-gray-500">점수 <b id="sessScore" class="t-reward">계산 중...</b> · <span id="sessScoreNote">저장 중...</span></div>'}
+      : `<div class="mb-4 text-sm text-gray-500">${S.correct + S.incorrect}문제 중 <b class="t-main">${S.correct}개</b> 맞혔어요 · <span id="sessScoreNote">저장 중...</span><span id="sessScore" class="hidden"></span></div>`}
+    <div id="sessGoal"></div>
     <div id="sessBoss"></div>
     <div class="flex flex-col gap-3">${buttons}
       <button onclick="Session.exit()" class="text-sm font-bold text-gray-500 underline mt-1">목록으로</button></div>
@@ -208,9 +224,18 @@ function buildPayload() {
 function saveResult() {
   S.saved = true;
   DB.clearDraft();
-  DB.saveResult(App.classCode, buildPayload())
-    .then(r => { showScore(r); showBoss(r); })
+  const payload = buildPayload();
+  DB.saveResult(App.classCode, payload)
+    .then(r => { showScore(r); showGoal(payload, r); showBoss(r); })
     .catch(() => showScore({ displayScore: null, scoreRecorded: false, message: '점수 저장에 실패했습니다.', isError: true }));
+}
+
+/** 이 판으로 오늘 목표를 막 달성했으면 알려 준다(제미나이 G-02). 게임이 켜져 있으면 상점·캐릭터 바꾸기가 열린 것도 알린다 */
+function showGoal(payload, r) {
+  const box = document.getElementById('sessGoal');
+  if (!box || !r || r.isError || !isChallenge() || typeof App === 'undefined' || !App.goalJustDone) return;
+  if (!App.goalJustDone(Object.assign({}, payload, { ts: r.ts || Date.now() }))) return;
+  box.innerHTML = `<div class="goal-hit">🎯 <b>오늘 목표 달성!</b>${App.gameOn ? ' 상점과 캐릭터 바꾸기가 열렸어요.' : ''}</div>`;
 }
 
 /** 결과 화면의 반 보스 칸 — 이번 판으로 보스를 깎았을 때만 보여 준다(통과 1, 그날 맞힌 문제 10개째 0.3).
@@ -243,12 +268,12 @@ function coinHTML(b, ts) {
   if (!b.coins) return '';
   const run = b.coins.runs.filter(x => x.ts === ts)[0], kill = b.coins.kills.filter(k => k.ts === ts)[0];
   const parts = [];
-  if (run && run.pass) parts.push(`통과 ${run.pass}`);
-  if (run && run.correct) parts.push(`맞힌 문제 ${run.correct}`);
-  if (kill) parts.push(`보스 처치 ${Game.COIN_KILL}`);
+  if (run && run.pass) parts.push(`통과 보상 ${run.pass}`);
+  if (run && run.correct) parts.push(`맞힌 문제 보상 ${run.correct}`);   // 맞힌 개수가 아니라 4개당 1코인으로 받은 코인
+  if (kill) parts.push(`보스 처치 보상 ${Game.COIN_KILL}`);
   if (!parts.length) return '';
   const got = (run ? run.coins : 0) + (kill ? Game.COIN_KILL : 0);
-  return `<div class="coin-hit"><span aria-hidden="true">🪙</span> <b>+${got}</b> 코인 <span class="boss-hit-why">${parts.join(' · ')}</span> · 내 코인 ${Math.max(0, b.coins.total - ((typeof App !== 'undefined' && App.coinSpent) || 0))}</div>`;
+  return `<div class="coin-hit"><span aria-hidden="true">🪙</span> <b>+${got}</b> 코인 <span class="boss-hit-why">(${parts.join(' + ')})</span> · 내 코인 ${Math.max(0, b.coins.total - ((typeof App !== 'undefined' && App.coinSpent) || 0))}</div>`;
 }
 
 /** 막타를 친 판이면 보상을 누가 고르는지 알려 준다 (두 번 연속 막타면 다음 사람이 고른다) */
@@ -264,10 +289,11 @@ function showScore(r) {
   const v = document.getElementById('sessScore'), n = document.getElementById('sessScoreNote');
   if (!v || !n) return;
   v.textContent = r && r.displayScore != null ? `${r.displayScore}점` : '기록 없음';
-  n.textContent = r ? (r.message || '') : '저장 실패';
+  // 학생 화면에는 점수를 보이지 않는다(제미나이 G-02 · 뮤즈 M-10 — '8개 맞혔는데 76점'이 헷갈림). 점수는 그대로 기록돼 교사 화면에서 쓴다
+  n.textContent = r ? (r.scoreRecorded ? '기록이 저장되었어요.' : (r.message || '')) : '저장 실패';
   // 일찍 통과한 판: 저장이 정상이면 '통과 기록됨'. 점수는 20문제를 다 푼 판에만 매겨진다
   if (S.failedOut && r && !r.isError && !r.pending) n.textContent = '푼 문제는 기록되었어요.';
-  else if (S.passedEarly && r && !r.isError && !r.pending) n.textContent = '통과가 기록되었어요. 점수는 끝까지 푼 판에만 매겨져요.';
+  else if (S.passedEarly && r && !r.isError && !r.pending) n.textContent = '통과가 기록되었어요.';
   n.className = r && r.isError ? 'font-bold t-no'
               : r && r.pending ? 'font-bold text-amber-600'
               : r && r.scoreRecorded ? 'font-bold t-ok'
@@ -319,7 +345,7 @@ function exit(after) {
 
 window.Session = {
   state: S, start, isChallenge, elapsed,
-  headerHTML, updateSolved, startTimer, stopTimer, penalize,
+  headerHTML, updateSolved, startTimer, stopTimer, penalize, waitNext,
   problemDone, finishHTML, saveResult, exit, windowHTML
 };
 })();

@@ -20,9 +20,9 @@
  * 4지선다와 달리 찍을 수 없으므로 오답 시간 페널티는 두지 않는다.
  */
 const NumInput = (() => {
-let level, cfg, prob, boxes, cur, waiting, marks, helpOn = false;
+let level, cfg, prob, boxes, cur, waiting, marks, helpOn = false, lastKey = '';
 /* 도움 칸이 있는 레벨 — 기본은 꺼 두고 학생이 켠다(선생님 결정 2026-11-17 B1). 켜 두면 그 판 동안 유지 */
-const HELP = { B4: '부분곱 칸', B9: '짝 찾기 칸', D1: '자릿수 도움 칸', D2: '자릿수 도움 칸', D3: '자릿수 도움 칸', D4: '자릿수 도움 칸' };
+const HELP = { B4: '중간 계산 칸', B9: '짝 찾기 칸', D1: '자릿수 도움 칸', D2: '자릿수 도움 칸', D3: '자릿수 도움 칸', D4: '자릿수 도움 칸' };
 
 function init(lv, mode, config, onExit) {
   level = lv; cfg = config; helpOn = false;
@@ -70,12 +70,17 @@ const isDec = () => prob.fields.some(f => f.dec);
 const uro = n => /[036]$/.test(String(n)) ? '으로' : '로';
 
 function next() {
-  prob = Gen.generateNumProblem(level);
+  // 바로 앞 문제와 똑같은 문제는 다시 뽑는다(제미나이 G-11)
+  for (let k = 0; k < 6; k++) {
+    prob = Gen.generateNumProblem(level);
+    const key = JSON.stringify(prob);
+    if (key !== lastKey) { lastKey = key; break; }
+  }
   boxes = makeBoxes();
   cur = firstCur(); waiting = false; marks = null;
   Scratch.clear();
   document.getElementById('numBody').innerHTML = `
-    ${HELP[level] ? `<div class="text-center mb-2"><button type="button" id="numHelp" class="num-help">${helpOn ? '✓ ' : ''}${HELP[level]} ${helpOn ? '끄기' : '켜기'}</button></div>` : ''}
+    ${HELP[level] ? `<div class="text-center mb-2"><button type="button" id="numHelp" class="num-help">${helpOn ? '✓ ' : ''}${HELP[level]} ${helpOn ? '끄기' : '켜기'}</button><div class="text-xs text-gray-500 mt-1">켜면 이 칸도 채점해요</div></div>` : ''}
     <div id="numStage"></div>
     <div id="numFb" class="min-h-8 mt-2 text-center font-bold text-lg"></div>
     ${NumPad.html(isAuto() ? { noGo: true } : isDec() ? { extra: '.', extraLabel: '.' } : {})}`;
@@ -283,11 +288,14 @@ function submit() {
         prob.fields.map(f => (f.label ? f.label + ' ' : '') + `<b>${ansText(f)}</b>`).join(' · ')}</div>`;
   paint();
   const done = Session.problemDone(ok);
-  setTimeout(() => {
+  const go = () => {
     if (!done) return next();
     document.getElementById('numBody').innerHTML = Session.finishHTML();
     Session.saveResult();
-  }, tail ? 1800 : ok ? 700 : 2200);
+  };
+  // 오답이면 정답을 보고 '다음'을 눌러야 넘어간다(뮤즈 M-01)
+  if (ok) setTimeout(go, tail ? 1800 : 700);
+  else Session.waitNext(fb, go, done ? '결과 보기 ▶' : '다음 ▶');
 }
 
 /* 키보드 입력 — 풀이 화면이 보일 때만. 쉼표·스페이스·Enter·Tab 은 '다음 칸' */

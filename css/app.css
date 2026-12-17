@@ -535,3 +535,7 @@ body.num-wide .app-shell{max-width:64rem}
 .isl-mepet { position:absolute; right:-78%; bottom:0; width:38%; pointer-events:none; z-index:3; }
 .isl-mepet img.pet-img { width:100%; height:auto; filter:drop-shadow(0 2px 3px rgba(0,0,0,.25)); }
 .sh-top .sh-info { padding-left:1.5rem; }
+/* 결과 화면 — 이 판으로 오늘 목표를 막 달성했을 때 (2026-12-18 검토 반영) */
+.goal-hit{margin:0 0 .75rem;padding:.6rem .9rem;border-radius:.9rem;background:var(--c-ok-soft);border:1px solid var(--c-ok-line);color:var(--c-ok);font-weight:800;word-break:keep-all}
+/* 오답 — 학생이 '다음'을 눌러야 넘어간다 */
+.fb-next{display:block;margin:.6rem auto 0;padding:.6rem 1.6rem;border-radius:.8rem;font-weight:900;font-size:1.05rem}
