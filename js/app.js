@@ -303,7 +303,7 @@ function saveAvatar() {
 /** 레벨 화면 맨 위 한 줄 — 내 캐릭터 얼굴과 바꾸기 버튼 */
 function meRowHTML() {
   const can = canEditLook();
-  return `<div class="me-face">${Avatar.svg(state.look, 52)}</div>
+  return `<div class="me-face">${Avatar.svg(state.look, 52, true)}</div>
     <div class="me-main">
       <div class="me-k">${state.studentNo}번의 캐릭터</div>
       <div class="me-hint">${state.look ? (can ? '오늘 목표 달성! 바꿀 수 있어요' : '오늘 목표를 달성하면 바꿀 수 있어요') : '아직 안 만들었어요'}</div>
