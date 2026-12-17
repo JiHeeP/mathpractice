@@ -49,7 +49,7 @@ function damageOf(rows, game, scoreOf) {
   let passed = L.computeProgress(list.slice(0, i), scoreOf).passed;
   const dayCorrect = {};
   for (; i < list.length; i++) {
-    const r = list[i], mult = Number(r.mult) > 0 ? Number(r.mult) : 1;
+    const r = list[i], mult = Number(r.mult) > 0 ? Math.min(MULT_CAP, Number(r.mult)) : 1;
     let pass = 0, chip = 0;
     if (!passed[r.level]) {
       const after = L.computeProgress(list.slice(0, i + 1), scoreOf).passed;
@@ -60,7 +60,7 @@ function damageOf(rows, game, scoreOf) {
     dayCorrect[day] = now;
     if (before < CHIP_NEED && now >= CHIP_NEED) chip = CHIP_DMG * mult;
     if (pass || chip) {
-      out.events.push({ ts: r.ts, level: r.level, pass: r2(pass), chip: r2(chip), dmg: r2(pass + chip) });
+      out.events.push({ ts: r.ts, level: r.level, pass: r2(pass), chip: r2(chip), dmg: r2(pass + chip), mult });
       out.total += pass + chip;
     }
   }
@@ -189,9 +189,74 @@ function coinsOf(rows, game, scoreOf, kills, mine) {
   out.total = sum + out.gift;
   return out;
 }
+
+/* ── 상점·코스튬 (G4, 선생님 결정 2026-12-18) ──
+ * v70 '수학 섬 탐험'의 코스튬 33벌 중 '한 벌'을 입는다(모자·도구·망토 3칸 대신). 그림은 선생님이 직접 만든 것.
+ * 등급마다 값과 보스 데미지 배수가 다르다: 일반 60코인 +10% · 희귀 150코인 +25% · 전설 300코인 +50%. 배수 상한 ×2.5.
+ * 순서를 바꾸지 않는다(뒤에만 더한다). 저장은 코스튬 id 글자로 한다.
+ * 저장(wallet/{번호}): items = { id: 산 시각 } · spent = 쓴 코인 · equip = { c: 입은 id('' = 안 입음), t: 게임 시작 시각 }
+ *   equip.t 가 지금 게임 시작 시각(startTs)과 다르면 '새로 시작' 전의 것 → 가진 것·쓴 코인을 0 으로 본다(코인도 새로 세므로). */
+const GRADES = {
+  common: { ko: '일반', price: 60, bonus: 0.1 },
+  rare:   { ko: '희귀', price: 150, bonus: 0.25 },
+  legend: { ko: '전설', price: 300, bonus: 0.5 }
+};
+const MULT_CAP = 2.5;
+const COSTUMES = [
+  ['dinopj', '공룡 잠옷', '🦖', 'common'], ['bunnyhood', '토끼 후드', '🐰', 'common'], ['bearpj', '곰돌이 잠옷', '🐻', 'common'],
+  ['cathood', '고양이 후드', '🐱', 'common'], ['rainbowexp', '무지개모자 탐험가', '🌈', 'common'], ['acornberet', '가을 도토리 베레모', '🍂', 'common'],
+  ['winterhood', '겨울 털모자 후드', '❄️', 'common'], ['chef', '꼬마 요리사', '👩‍🍳', 'common'], ['detective', '꼬마 탐정', '🔍', 'common'],
+  ['seabreeze', '바다 항해 모험가', '⚓', 'common'], ['dobok', '무술 도복', '🥋', 'common'],
+  ['astronaut', '우주비행사', '🚀', 'rare'], ['ninja', '닌자', '🥷', 'rare'], ['pirate', '해적 선장', '🏴‍☠️', 'rare'],
+  ['archaeologist', '고고학 탐험가', '🏺', 'rare'], ['redcloak', '빨간 망토', '🧺', 'rare'], ['herobolt', '번개 꼬마 히어로', '⚡', 'rare'],
+  ['starsuper', '별빛 슈퍼영웅', '🌟', 'rare'], ['acrobat', '아크로바틱 히어로', '🕸️', 'rare'], ['robotpilot', '미래 로봇 파일럿', '🤖', 'rare'],
+  ['lightsaber', '은하계 빛검 기사', '🗡️', 'rare'], ['greenhero', '숲초록 모험 용사', '🌿', 'rare'],
+  ['knight', '기사 왕자', '🛡️', 'legend'], ['magicschool', '마법학교 망토 학생', '🎓', 'legend'], ['starwiz', '별빛 마법사', '🪄', 'legend'],
+  ['gown', '공주 예복', '👑', 'legend'], ['iceprincess', '얼음 눈꽃 공주', '❄️', 'legend'], ['fairy', '숲의 요정', '🧚', 'legend'],
+  ['aurora', '오로라 수호자', '🌌', 'legend'], ['dragon', '아기 용 기사', '🐉', 'legend'], ['starlight', '별빛 대마법사', '🪄', 'legend'],
+  ['streak', '개근왕 챔피언', '🏆', 'legend'], ['grit', '노력의 명예 기사', '🎖️', 'legend']
+].map(([id, name, emoji, grade]) => ({ id, name, emoji, grade, price: GRADES[grade].price, bonus: GRADES[grade].bonus }));
+function costumeOf(id) { return COSTUMES.find(c => c.id === id) || null; }
+/** 입은 코스튬 → 보스 데미지 배수 (안 입음 1, 상한 2.5) */
+function multOf(equipId) {
+  const c = costumeOf(equipId);
+  return c ? Math.min(MULT_CAP, r2(1 + c.bonus)) : 1;
+}
+/** wallet 문서 → 지금 게임의 상점 상태 { items:{id:ts}, spent, equip:'' } */
+function shopOf(w, game) {
+  const empty = { items: {}, spent: 0, equip: '' };
+  if (!w || !game || !w.equip || Number(w.equip.t) !== Number(game.startTs)) return empty;
+  const items = {};
+  Object.keys(w.items || {}).forEach(id => { if (costumeOf(id)) items[id] = Number(w.items[id]) || 1; });
+  const equip = items[w.equip.c] ? String(w.equip.c) : '';
+  return { items, spent: Math.max(0, Number(w.spent) || 0), equip };
+}
+/** 남은 코인 = 번 코인(기록에서 다시 계산) − 쓴 코인 */
+function balanceOf(earned, shop) { return Math.max(0, (Number(earned) || 0) - ((shop && shop.spent) || 0)); }
+/** 살 수 있나 → { ok, why: 'unknown' | 'owned' | 'coins', need } */
+function buyCheck(shop, earned, id) {
+  const c = costumeOf(id);
+  if (!c) return { ok: false, why: 'unknown' };
+  if (shop && shop.items && shop.items[id]) return { ok: false, why: 'owned' };
+  const left = balanceOf(earned, shop);
+  if (left < c.price) return { ok: false, why: 'coins', need: c.price - left };
+  return { ok: true, price: c.price };
+}
+/** 사고 난 뒤 상점 상태 (buyCheck 가 ok 일 때만 부른다). 산 것은 바로 입는다 */
+function afterBuy(shop, id, ts) {
+  const items = Object.assign({}, shop.items); items[id] = ts || Date.now();
+  return { items, spent: shop.spent + costumeOf(id).price, equip: id };
+}
+/** 코스튬 그림 번호 — 캐릭터 9명(ch_5g 는 안경 쓴 5번)이 코스튬 8벌 세트를 나눠 쓴다 */
+const CST_SET = [1, 2, 3, 4, 5, 5, 6, 7, 8];
+function costumeSrc(charIdx, id) {
+  const n = CST_SET[Number(charIdx)] || 1;
+  return costumeOf(id) ? `img/cst/cst${n}_${id}.webp` : '';
+}
    // 8등교일 넘게 버티면 '계수 낮추기', 2등교일 안에 쓰러지면 '계수 올리기' 안내
 
 window.Game = { PASS_DMG, CHIP_DMG, CHIP_NEED, DEFAULT_COEFS, BOSSES, STALL_DAYS, FAST_DAYS, coefAt, hpAt, isOn, isExcluded, damageOf, bossOf, resolveKills, fmt, parseExclude,
                 parseCoefs, mergeCoefs, stageStartTs, schoolDaysSince,
-                COIN_PASS, COIN_PER_CORRECT, COIN_DAY_MAX, COIN_KILL, COIN_GIFT, coinsOf };
+                COIN_PASS, COIN_PER_CORRECT, COIN_DAY_MAX, COIN_KILL, COIN_GIFT, coinsOf,
+                GRADES, MULT_CAP, COSTUMES, costumeOf, multOf, shopOf, balanceOf, buyCheck, afterBuy, CST_SET, costumeSrc };
 })();

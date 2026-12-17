@@ -11,6 +11,7 @@ const state = {
   boss: null,          // 반 보스 지금 상태 (DB.getBoss) — 게임이 꺼져 있으면 null
   look: null,          // 내 캐릭터 (DB.getLook) — 게임이 꺼져 있거나 아직 안 골랐으면 null
   nick: '',            // 내 별명 — 나와 교사 화면에만 보인다
+  shop: null,          // 내 상점 상태 { items, spent, equip } (DB.getShop, G4) — 게임이 꺼져 있거나 코인이 없는 번호면 null
   loadFailed: false,  // 기록 읽기 실패 — 0점으로 덮어쓰지 않고 경고를 띄운다
   myRows: null,       // 이 학생 기록 전부 — '오늘 목표' 계산용 (못 읽었으면 null)
   islView: null       // 게임이 켜졌을 때 레벨 화면: null = 반 공동 섬(전체 화면) · 트랙 키 = 그 구역 징검다리 · 'list' = 예전 목록
@@ -19,13 +20,14 @@ const state = {
 const $ = id => document.getElementById(id);
 const show = id => $(id).classList.remove('hidden');
 const hide = id => $(id).classList.add('hidden');
-const SCREENS = ['classEntry','studentSelection','studentPinScreen','levelSelection','avatarScreen','modeSelection',
+const SCREENS = ['classEntry','studentSelection','studentPinScreen','levelSelection','avatarScreen','shopScreen','modeSelection',
                  'practiceArea',
                  'teacherLogin','teacherHome','teacherClass'];
 /** 화면 하나만 보이기. 문제를 푸는 동안에는 위쪽 제목줄도 숨겨 문제가 화면 위로 올라오게 한다 */
 function only(...ids) {
   SCREENS.forEach(hide); ids.forEach(show);
-  if (!ids.includes('levelSelection')) dropIslandHome();   // 섬 입구는 body 에 붙어 있으므로 다른 화면으로 가면 치운다
+  if (!ids.includes('levelSelection')) dropIslandHome();
+  if (!ids.includes('shopScreen')) dropShopBar();   // 섬 입구는 body 에 붙어 있으므로 다른 화면으로 가면 치운다
   $('appHeader').classList.toggle('hidden', ids.includes('practiceArea'));
   if (ids.includes('levelSelection') && state.studentNo) Update.check();
 }
@@ -232,7 +234,7 @@ function backToStudents() {
 /* ═══ 레벨 ═══ */
 function loadLevels() {
   // 반 보스는 기록을 읽은 뒤에 계산한다(같은 기록 캐시를 쓴다). 실패해도 레벨 화면은 그대로 뜬다
-  Promise.all([fetchBestScores().then(fetchBoss).then(fetchLook), refreshBasicStart()]).then(() => {
+  Promise.all([fetchBestScores().then(fetchBoss).then(fetchLook).then(fetchShop), refreshBasicStart()]).then(() => {
     // 게임이 켜져 있고 캐릭터가 아직 없으면 처음 한 번 만들기 화면 ('나중에'를 누르면 이 탭에서는 다시 묻지 않는다)
     if (state.boss && !state.look && !avatarLater.get()) { openAvatar(true); return; }
     renderLevelButtons(); only('levelSelection');
@@ -308,16 +310,115 @@ function saveAvatar() {
     msg.textContent = '저장하지 못했어요. 잠시 뒤에 다시 눌러 주세요.';
   });
 }
+
+/* ═══ 상점·코스튬 (G4, 선생님 결정 2026-12-18 — 숫자·규칙은 game.js, 저장은 db.js) ═══
+ * v70 코스튬 33벌 중 한 벌을 입는다. 등급마다 보스 데미지 배수(+10/25/50%). 한 판의 배수는 기록에 mult 로 적는다.
+ * 구경은 언제나, 사기·입기는 오늘 목표를 달성한 뒤(캐릭터 바꾸기와 같은 규칙 — 수학이 먼저). */
+function fetchShop() {
+  state.shop = null;
+  const b = state.boss;
+  if (!b || !b.coins || !state.look) return Promise.resolve();
+  return DB.getShop(state.classCode, state.studentNo, b.game)
+    .then(v => { state.shop = v; })
+    .catch(e => { console.warn('상점 읽기 실패', e); state.shop = null; });
+}
+/** 내 캐릭터 그림 — 입은 코스튬이 있으면 그 그림 */
+function dropShopBar() { document.querySelectorAll('body > .sh-float').forEach(e => e.remove()); }
+function myImg(cls) { return Avatar.img(state.look, cls, state.shop ? state.shop.equip : ''); }
+/** 남은 코인 = 번 코인 − 쓴 코인 */
+function coinLeft() { const b = state.boss; return b && b.coins ? Game.balanceOf(b.coins.total, state.shop) : 0; }
+function shopOpen() { return !!(state.boss && state.boss.coins && state.look && state.shop); }
+let shopPick = '', shopMsg = '';
+function openShop() {
+  if (!shopOpen()) return;
+  shopPick = state.shop.equip || ''; shopMsg = '';
+  renderShop(); only('shopScreen'); window.scrollTo(0, 0);
+}
+function renderShop() {
+  const box = $('shopScreen'), sh = state.shop, left = coinLeft(), can = canEditLook();
+  const cur = Game.costumeOf(sh.equip), pick = Game.costumeOf(shopPick);
+  const pct = c => `+${Math.round(c.bonus * 100)}%`;
+  const card = c => {
+    const own = !!sh.items[c.id], on = sh.equip === c.id;
+    const tag = on ? '<span class="sh-tag on">입는 중</span>' : own ? '<span class="sh-tag own">가짐</span>'
+              : `<span class="sh-tag">🪙 ${c.price}</span>`;
+    return `<button class="sh-card g-${c.grade}${shopPick === c.id ? ' sh-pick' : ''}" type="button" data-c="${c.id}" aria-pressed="${shopPick === c.id}">
+      ${Avatar.img(state.look, 'sh-img', c.id)}<span class="sh-name">${c.emoji} ${c.name}</span>${tag}</button>`;
+  };
+  const sections = Object.keys(Game.GRADES).map(g => {
+    const G = Game.GRADES[g], list = Game.COSTUMES.filter(c => c.grade === g);
+    return `<div class="sh-sec g-${g}"><div class="sh-sh"><b>${G.ko}</b> 🪙 ${G.price} · 보스 데미지 +${Math.round(G.bonus * 100)}%
+      <span>${list.filter(c => sh.items[c.id]).length}/${list.length}</span></div>
+      <div class="sh-grid">${list.map(card).join('')}</div></div>`;
+  }).join('');
+  // 고른 코스튬에 따라 아래 버튼 하나
+  let act = '';
+  if (pick) {
+    const own = !!sh.items[pick.id], on = sh.equip === pick.id, chk = Game.buyCheck(sh, state.boss.coins.total, pick.id);
+    if (!can) act = `<button class="big-btn sh-act" disabled>오늘 목표를 달성하면 ${own ? '입을' : '살'} 수 있어요</button>`;
+    else if (on) act = `<button class="big-btn sh-act sh-off" data-act="off">벗기</button>`;
+    else if (own) act = `<button class="big-btn big-go sh-act" data-act="wear">입기 (보스 데미지 ×${Game.multOf(pick.id)})</button>`;
+    else if (!chk.ok) act = `<button class="big-btn sh-act" disabled>코인 ${chk.need}개 더 모아요 (🪙 ${pick.price})</button>`;
+    else act = `<button class="big-btn big-go sh-act" data-act="buy">🪙 ${pick.price} 코인으로 사기</button>`;
+  } else if (!can) act = `<button class="big-btn sh-act" disabled>오늘 목표를 달성하면 사고 입을 수 있어요</button>`;
+  box.innerHTML = `<div class="sh-head">
+      <button class="sh-back" type="button" data-act="back">← 돌아가기</button>
+      <h2 class="av-title">🛍️ 코스튬 상점</h2>
+      <div class="sh-coin">🪙 남은 코인 <b>${left}</b></div>
+    </div>
+    <div class="sh-top">
+      <div class="av-preview sh-preview">${Avatar.img(state.look, '', shopPick || sh.equip)}</div>
+      <div class="sh-info">
+        ${pick ? `<div class="sh-pname">${pick.emoji} ${pick.name}</div>
+          <div class="sh-pgrade g-${pick.grade}">${Game.GRADES[pick.grade].ko} · 보스 데미지 ${pct(pick)}</div>`
+               : `<div class="sh-pname">코스튬을 골라 입어 봐요</div>`}
+        <div class="sh-now">지금 입은 것: ${cur ? `${cur.emoji} ${cur.name} <b>(보스 데미지 ×${Game.multOf(cur.id)})</b>` : '없음 (×1)'}</div>
+        <div class="sh-rule">한 벌만 입을 수 있어요. 산 코스튬은 언제든 다시 입을 수 있어요.</div>
+      </div>
+    </div>
+    ${sections}
+    <button class="av-later" data-act="back">돌아가기</button>
+    <div class="sh-space"></div>`;
+  // 사기·입기 버튼은 화면 아래에 떠 있게(카드를 아래쪽에서 골라도 보이도록). 앱 카드에 backdrop-filter 가 있어 body 에 붙인다
+  dropShopBar();
+  if (act || shopMsg) {
+    const bar = document.createElement('div');
+    bar.className = 'sh-float';
+    bar.innerHTML = `<div class="sh-bar">${shopMsg ? `<div id="shopMsg" class="sh-msg">${escHTML(shopMsg)}</div>` : ''}${act}</div>`;
+    document.body.appendChild(bar);
+  }
+  const root = [box, document.querySelector('body > .sh-float')].filter(Boolean);
+  const q = sel => root.map(r => r.querySelector(sel)).find(Boolean);
+  box.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { shopPick = b.dataset.c; shopMsg = ''; renderShop(); });
+  box.querySelectorAll('[data-act=back]').forEach(b => b.onclick = () => { renderLevelButtons(); only('levelSelection'); window.scrollTo(0, 0); });
+  const run = (btn, fn) => {
+    btn.disabled = true; btn.textContent = '저장 중...';
+    fn().then(v => { state.shop = v; shopMsg = ''; renderShop(); })
+      .catch(e => {
+        console.warn('상점 저장 실패', e);
+        shopMsg = e && e.shop === 'coins' ? '코인이 모자라요.' : e && e.shop === 'owned' ? '이미 가진 코스튬이에요.'
+                : '저장하지 못했어요. 인터넷을 확인하고 다시 눌러 주세요. (코인은 빠지지 않았어요)';
+        // 다른 탭에서 바꿨을 수 있으니 서버 값을 다시 읽는다
+        DB.getShop(state.classCode, state.studentNo, state.boss.game, true).then(v => { state.shop = v; }).catch(() => {}).then(renderShop);
+      });
+  };
+  const g = state.boss.game, earned = state.boss.coins.total;
+  const buy = q('[data-act=buy]'), wear = q('[data-act=wear]'), off = q('[data-act=off]');
+  if (buy) buy.onclick = () => run(buy, () => DB.buyCostume(state.classCode, state.studentNo, g, earned, shopPick));
+  if (wear) wear.onclick = () => run(wear, () => DB.wearCostume(state.classCode, state.studentNo, g, shopPick));
+  if (off) off.onclick = () => run(off, () => DB.wearCostume(state.classCode, state.studentNo, g, ''));
+}
 const escHTML = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 /** 레벨 화면 맨 위 한 줄 — 내 캐릭터 얼굴과 바꾸기 버튼 */
 function meRowHTML() {
   const can = canEditLook();
-  return `<div class="me-face">${Avatar.img(state.look, 'av-face')}</div>
+  return `<div class="me-face">${myImg('av-face')}</div>
     <div class="me-main">
       <div class="me-k">${state.nick ? `${escHTML(state.nick)} <small>· ${state.studentNo}번</small>` : `${state.studentNo}번의 캐릭터`}</div>
       <div class="me-hint">${state.look ? (can ? '오늘 목표 달성! 바꿀 수 있어요' : '오늘 목표를 달성하면 바꿀 수 있어요') : '아직 안 골랐어요'}</div>
     </div>
-    <button class="me-btn" data-act="avatar" ${can ? '' : 'disabled'}>${state.look ? '바꾸기' : '고르기'}</button>`;
+    <button class="me-btn" data-act="avatar" ${can ? '' : 'disabled'}>${state.look ? '바꾸기' : '고르기'}</button>
+    ${shopOpen() ? `<button class="me-btn me-shop" data-act="shop">🛍️ 상점</button>` : ''}`;
 }
 
 /** 기초 시작점을 반 문서에서 다시 읽는다 — 선생님이 설정을 바꾼 뒤 학생이 반에 다시 들어오지 않아도 반영되게.
@@ -346,7 +447,7 @@ function bossBandHTML(b) {
       <div class="boss-n">${boss.name}</div>
       <div class="boss-hp" role="img" aria-label="남은 체력 ${Game.fmt(boss.hp)} / ${boss.max}"><i style="width:${pct}%"></i></div>
       <div class="boss-num">남은 체력 <b>${Game.fmt(boss.hp)}</b> / ${boss.max}${b.mine.total > 0 ? ` · 내가 깎은 체력 ${Game.fmt(b.mine.total)}` : ''}</div>
-      ${b.coins ? `<div class="coin-wallet" title="시작 선물 ${b.coins.gift} 포함"><span aria-hidden="true">🪙</span> 내 코인 <b>${b.coins.total}</b></div>` : ''}
+      ${b.coins ? `<div class="coin-wallet" title="시작 선물 ${b.coins.gift} 포함"><span aria-hidden="true">🪙</span> 내 코인 <b>${coinLeft()}</b></div>` : ''}
     </div>`;
 }
 
@@ -464,6 +565,8 @@ function renderLevelButtons() {
     me.innerHTML = meRowHTML();
     const mb = me.querySelector('[data-act=avatar]');
     if (!mb.disabled) mb.onclick = () => openAvatar(!state.look);
+    const sb = me.querySelector('[data-act=shop]');
+    if (sb) sb.onclick = openShop;
     container.appendChild(me);
     const band = document.createElement('div');
     band.className = 'boss-band';
@@ -551,8 +654,9 @@ function renderLevelButtons() {
 function islandTopHTML() {
   const b = state.boss, boss = b.boss, pct = Math.max(0, Math.min(100, (boss.hp / boss.max) * 100));
   return `<div class="ih-top">
-    <button class="ih-me" type="button" data-act="avatar" aria-label="내 캐릭터">${Avatar.img(state.look, 'av-face')}</button>
-    <div class="ih-who"><b>${state.nick ? escHTML(state.nick) : state.studentNo + '번'}</b>${b.coins ? `<span class="ih-coin">🪙 ${b.coins.total}</span>` : ''}</div>
+    <button class="ih-me" type="button" data-act="avatar" aria-label="내 캐릭터">${myImg('av-face')}</button>
+    <div class="ih-who"><b>${state.nick ? escHTML(state.nick) : state.studentNo + '번'}</b>${b.coins ? `<span class="ih-coin">🪙 ${coinLeft()}</span>` : ''}</div>
+    ${shopOpen() ? `<button class="ih-shop" type="button" data-act="shop">🛍️<span>상점</span></button>` : ''}
     <div class="ih-boss" role="img" aria-label="우리 반 보스 ${boss.name} 남은 체력 ${Game.fmt(boss.hp)} / ${boss.max}">
       <span class="ih-bicon" aria-hidden="true">${boss.icon}</span>
       <div class="ih-bmain"><div class="ih-bname">우리 반 보스 · ${boss.stage}단계 ${boss.name}<span class="ih-bcut">${Math.round(100 - pct)}% 깎음</span></div>
@@ -577,6 +681,8 @@ function bindIslandCommon(root) {
     tip.textContent = '오늘 목표를 달성하면 캐릭터를 바꿀 수 있어요';
     clearTimeout(tip._t); tip._t = setTimeout(() => tip.remove(), 2500);
   };
+  const sh = root.querySelector('[data-act=shop]');
+  if (sh) sh.onclick = openShop;
   const go = root.querySelector('[data-act=today]');
   if (go) go.onclick = () => { const next = todayLevels()[0]; if (next) selectLevel(next); };
 }
@@ -592,7 +698,7 @@ function renderIslandHome(container) {
   home.className = 'isl-home';
   home.style.setProperty("--isl-bg", `url("${new URL(Island.BG.src, location.href).href}")`);   // 변수의 url 은 css 파일 기준으로 풀리므로 절대 주소로
   home.innerHTML = `${islandTopHTML()}
-    <div class="ih-map">${Island.mapHTML(killed, { meTrack: mine, meImg: Avatar.img(state.look, 'av-face'), tap: true })}</div>
+    <div class="ih-map">${Island.mapHTML(killed, { meTrack: mine, meImg: myImg('av-face'), tap: true })}</div>
     <div class="ih-bottom"><div class="ih-sum">🏝️ ${Island.summary(killed)}</div>${todayGoHTML()}
       <div class="ih-links"><button type="button" data-act="list">레벨 목록으로 보기</button> · <button type="button" onclick="App.backToStudents()">다른 번호</button></div></div>`;
   document.body.appendChild(home);
@@ -629,7 +735,7 @@ function renderStones(container, track) {
     const side = ['l', 'c', 'r', 'c'][i++ % 4];
     return `${sign}<div class="stone-row ${side}">
       <button class="stone ${cls}" type="button" data-lv="${lv}" title="${escHTML(L.LEVEL_CONFIGS[lv].label)}">
-        ${lv === here ? `<span class="stone-me">${Avatar.img(state.look, 'av-face')}</span>` : ''}
+        ${lv === here ? `<span class="stone-me">${myImg('av-face')}</span>` : ''}
         <span class="stone-n">${L.levelName(lv)}</span><span class="stone-s">${done ? '✓' : skipped ? '⤼' : open ? '' : '🔒'}</span>
       </button><span class="stone-l">${escHTML(L.LEVEL_CONFIGS[lv].label)}</span></div>`;
   }).join('');
@@ -741,6 +847,10 @@ return {
   get className() { return state.className; },
   get studentNo() { return state.studentNo; },
   get studentName() { return state.studentName; },
+  /** 이번 판 보스 데미지 배수(입은 코스튬) — 게임이 꺼져 있거나 안 입었으면 1 */
+  get mult() { return state.boss && state.shop ? Game.multOf(state.shop.equip) : 1; },
+  /** 쓴 코인 — 결과 화면의 '내 코인'을 남은 코인으로 보여 주려고 */
+  get coinSpent() { return state.shop ? state.shop.spent : 0; },
   recentOf(lv) { return state.progress.recent[lv] || []; },
   isPassed(lv) { return !!state.progress.passed[lv]; },
   only, showClassEntry, submitClassCode, leaveClass,

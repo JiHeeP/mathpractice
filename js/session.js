@@ -179,9 +179,11 @@ function finishHTML() {
 /** 저장용 payload (점수는 db.js 에서 계산) */
 function buildPayload() {
   const dur = elapsed();
+  // 입은 코스튬의 보스 데미지 배수(G4) — 게임이 켜져 있고 1보다 클 때만 기록에 덧붙인다(기존 항목은 그대로)
+  const m = isChallenge() && typeof App !== 'undefined' && Number(App.mult) > 1 ? { mult: Number(App.mult) } : {};
   const over = isChallenge() && (S.overtime || dur > S.timeLimit);
   const seq = isChallenge() && S.seq ? { seq: S.seq } : {};
-  return Object.assign(seq, {
+  return Object.assign(seq, m, {
     studentNo: App.studentNo,
     level: S.level,
     mode: !isChallenge() ? 'free' : (S.solved >= S.total ? 'challenge' : 'aborted'),
@@ -225,8 +227,9 @@ function showBoss(r) {
     const killed = boss.stage > before.stage;
     const shown = killed ? before : boss, hp = killed ? 0 : boss.hp;
     const why = ev.pass && ev.chip ? '통과 + 오늘 10문제' : ev.pass ? '레벨 통과' : '오늘 10문제 맞힘';
+    const multTxt = ev.mult > 1 ? ` · 코스튬 ×${Game.fmt(ev.mult)}` : '';
     box.innerHTML = `<div class="boss-hit">
-      <div class="boss-hit-k"><span aria-hidden="true">${shown.icon}</span> ${shown.name}에게 <b>−${Game.fmt(ev.dmg)}</b> <span class="boss-hit-why">${why}</span></div>
+      <div class="boss-hit-k"><span aria-hidden="true">${shown.icon}</span> ${shown.name}에게 <b>−${Game.fmt(ev.dmg)}</b> <span class="boss-hit-why">${why}${multTxt}</span></div>
       <div class="boss-hp"><i style="width:${Math.max(0, Math.min(100, (hp / shown.max) * 100))}%"></i></div>
       <div class="boss-num">${killed ? `🎉 쓰러뜨렸어요! 다음 보스 ${boss.icon} ${boss.name} 등장` : `남은 체력 <b>${Game.fmt(hp)}</b> / ${shown.max}`}</div>
       ${lastHitHTML(b, r.ts)}
@@ -245,7 +248,7 @@ function coinHTML(b, ts) {
   if (kill) parts.push(`보스 처치 ${Game.COIN_KILL}`);
   if (!parts.length) return '';
   const got = (run ? run.coins : 0) + (kill ? Game.COIN_KILL : 0);
-  return `<div class="coin-hit"><span aria-hidden="true">🪙</span> <b>+${got}</b> 코인 <span class="boss-hit-why">${parts.join(' · ')}</span> · 내 코인 ${b.coins.total}</div>`;
+  return `<div class="coin-hit"><span aria-hidden="true">🪙</span> <b>+${got}</b> 코인 <span class="boss-hit-why">${parts.join(' · ')}</span> · 내 코인 ${Math.max(0, b.coins.total - ((typeof App !== 'undefined' && App.coinSpent) || 0))}</div>`;
 }
 
 /** 막타를 친 판이면 보상을 누가 고르는지 알려 준다 (두 번 연속 막타면 다음 사람이 고른다) */

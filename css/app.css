@@ -414,3 +414,47 @@ body.num-wide .app-shell{max-width:64rem}
 @media (prefers-reduced-motion: reduce) { .stone.now { animation:none; } }
 
 .ih-tip { position:absolute; left:10px; top:calc(100% + 6px); z-index:2; background:#1e293b; color:#fff; font-size:.8rem; font-weight:700; padding:5px 10px; border-radius:10px; }
+
+/* ── 코스튬 상점 (G4) ── 빌드된 tailwind 에 없는 클래스는 쓰지 않고 여기서 그린다 */
+.ih-shop { flex:none; display:flex; flex-direction:column; align-items:center; justify-content:center; width:48px; height:48px; border-radius:14px; background:#fef3c7; border:2px solid #f59e0b; font-size:1.25rem; line-height:1; }
+.ih-shop span { font-size:.62rem; font-weight:900; color:#92400e; margin-top:2px; }
+.me-shop { background:#f59e0b; }
+.sh-head { display:flex; flex-direction:column; align-items:center; gap:2px; position:relative; }
+.sh-back { align-self:flex-start; font-size:.85rem; font-weight:800; color:#475569; }
+.sh-coin { font-size:.95rem; font-weight:800; color:#92400e; background:#fef3c7; border-radius:999px; padding:2px 12px; }
+.sh-coin b { font-size:1.1rem; color:#78350f; }
+.sh-top { display:flex; gap:12px; align-items:center; margin:.5rem 0; }
+.sh-preview { flex:none; margin:0; width:8rem; height:10.5rem; }
+.sh-preview img { height:9.75rem; width:auto; }
+.sh-info { flex:1; min-width:0; }
+.sh-pname { font-size:1.1rem; font-weight:900; color:#1f2937; }
+.sh-pgrade { display:inline-block; margin-top:2px; font-size:.8rem; font-weight:800; border-radius:999px; padding:1px 10px; }
+.sh-now { margin-top:6px; font-size:.82rem; color:#334155; }
+.sh-rule { margin-top:4px; font-size:.75rem; color:#64748b; }
+.sh-act { width:100%; }
+.sh-act:disabled { background:#e2e8f0; color:#64748b; box-shadow:none; cursor:default; }
+.sh-off { background:#64748b; color:#fff; }
+.sh-sec { margin-top:.9rem; }
+.sh-sh { display:flex; align-items:center; gap:6px; font-size:.85rem; color:#334155; margin-bottom:6px; }
+.sh-sh b { font-size:.95rem; border-radius:999px; padding:1px 10px; }
+.sh-sh span { margin-left:auto; font-weight:800; color:#64748b; }
+.sh-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:.5rem; }
+@media (min-width:640px) { .sh-grid { grid-template-columns:repeat(4,1fr); } }
+.sh-card { position:relative; display:flex; flex-direction:column; align-items:center; gap:2px; padding:.35rem .25rem .45rem; border-radius:.9rem; border:2px solid #e2e8f0; background:#fff; }
+.sh-img { height:5.5rem; width:auto; }
+.sh-name { font-size:.72rem; font-weight:800; color:#1f2937; line-height:1.15; text-align:center; min-height:1.7em; }
+.sh-tag { font-size:.72rem; font-weight:900; color:#92400e; background:#fef3c7; border-radius:999px; padding:0 8px; }
+.sh-tag.own { color:#065f46; background:#d1fae5; }
+.sh-tag.on { color:#fff; background:#2563eb; }
+.sh-pick { border-color:#2563eb; box-shadow:0 0 0 3px #bfdbfe; }
+.g-common .sh-sh b, .sh-pgrade.g-common { background:#e2e8f0; color:#334155; }
+.g-rare .sh-sh b, .sh-pgrade.g-rare { background:#dbeafe; color:#1d4ed8; }
+.g-legend .sh-sh b, .sh-pgrade.g-legend { background:#fef3c7; color:#b45309; }
+.sh-card.g-rare { border-color:#bfdbfe; }
+.sh-card.g-legend { border-color:#fcd34d; background:#fffbeb; }
+.sh-card.sh-pick { border-color:#2563eb; }
+.sh-float { position:fixed; left:0; right:0; bottom:0; z-index:40; padding:8px 12px calc(8px + env(safe-area-inset-bottom)); display:flex; justify-content:center; pointer-events:none; }
+.sh-bar { width:min(520px, 100%); pointer-events:auto; }
+.sh-space { height:5.5rem; }
+.sh-bar .sh-act { box-shadow:0 4px 14px rgba(15,23,42,.18); }
+.sh-msg { margin-bottom:6px; text-align:center; font-size:.85rem; font-weight:800; color:#b91c1c; background:#fef2f2; border:1px solid #fecaca; border-radius:12px; padding:6px 10px; }
