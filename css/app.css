@@ -436,3 +436,14 @@ body.num-wide .app-shell{max-width:64rem}
 @media (prefers-reduced-motion: reduce) { .stone.now { animation:none; } }
 
 .ih-tip { position:absolute; left:10px; top:calc(100% + 6px); z-index:2; background:#1e293b; color:#fff; font-size:.8rem; font-weight:700; padding:5px 10px; border-radius:10px; }
+
+/* 징검다리 팝업 — 섬 입구 위에 뜬다(선생님 요청 2026-12-18) */
+.stone-pop { position:absolute; inset:0; z-index:5; display:flex; align-items:center; justify-content:center; padding:12px;
+  background:rgba(15,23,42,.45); animation: popIn .18s ease-out; }
+@keyframes popIn { from { opacity:0; } }
+.stone-pop .stone-page { width:min(760px, 100%); max-height:100%; overflow:auto; background:#fff; border-radius:24px; padding:14px; box-shadow:0 12px 40px rgba(0,0,0,.3);
+  animation: popUp .22s ease-out; }
+@keyframes popUp { from { transform: translateY(16px) scale(.97); } }
+.stone-pop .stone-head { justify-content:space-between; }
+.stone-x { flex:none; width:40px; height:40px; border-radius:50%; background:#f1f5f9; color:#475569; font-size:1.2rem; font-weight:900; }
+@media (prefers-reduced-motion: reduce) { .stone-pop, .stone-pop .stone-page { animation:none; } }
