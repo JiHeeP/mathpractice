@@ -638,7 +638,7 @@ async function loadWallets(code, force) {
   }, WALLET_CACHE_MS);
 }
 /* ═══ 내 캐릭터 생김새 (그리기는 avatar.js) ═══
- * wallet/{번호}.look = { skin, face, hair, hairColor, eyes, mouth, outfit } — 작은 정수 7개, 이름·글자 없음.
+ * wallet/{번호}.look = { char: 0~8 } — 고른 그림 번호 하나, 이름·글자 없음.
  * 지금 보안 규칙(validWallet)의 칸 수 한도 안이라 규칙을 다시 배포하지 않아도 된다.
  * wallet 문서가 아직 없으면(보스를 한 번도 안 깎음) 규칙이 요구하는 dmg·startTs 를 0 으로 함께 쓴다
  *   → 진짜 데미지는 다음 접속 때 syncWallet 이 다시 쓴다(아래에서 동기화 표시를 지워 둔다).

@@ -253,38 +253,31 @@ function canEditLook() {
   const g = state.myRows ? L.todayGoal(state.myRows, myStart(), DB.dateKey(new Date()), DB.scoreOf) : null;
   return Avatar.canEdit(!!state.look, g, !!state.myRows);
 }
-let draftLook = null, draftPart = 0, avatarFirst = false;
+let draftLook = null, avatarFirst = false;
 function openAvatar(first) {
   avatarFirst = !!first;
   draftLook = Object.assign({}, state.look || Avatar.DEFAULT_LOOK);
-  draftPart = 0;
   renderAvatar();
   only('avatarScreen');
 }
 function renderAvatar() {
-  const box = $('avatarScreen'), part = Avatar.PARTS[draftPart];
-  const opts = [];
-  for (let i = 0; i < part.n; i++) {
-    const on = draftLook[part.key] === i;
-    const inner = part.color
-      ? `<span class="av-sw" style="background:${part.color(i)}"></span>`
-      : Avatar.svg(Object.assign({}, draftLook, { [part.key]: i }), 56);
-    opts.push(`<button class="av-opt${on ? ' av-on' : ''}" data-i="${i}" aria-pressed="${on}" aria-label="${part.label} ${i + 1}">${inner}</button>`);
-  }
+  const box = $('avatarScreen');
+  const opts = Avatar.CHARS.map((c, i) => {
+    const on = draftLook.char === i;
+    return `<button class="av-opt${on ? ' av-on' : ''}" data-i="${i}" aria-pressed="${on}" aria-label="캐릭터 ${i + 1}">${Avatar.img({ char: i })}</button>`;
+  });
   box.innerHTML = `<div class="av-head">
-      <h2 class="av-title">${avatarFirst ? '내 캐릭터를 만들어요' : '내 캐릭터 바꾸기'}</h2>
-      <div class="av-sub">${state.studentNo}번 · 마음에 드는 모양을 골라요</div>
+      <h2 class="av-title">${avatarFirst ? '내 캐릭터를 골라요' : '내 캐릭터 바꾸기'}</h2>
+      <div class="av-sub">${state.studentNo}번 · 마음에 드는 친구를 골라요</div>
     </div>
-    <div class="av-preview">${Avatar.svg(draftLook, 132)}</div>
-    <div class="av-tabs">${Avatar.PARTS.map((p, i) => `<button class="av-tab${i === draftPart ? ' av-tab-on' : ''}" data-p="${i}">${p.label}</button>`).join('')}</div>
+    <div class="av-preview">${Avatar.img(draftLook)}</div>
     <div class="av-opts">${opts.join('')}</div>
     <div id="avatarMsg" class="av-msg"></div>
     <div class="av-btns">
       <button class="big-btn big-go" data-act="save">저장</button>
-      <button class="av-later" data-act="later">${avatarFirst ? '나중에 만들기' : '그만두기'}</button>
+      <button class="av-later" data-act="later">${avatarFirst ? '나중에 고르기' : '그만두기'}</button>
     </div>`;
-  box.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { draftPart = Number(b.dataset.p); renderAvatar(); });
-  box.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { draftLook[part.key] = Number(b.dataset.i); renderAvatar(); });
+  box.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { draftLook = { char: Number(b.dataset.i) }; renderAvatar(); });
   box.querySelector('[data-act=save]').onclick = saveAvatar;
   box.querySelector('[data-act=later]').onclick = () => { if (avatarFirst) avatarLater.set(); renderLevelButtons(); only('levelSelection'); };
 }
@@ -303,12 +296,12 @@ function saveAvatar() {
 /** 레벨 화면 맨 위 한 줄 — 내 캐릭터 얼굴과 바꾸기 버튼 */
 function meRowHTML() {
   const can = canEditLook();
-  return `<div class="me-face">${Avatar.svg(state.look, 52, true)}</div>
+  return `<div class="me-face">${Avatar.img(state.look, 'av-face')}</div>
     <div class="me-main">
       <div class="me-k">${state.studentNo}번의 캐릭터</div>
       <div class="me-hint">${state.look ? (can ? '오늘 목표 달성! 바꿀 수 있어요' : '오늘 목표를 달성하면 바꿀 수 있어요') : '아직 안 만들었어요'}</div>
     </div>
-    <button class="me-btn" data-act="avatar" ${can ? '' : 'disabled'}>${state.look ? '바꾸기' : '만들기'}</button>`;
+    <button class="me-btn" data-act="avatar" ${can ? '' : 'disabled'}>${state.look ? '바꾸기' : '고르기'}</button>`;
 }
 
 /** 기초 시작점을 반 문서에서 다시 읽는다 — 선생님이 설정을 바꾼 뒤 학생이 반에 다시 들어오지 않아도 반영되게.
