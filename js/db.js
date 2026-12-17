@@ -705,9 +705,10 @@ async function getBoss(code, studentNo, opts) {
   const game = await getGame(code, opts && opts.force);
   if (!Game.isOn(game)) return null;
   const no = studentNo == null ? '' : String(studentNo);
-  let mine = { total: 0, events: [] };
+  let mine = { total: 0, events: [] }, myRows = null;
   if (no && !Game.isExcluded(game, no)) {
-    mine = Game.damageOf(await loadMyResults(code, no), game, scoreOf);
+    myRows = await loadMyResults(code, no);
+    mine = Game.damageOf(myRows, game, scoreOf);
     if (mine.total > 0) await syncWallet(code, no, mine.total, game.startTs, mine.events[mine.events.length - 1].ts);
   }
   const fresh = mine.events.filter(e => Date.now() - e.ts < KILL_FRESH_MS && !killChecked[`${code}:${no}:${e.ts}`]);
@@ -735,7 +736,9 @@ async function getBoss(code, studentNo, opts) {
     claims.push(Object.assign({ studentNo: no }, kill));
     saveKill(code, no, kill);
   });
-  return { game, mine, total, boss: Game.bossOf(total, game), list, kills: Game.resolveKills(claims, game.startTs) };
+  const kills = Game.resolveKills(claims, game.startTs);
+  const coins = myRows ? Game.coinsOf(myRows, game, scoreOf, kills, mine) : null;   // 내 코인(G3) — 빠지는 번호·교사 화면은 null
+  return { game, mine, total, boss: Game.bossOf(total, game), list, kills, coins };
 }
 
 async function getHistory(code, studentNo) {

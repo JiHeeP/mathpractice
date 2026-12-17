@@ -344,6 +344,7 @@ function bossBandHTML(b) {
       <div class="boss-n">${boss.name}</div>
       <div class="boss-hp" role="img" aria-label="남은 체력 ${Game.fmt(boss.hp)} / ${boss.max}"><i style="width:${pct}%"></i></div>
       <div class="boss-num">남은 체력 <b>${Game.fmt(boss.hp)}</b> / ${boss.max}${b.mine.total > 0 ? ` · 내가 깎은 체력 ${Game.fmt(b.mine.total)}` : ''}</div>
+      ${b.coins ? `<div class="coin-wallet" title="시작 선물 ${b.coins.gift} 포함"><span aria-hidden="true">🪙</span> 내 코인 <b>${b.coins.total}</b></div>` : ''}
     </div>`;
 }
 

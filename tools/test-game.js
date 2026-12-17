@@ -81,5 +81,22 @@ const mon = new Date(2026, 10, 23), nextMon = new Date(2026, 10, 30);
 check('월~다음 월 = 등교일 6일(주말 뺌)', G.schoolDaysSince(mon.getTime(), nextMon, weekday) === 6);
 check('같은 날이면 1일, 시작 없으면 0', G.schoolDaysSince(mon.getTime(), mon, weekday) === 1 && G.schoolDaysSince(null, mon, weekday) === 0);
 
+console.log('코인 (G3)');
+const coins = (rows, kills) => G.coinsOf(rows, game, scoreOf, kills || [], dmg(rows));
+check('게임이 꺼져 있으면 0', G.coinsOf([run('B1', ones(18), T0 + 1)], { on: false }, scoreOf, [], null).total === 0);
+check('아무것도 안 해도 시작 선물 40', coins([]).total === 40 && coins([]).gift === 40);
+check('처음 통과 30 + 맞힌 18개 → 4개당 1 = 4', (c => c.runs[0].pass === 30 && c.runs[0].correct === 4 && c.total === 74)(coins([run('B1', ones(18), T0 + 1)])));
+check('이미 통과한 레벨을 다시 풀면 0', (c => c.runs.length === 1 && c.total === 74)(coins([run('B1', ones(18), T0 + 1), run('B1', ones(18), T0 + DAY)])));
+check('게임 전에 통과한 레벨은 다시 풀어도 0', coins([run('B1', ones(18), T0 - DAY), run('B1', ones(18), T0 + 1)]).total === 40);
+check('맞힌 문제 코인은 하루 10까지 (통과 못 한 판 4번 × 15개)', (c => c.total === 40 + 10)(coins([0, 1, 2, 3].map(j => run('B2', ones(15) + '000', T0 + 10 + j)))));
+const day2 = T0 + DAY;
+check('다음 날은 다시 10까지', coins([0, 1, 2, 3].map(j => run('B2', ones(15) + '000', T0 + 10 + j))
+  .concat([0, 1, 2, 3].map(j => run('B2', ones(15) + '000', day2 + 10 + j)))).total === 40 + 20);
+check('3개 + 1개 → 그날 4개째에 1코인', (c => c.runs.length === 1 && c.runs[0].correct === 1)(coins([run('B2', '111' + '0'.repeat(15), T0 + 1), run('B2', '1' + '0'.repeat(17), T0 + 2)])));
+const hit = [run('B1', ones(18), T0 + 5)];
+check('보스가 나와 있던 동안 깎았으면 처치 20', coins(hit, [{ stage: 1, ts: T0 + 9 }]).kills.length === 1);
+check('쓰러진 뒤에 깎았으면 그 보스 처치 코인 없음', coins(hit, [{ stage: 1, ts: T0 + 3 }]).kills.length === 0);
+check('2단계 처치는 1단계가 쓰러진 뒤부터 깎은 학생만', coins(hit, [{ stage: 1, ts: T0 + 3 }, { stage: 2, ts: T0 + 9 }]).kills.map(k => k.stage).join() === '2');
+
 console.log(fails ? `\n실패 ${fails}건` : '\n모두 통과');
 process.exit(fails ? 1 : 0);
