@@ -728,7 +728,7 @@ function shopError(why) { const e = new Error(why); e.shop = why; return e; }
 /** 상점 상태를 바꾸는 공통 거래 — change(지금 상태) 가 새 상태를 돌려주거나 shopError 를 던진다 */
 async function changeShop(code, studentNo, game, change) {
   const no = String(studentNo), key = `${code}:${no}`;
-  const toDoc = v => ({ items: v.items, spent: v.spent, boxes: v.boxes || 0, equip: { c: v.equip || '', t: game.startTs, p: v.pity || 0 } });
+  const toDoc = v => ({ items: v.items, spent: v.spent, boxes: v.boxes || 0, equip: { c: v.equip || '', t: game.startTs, p: v.pity || 0, pet: v.pet || '' } });
   let next;
   if (isLocal()) {
     const all = LS.get(`cls.${code}.shop`, {});
@@ -769,6 +769,13 @@ async function openBox(code, studentNo, game, earned) {
     return Game.afterBox(s, got, Date.now());
   });
   return Object.assign({}, v, { got });
+}
+/** 펫 데리고 다니기·들여보내기(P1) — id 가 '' 면 들여보낸다. 가진 펫만 */
+function wearPet(code, studentNo, game, id) {
+  return changeShop(code, studentNo, game, s => {
+    if (id && !(s.items[id] && Game.petOf(id))) throw shopError('notOwned');
+    return Object.assign({}, s, { pet: id || '' });
+  });
 }
 /** 입기·벗기 — id 가 '' 면 벗는다. 가진 것만 입을 수 있다 */
 function wearCostume(code, studentNo, game, id) {
@@ -1114,7 +1121,7 @@ return {
   listClasses, createClass, renameClass, archiveClass, getClass, setOffDays, setBasicStart,
   getStudents, upsertStudent, deleteStudent, bulkImport,
   verifyStudentPin, logAccess,
-  getShop, buyCostume, wearCostume, openBox,
+  getShop, buyCostume, wearCostume, wearPet, openBox,
   addCoinAdj, removeCoinAdj, getCoinTable, makeBackup, resetGame,
   saveResult, saveDraft: draft.save, clearDraft: draft.clear, startBackgroundSync, flushOutbox,
   getGame, setGame, getBoss, getLook, saveLook, loadNicks, clearNick,

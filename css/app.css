@@ -526,3 +526,12 @@ body.num-wide .app-shell{max-width:64rem}
 .isl-shop img { animation: shopBob 2.4s ease-in-out infinite; }
 @keyframes shopBob { 50% { transform: translateY(-3px); } }
 @media (prefers-reduced-motion: reduce) { .isl-shop img { animation:none; } }
+/* 펫(P1) */
+.sh-preview { position:relative; }
+.sh-preview img.sh-prevpet { position:absolute; right:-1.6rem; bottom:.2rem; height:4.6rem; width:auto; filter:drop-shadow(0 2px 3px rgba(0,0,0,.18)); }
+.sh-img.sh-petimg { height:5rem; margin:.25rem 0; }
+.sh-h3 { margin:1.4rem 0 .4rem; font-weight:900; font-size:1.15rem; color:#334155; }
+.sh-h3 small { display:block; font-weight:600; font-size:.78rem; color:#64748b; margin-top:.15rem; }
+.isl-mepet { position:absolute; right:-78%; bottom:0; width:38%; pointer-events:none; z-index:3; }
+.isl-mepet img.pet-img { width:100%; height:auto; filter:drop-shadow(0 2px 3px rgba(0,0,0,.25)); }
+.sh-top .sh-info { padding-left:1.5rem; }
