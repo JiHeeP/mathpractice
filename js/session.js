@@ -219,7 +219,8 @@ function showBoss(r) {
     const box = document.getElementById('sessBoss');
     if (!b || !box) return;
     const ev = b.mine.events.filter(e => e.ts === r.ts)[0];
-    if (!ev) return;
+    const cHTML = coinHTML(b, r.ts);
+    if (!ev) { if (cHTML) box.innerHTML = `<div class="boss-hit">${cHTML}</div>`; return; }
     const boss = b.boss, before = Game.bossOf(b.total - ev.dmg, b.game);
     const killed = boss.stage > before.stage;
     const shown = killed ? before : boss, hp = killed ? 0 : boss.hp;
@@ -229,8 +230,22 @@ function showBoss(r) {
       <div class="boss-hp"><i style="width:${Math.max(0, Math.min(100, (hp / shown.max) * 100))}%"></i></div>
       <div class="boss-num">${killed ? `🎉 쓰러뜨렸어요! 다음 보스 ${boss.icon} ${boss.name} 등장` : `남은 체력 <b>${Game.fmt(hp)}</b> / ${shown.max}`}</div>
       ${lastHitHTML(b, r.ts)}
+      ${cHTML}
     </div>`;
   }).catch(e => console.warn('반 보스 표시 실패', e));
+}
+
+/** 이번 판으로 번 코인 — 통과 30 · 맞힌 문제 4개당 1(하루 10) · 이 판으로 보스를 쓰러뜨렸으면 처치 20 */
+function coinHTML(b, ts) {
+  if (!b.coins) return '';
+  const run = b.coins.runs.filter(x => x.ts === ts)[0], kill = b.coins.kills.filter(k => k.ts === ts)[0];
+  const parts = [];
+  if (run && run.pass) parts.push(`통과 ${run.pass}`);
+  if (run && run.correct) parts.push(`맞힌 문제 ${run.correct}`);
+  if (kill) parts.push(`보스 처치 ${Game.COIN_KILL}`);
+  if (!parts.length) return '';
+  const got = (run ? run.coins : 0) + (kill ? Game.COIN_KILL : 0);
+  return `<div class="coin-hit"><span aria-hidden="true">🪙</span> <b>+${got}</b> 코인 <span class="boss-hit-why">${parts.join(' · ')}</span> · 내 코인 ${b.coins.total}</div>`;
 }
 
 /** 막타를 친 판이면 보상을 누가 고르는지 알려 준다 (두 번 연속 막타면 다음 사람이 고른다) */

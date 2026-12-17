@@ -302,3 +302,9 @@ body.num-wide .app-shell{max-width:64rem}
 .av-msg{min-height:1.25rem;margin-top:.5rem;text-align:center;font-size:.85rem;font-weight:700;color:#dc2626}
 .av-btns{display:flex;flex-direction:column;gap:.5rem;margin-top:.25rem}
 .av-later{font-size:.85rem;color:#64748b;text-decoration:underline;padding:.3rem}
+
+/* 코인 (G3) */
+.coin-wallet { display:inline-block; margin-top:4px; padding:2px 10px; border-radius:999px; background:#fef3c7; color:#92400e; font-size:.85rem; font-weight:700; }
+.coin-wallet b { color:#78350f; }
+.coin-hit { margin-top:6px; font-size:.95rem; color:#92400e; }
+.coin-hit b { font-size:1.1rem; color:#b45309; }

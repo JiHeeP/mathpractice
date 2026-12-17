@@ -146,8 +146,52 @@ function schoolDaysSince(fromTs, today, isSchoolDay) {
   for (let i = 0; i < 400 && d <= end; i++) { if (isSchoolDay(d)) n++; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1); }
   return n;
 }
-const STALL_DAYS = 8, FAST_DAYS = 2;   // 8등교일 넘게 버티면 '계수 낮추기', 2등교일 안에 쓰러지면 '계수 올리기' 안내
+const STALL_DAYS = 8, FAST_DAYS = 2;
+/* ── 코인 (G3, 설계 2026-11-19) ── 데미지처럼 기록에서 그때그때 다시 계산한다(따로 적지 않음) */
+const COIN_PASS = 30, COIN_PER_CORRECT = 4, COIN_DAY_MAX = 10, COIN_KILL = 20, COIN_GIFT = 40;
+/** 한 학생의 코인 — rows: 내 기록, kills: resolveKills 결과, mine: damageOf 결과(보스 처치 코인 판정용)
+ *  - 레벨 처음 통과 30 (게임 시작 뒤, 이미 통과한 레벨은 0)
+ *  - 아직 통과 못 한 레벨의 도전에서 맞힌 문제 4개당 1, 하루 10까지 (그 판이 통과한 판이어도 센다)
+ *  - 보스 처치 20: 그 보스가 나와 있던 동안 한 번이라도 깎은 학생 모두
+ *  - 시작 선물 40
+ *  돌려주는 값: { total, gift, runs:[{ ts, pass, correct, coins }], kills:[{ stage, ts }] } */
+function coinsOf(rows, game, scoreOf, kills, mine) {
+  const out = { total: 0, gift: 0, runs: [], kills: [] };
+  if (!isOn(game)) return out;
+  out.gift = COIN_GIFT;
+  const L = window.Levels;
+  const list = (rows || []).filter(r => r && L.LEVEL_CONFIGS[r.level] && (r.mode === 'challenge' || r.mode === 'aborted'))
+    .slice().sort((a, b) => (a.ts || 0) - (b.ts || 0));
+  const start = Number(game.startTs);
+  let i = 0;
+  while (i < list.length && (list[i].ts || 0) < start) i++;
+  let passed = L.computeProgress(list.slice(0, i), scoreOf).passed;
+  const dayCorrect = {};
+  let sum = 0;
+  for (; i < list.length; i++) {
+    const r = list[i];
+    let pass = 0, correct = 0;
+    if (!passed[r.level]) {
+      const day = dayOf(r), before = dayCorrect[day] || 0, now = before + (Number(r.correct) || 0);
+      dayCorrect[day] = now;
+      correct = Math.min(COIN_DAY_MAX, Math.floor(now / COIN_PER_CORRECT)) - Math.min(COIN_DAY_MAX, Math.floor(before / COIN_PER_CORRECT));
+      const after = L.computeProgress(list.slice(0, i + 1), scoreOf).passed;
+      if (after[r.level]) pass = COIN_PASS;
+      passed = after;
+    }
+    if (pass || correct) { out.runs.push({ ts: r.ts, pass, correct, coins: pass + correct }); sum += pass + correct; }
+  }
+  const hits = ((mine && mine.events) || []).map(e => Number(e.ts));
+  (kills || []).forEach(k => {
+    const from = stageStartTs(game, kills, k.stage) || start, to = Number(k.ts);
+    if (hits.some(t => t >= from && t <= to)) { out.kills.push({ stage: k.stage, ts: to }); sum += COIN_KILL; }
+  });
+  out.total = sum + out.gift;
+  return out;
+}
+   // 8등교일 넘게 버티면 '계수 낮추기', 2등교일 안에 쓰러지면 '계수 올리기' 안내
 
 window.Game = { PASS_DMG, CHIP_DMG, CHIP_NEED, DEFAULT_COEFS, BOSSES, STALL_DAYS, FAST_DAYS, coefAt, hpAt, isOn, isExcluded, damageOf, bossOf, resolveKills, fmt, parseExclude,
-                parseCoefs, mergeCoefs, stageStartTs, schoolDaysSince };
+                parseCoefs, mergeCoefs, stageStartTs, schoolDaysSince,
+                COIN_PASS, COIN_PER_CORRECT, COIN_DAY_MAX, COIN_KILL, COIN_GIFT, coinsOf };
 })();
