@@ -471,6 +471,8 @@ function renderGame(force) {
           <div class="boss-num">남은 체력 <b>${Game.fmt(boss.hp)}</b> / ${boss.max} · 지금까지 깎은 체력 ${Game.fmt(b.total)} · 참여 ${b.list.length}명</div></div></div>
         <p class="text-xs text-slate-500 mt-1">시작: ${new Date(g.startTs).toLocaleString('ko-KR')} · 지금 보스 ${since}등교일째 · 다른 학생의 데미지는 몇 분 늦게 반영됩니다.</p>
         ${tip ? `<p class="text-sm text-amber-800 bg-amber-100 rounded-lg px-2 py-1 mt-1">💡 ${tip}</p>` : ''}
+        ${window.Island ? `<div class="flex flex-wrap items-center gap-2 mt-2 text-sm"><span>🏝️ <b>우리 반 섬</b> · ${Island.summary(boss.killed)}</span>
+          <button class="px-3 py-1 rounded-lg bg-sky-600 text-white font-bold hover:bg-sky-700" onclick="Teacher.showIsland(${boss.killed})">크게 보기(TV)</button></div>` : ''}
         ${dmgTable}
         ${b.kills.length ? `<table class="w-full text-sm mt-2 bg-white rounded-lg overflow-hidden"><thead><tr class="text-xs text-slate-500 bg-slate-100">
             <th class="px-2 py-1 text-left">쓰러뜨린 보스</th><th class="px-2 py-1">막타</th><th class="px-2 py-1">보상 고르는 번호</th><th class="px-2 py-1">때</th></tr></thead><tbody>
@@ -532,6 +534,18 @@ function saveGame(on) {
                  coefs: merged.coefs, exclude: Game.parseExclude($('gameExclude').value) };
   gameSave(next, !on ? '껐습니다. 학생 화면에서 보스가 사라집니다.'
     : `저장했습니다 (1단계 체력 ${next.base})${merged.locked ? ` · ${gameStage}단계까지의 계수는 그대로 두었습니다` : ''}`);
+}
+/** 반 공동 섬을 화면 가득 — 수업 시작에 TV로 띄우는 용도. 번호·캐릭터 없이 섬만 */
+function showIsland(killed) {
+  const ov = document.createElement('div');
+  ov.className = 'isl-overlay';
+  ov.innerHTML = `<div class="isl-ov-box"><div class="isl-ov-head"><b>🏝️ 우리 반 섬</b><span>${Island.summary(killed)}</span>
+      <button type="button" class="isl-ov-x" aria-label="닫기">✕</button></div>${Island.mapHTML(killed, { big: true })}</div>`;
+  const close = () => { ov.remove(); document.removeEventListener('keydown', onKey); };
+  const onKey = e => { if (e.key === 'Escape') close(); };
+  ov.onclick = e => { if (e.target === ov || e.target.closest('.isl-ov-x')) close(); };
+  document.addEventListener('keydown', onKey);
+  document.body.appendChild(ov);
 }
 function restartGame() {
   if (!gameNow) return;
@@ -638,6 +652,6 @@ function esc(s) {
 return {
   autoRoute, showLogin, exitToStudent, toggleMode, submitAuth, resetPassword, logout,
   createClass, backHome, copyLink, switchTab,
-  saveStudent, bulkImport, clearRecords, loadRanking, loadComparison, updateCompareHeaders, compareDateChanged, setCompareAuto, saveOffDays, saveBasicStart, saveGame, restartGame, loadBasic, loadToday, setGridTrack, printCards
+  saveStudent, bulkImport, clearRecords, loadRanking, loadComparison, updateCompareHeaders, compareDateChanged, setCompareAuto, saveOffDays, saveBasicStart, saveGame, restartGame, showIsland, loadBasic, loadToday, setGridTrack, printCards
 };
 })();

@@ -17,7 +17,7 @@ const fragment = process.argv.includes('--fragment');
 const CSS = ['vendor/tailwind.css', 'css/app.css'];
 const JS = [
   'vendor/chart.umd.js',
-  'js/fraction.js', 'js/decimal.js', 'js/pictures.js', 'js/shapes.js', 'js/levels.js', 'js/game.js', 'js/avatar.js', 'js/schoolday.js', 'js/generator.js',
+  'js/fraction.js', 'js/decimal.js', 'js/pictures.js', 'js/shapes.js', 'js/levels.js', 'js/game.js', 'js/avatar.js', 'js/island.js', 'js/schoolday.js', 'js/generator.js',
   'js/db.js', 'js/session.js', 'js/numpad.js', 'js/step-frac.js', 'js/scratch.js', 'js/quiz.js', 'js/numinput.js', 'js/app.js'
 ];
 
@@ -38,7 +38,15 @@ if (fs.existsSync(charDir)) fs.readdirSync(charDir).filter(f => f.endsWith('.web
   charData[f.replace(/\.webp$/, '')] = 'data:image/webp;base64,' + fs.readFileSync(path.join(charDir, f)).toString('base64');
 });
 const charPatch = `if (window.Avatar) Avatar.CHARS.forEach(c => { const d = ${JSON.stringify(charData)}[c.id]; if (d) c.src = d; });`;
-const scripts = JS.map(f => `/* ── ${f} ── */\n${safe(read(f))}${f === 'js/avatar.js' ? '\n' + charPatch : ''}`).join('\n');
+// 섬 그림(img/island/*.webp)도 같은 방식
+const islDir = path.join(ROOT, 'img', 'island');
+const islData = {};
+if (fs.existsSync(islDir)) fs.readdirSync(islDir).filter(f => f.endsWith('.webp')).forEach(f => {
+  islData[f.replace(/\.webp$/, '')] = 'data:image/webp;base64,' + fs.readFileSync(path.join(islDir, f)).toString('base64');
+});
+const islPatch = `if (window.Island) { const d = ${JSON.stringify(islData)}; Object.keys(Island.SRC).forEach(k => { if (d[k]) Island.SRC[k] = d[k]; }); if (d[Island.BG.id]) Island.BG.src = d[Island.BG.id]; }`;
+const patches = { 'js/avatar.js': charPatch, 'js/island.js': islPatch };
+const scripts = JS.map(f => `/* ── ${f} ── */\n${safe(read(f))}${patches[f] ? '\n' + patches[f] : ''}`).join('\n');
 
 /* 뷰어 테마가 어둡더라도 앱 고유의 밝은 배경을 그대로 쓴다 */
 const groundCSS = `

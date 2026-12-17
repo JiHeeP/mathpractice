@@ -475,6 +475,19 @@ function renderLevelButtons() {
   }
   container.appendChild(card);
 
+  // 반 공동 섬(M1) — '오늘 할 것' 아래 작은 띠. 누르면 지도가 펼쳐진다(도전 버튼보다 위에 두지 않음)
+  if (state.boss && window.Island) {
+    const killed = state.boss.boss.killed;
+    const isl = document.createElement('div');
+    isl.className = 'isl-wrap';
+    isl.innerHTML = `<button class="isl-strip" type="button" aria-expanded="false"><span aria-hidden="true">🏝️</span> <b>우리 반 섬</b>
+        <span class="isl-sum">${Island.summary(killed)}</span><span class="isl-arrow" aria-hidden="true">▾</span></button>
+      <div class="isl-body hidden">${Island.mapHTML(killed, { meTrack: currentTrack(), meImg: Avatar.img(state.look, 'av-face') })}</div>`;
+    const btn = isl.querySelector('.isl-strip'), body = isl.querySelector('.isl-body');
+    btn.onclick = () => { const open = body.classList.toggle('hidden') === false; btn.setAttribute('aria-expanded', open); isl.classList.toggle('open', open); };
+    container.appendChild(isl);
+  }
+
   // 트랙별로, 그 안에서 묶음(그룹)별로 칩을 만든다
   const groupsOf = levels => {
     const groups = [];
