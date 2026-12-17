@@ -20,6 +20,8 @@ const me = I.mapHTML(0, { meTrack: 'dmul', meImg: '<img class="av-face">' });
 check('내 캐릭터는 내 트랙 구역 한 곳에만 (안개 구역이어도)', count(me, /isl-me/g) === 1 && /data-zone="d"[\s\S]*?isl-me/.test(me) && !/data-zone="c"[^]*?isl-me[^]*data-zone="d"/.test(me));
 check('캐릭터를 안 넘기면 아무도 안 그림(교사 TV 화면)', count(I.mapHTML(3, { big: true }), /isl-me/g) === 0);
 check('지도에 번호가 없다', !/\d+번/.test(I.mapHTML(5, { meTrack: 'basic', meImg: '<img>' })));
+check('누르기 켜면 구역마다 트랙 키가 붙는다', count(I.mapHTML(0, { tap: true }), /data-track="/g) === 5 && count(I.mapHTML(0), /data-track="/g) === 0);
+check('트랙 → 구역 찾기', I.zoneOf('dmul').letter === 'd' && I.zoneOf('없음') === null);
 check('그림 파일이 모두 있다', Object.values(I.SRC).every(s => fs.existsSync(path.join(__dirname, '..', s))) && fs.existsSync(path.join(__dirname, '..', I.BG.src)));
 
 console.log(fails ? `\n실패 ${fails}건` : '\n모두 통과');
