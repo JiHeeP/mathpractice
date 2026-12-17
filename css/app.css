@@ -565,3 +565,16 @@ body.num-wide .app-shell{max-width:64rem}
   #avatarScreen .av-opts { grid-column:2; grid-row: 2 / span 4; margin-top:.75rem; grid-template-columns:repeat(3,1fr); }
   #avatarScreen .av-opt { height:8.5rem; }
 }
+/* 교사 '오늘' 요약 — 표 위 큰 숫자 */
+.today-cards { display:flex; gap:8px; margin:0 0 8px; }
+.today-cards .tc { flex:1; border-radius:12px; padding:8px 12px; font-size:.85rem; font-weight:700; color:#334155; background:#f1f5f9; }
+.today-cards .tc b { font-size:1.6rem; font-weight:900; margin-right:2px; }
+.today-cards .tc span { display:block; font-size:.78rem; color:#475569; }
+.today-cards .tc-done { background:#dcfce7; } .today-cards .tc-done b { color:#15803d; }
+.today-cards .tc-try { background:#fef9c3; } .today-cards .tc-try b { color:#a16207; }
+.today-cards .tc-none { background:#fee2e2; } .today-cards .tc-none b { color:#b91c1c; }
+/* TV 섬 화면 위 보스 막대 */
+.isl-ov-boss { display:flex; align-items:center; gap:10px; margin-bottom:8px; font-size:1.2rem; color:#1f2937; }
+.isl-ov-boss > span { font-size:2rem; }
+.isl-ov-boss .boss-hp { flex:1; height:16px; }
+.isl-ov-boss em { font-style:normal; font-weight:800; color:#475569; white-space:nowrap; }
