@@ -26,7 +26,7 @@ console.log('보스 체력과 단계');
 check('1단계 체력 = 학생 수 × 2 (34)', G.hpAt(game, 0) === 34);
 check('2~5단계 체력 37 · 44 · 54 · 68', [1, 2, 3, 4].map(i => G.hpAt(game, i)).join() === '37,44,54,68');
 check('계수 표를 넘으면 1씩 커진다 (9번째 = ×5)', G.coefAt(game.coefs, 8) === 5 && G.coefAt(game.coefs, 9) === 6);
-check('데미지 0 → 1단계 문어 대장, 체력 가득', (b => b.stage === 1 && b.hp === 34 && b.max === 34 && b.name === '문어 대장')(G.bossOf(0, game)));
+check('데미지 0 → 1단계 꼴뚜기 대장, 체력 가득', (b => b.stage === 1 && b.hp === 34 && b.max === 34 && b.name === '꼴뚜기 대장')(G.bossOf(0, game)));
 check('데미지 33.7 → 아직 1단계, 남은 체력 0.3', (b => b.stage === 1 && b.hp === 0.3)(G.bossOf(33.7, game)));
 check('데미지 34 → 2단계, 체력 37 가득', (b => b.stage === 2 && b.hp === 37 && b.killed === 1)(G.bossOf(34, game)));
 check('데미지 34+37+10 → 3단계, 남은 체력 34', (b => b.stage === 3 && b.hp === 34)(G.bossOf(81, game)));
