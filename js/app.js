@@ -703,7 +703,6 @@ function islandTopHTML() {
   return `<div class="ih-top">
     <button class="ih-me" type="button" data-act="avatar" aria-label="내 캐릭터">${myImg('av-face')}</button>
     <div class="ih-who"><b>${state.nick ? escHTML(state.nick) : state.studentNo + '번'}</b>${b.coins ? `<span class="ih-coin">🪙 ${coinLeft()}</span>` : ''}</div>
-    ${shopOpen() ? `<button class="ih-shop" type="button" data-act="shop">🛍️<span>상점</span></button>` : ''}
     <div class="ih-boss" role="img" aria-label="우리 반 보스 ${boss.name} 남은 체력 ${Game.fmt(boss.hp)} / ${boss.max}">
       <span class="ih-bicon" aria-hidden="true">${boss.icon}</span>
       <div class="ih-bmain"><div class="ih-bname">우리 반 보스 · ${boss.stage}단계 ${boss.name}<span class="ih-bcut">${Math.round(100 - pct)}% 깎음</span></div>
@@ -729,7 +728,7 @@ function bindIslandCommon(root) {
     clearTimeout(tip._t); tip._t = setTimeout(() => tip.remove(), 2500);
   };
   const sh = root.querySelector('[data-act=shop]');
-  if (sh) sh.onclick = openShop;
+  if (sh) { sh.onclick = openShop; sh.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openShop(); } }; }
   const go = root.querySelector('[data-act=today]');
   if (go) go.onclick = () => { const next = todayLevels()[0]; if (next) selectLevel(next); };
 }
@@ -745,7 +744,7 @@ function renderIslandHome(container) {
   home.className = 'isl-home';
   home.style.setProperty("--isl-bg", `url("${new URL(Island.BG.src, location.href).href}")`);   // 변수의 url 은 css 파일 기준으로 풀리므로 절대 주소로
   home.innerHTML = `${islandTopHTML()}
-    <div class="ih-map">${Island.mapHTML(killed, { meTrack: mine, meImg: myImg('av-face'), tap: true })}</div>
+    <div class="ih-map">${Island.mapHTML(killed, { meTrack: mine, meImg: myImg('av-face'), tap: true, shop: shopOpen() })}</div>
     <div class="ih-bottom"><div class="ih-sum">🏝️ ${Island.summary(killed)}</div>${todayGoHTML()}
       <div class="ih-links"><button type="button" data-act="list">레벨 목록으로 보기</button> · <button type="button" onclick="App.backToStudents()">다른 번호</button></div></div>`;
   document.body.appendChild(home);
@@ -757,9 +756,19 @@ function renderIslandHome(container) {
     z.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); enter(); } };
   });
   // 지도는 3:2 그대로, 남은 칸 안에 꽉 차게(가로·세로 중 먼저 닿는 쪽에 맞춘다)
+  // 가로 화면(크롬북, 선생님 요청 2026-12-18)은 섬 그림이 화면을 꽉 채우고 위·아래 띠가 그 위에 뜬다.
+  //   3:2 비율은 그대로 두고 화면을 덮을 만큼 키운 뒤 아래에 붙인다(잘리는 쪽은 하늘 위쪽) → 구역 자리(%)가 어긋나지 않는다
   const fit = () => {
     const box = home.querySelector('.ih-map'), map = box && box.querySelector('.isl-map');
     if (!map || !box.isConnected) return;
+    const W = window.innerWidth, H = window.innerHeight, wide = W / H >= 1.2;
+    home.classList.toggle('wide', wide);
+    if (wide) {
+      const w = Math.ceil(Math.max(W, H * 1.5));
+      map.style.width = w + 'px'; map.style.left = Math.floor((W - w) / 2) + 'px';
+      return;
+    }
+    map.style.left = '';
     const w = Math.min(box.clientWidth, box.clientHeight * 1.5);
     map.style.width = Math.max(200, Math.floor(w)) + 'px';
   };

@@ -14,22 +14,24 @@ const ZONES = [
   { track: 'basic', letter: 'a', name: '기초 마을',   id: 'v64_cabin',        x: 22, y: 50, w: 17 },
   { track: 'frac',  letter: 'b', name: '분수 정원',   id: 'isl_proj_garden',  x: 48, y: 42, w: 19 },
   { track: 'fmul',  letter: 'c', name: '무지개 다리', id: 'isl_proj_bridge',  x: 77, y: 60, w: 19 },
-  { track: 'dmul',  letter: 'd', name: '소수 등대',   id: 'isl_prop_beacon',  x: 30, y: 80, w: 16 },
-  { track: 'area',  letter: 'e', name: '넓이 성',     id: 'isl_proj_castle',  x: 58, y: 80, w: 17 }
+  { track: 'dmul',  letter: 'd', name: '소수 등대',   id: 'isl_prop_beacon',  x: 30, y: 75, w: 16 },
+  { track: 'area',  letter: 'e', name: '넓이 성',     id: 'isl_proj_castle',  x: 58, y: 75, w: 17 }
 ];
 // 구역이 다 열린 뒤 보스를 쓰러뜨릴 때마다 하나씩
 const EXTRAS = [
-  { id: 'isl_prop_fountain', x: 40, y: 62, w: 11 },
+  { id: 'isl_prop_fountain', x: 42, y: 60, w: 10 },
   { id: 'isl_proj_wheel',    x: 88, y: 82, w: 11 },
   { id: 'isl_prop_goldtree', x: 9,  y: 70, w: 10 },
-  { id: 'isl_prop_swing',    x: 64, y: 50, w: 10 },
+  { id: 'isl_prop_swing',    x: 90, y: 60, w: 9 },
   { id: 'isl_prop_tent',     x: 84, y: 40, w: 10 },
   { id: 'isl_prop_lamp',     x: 34, y: 45, w: 6 },
   { id: 'isl_prop_post',     x: 72, y: 88, w: 6 },
   { id: 'isl_sakura',        x: 12, y: 88, w: 8 }
 ];
+// 코스튬 상점(G4) — 섬 위 건물 하나. 게임이 켜지고 코인이 있는 학생에게만 보인다(선생님 요청 2026-12-18: 상점도 섬 그림 안에)
+const SHOP = { id: 'v50_shop', name: '코스튬 상점', x: 65, y: 45, w: 12 };
 const SRC = {};
-[BG].concat(ZONES, EXTRAS).forEach(z => { SRC[z.id] = IMG + z.id + '.webp'; });
+[BG, SHOP].concat(ZONES, EXTRAS).forEach(z => { SRC[z.id] = IMG + z.id + '.webp'; });
 const src = id => SRC[id];
 
 /** 쓰러뜨린 보스 수 → 열린 구역 수(1~5) */
@@ -51,7 +53,7 @@ function summary(killed) {
   return extraCount(killed) < EXTRAS.length ? `모든 구역 열림 · 보스를 쓰러뜨리면 새 장식이 생겨요` : '모든 구역과 장식이 열렸어요';
 }
 
-/** 섬 지도 HTML. opts: { meTrack: 내 트랙 키, meImg: 내 캐릭터 <img> HTML, big: 교사 TV용, tap: 구역을 눌러 들어가기 } */
+/** 섬 지도 HTML. opts: { meTrack: 내 트랙 키, meImg: 내 캐릭터 <img> HTML, big: 교사 TV용, tap: 구역을 눌러 들어가기, shop: 상점 건물 } */
 function mapHTML(killed, opts) {
   const o = opts || {}, open = openCount(killed), ex = extraCount(killed);
   const pos = z => `left:${z.x}%;top:${z.y}%;width:${z.w}%`;
@@ -64,12 +66,14 @@ function mapHTML(killed, opts) {
       ${me && o.meImg ? `<span class="isl-me">${o.meImg}<i>나</i></span>` : ''}
     </div>`;
   }).join('');
+  const shop = o.shop ? `<div class="isl-zone tap isl-shop" style="${pos(SHOP)}" role="button" tabindex="0" aria-label="${SHOP.name} 들어가기" data-act="shop">
+      <img src="${src(SHOP.id)}" alt="" draggable="false"><span class="isl-name">🛍️ ${SHOP.name}</span></div>` : '';
   const extras = EXTRAS.slice(0, ex).map(e => `<img class="isl-extra" src="${src(e.id)}" alt="" draggable="false" style="${pos(e)}">`).join('');
   return `<div class="isl-map${o.big ? ' big' : ''}" role="img" aria-label="우리 반 섬: ${summary(killed)}">
-    <img class="isl-bg" src="${BG.src}" alt="" draggable="false">${extras}${zones}</div>`;
+    <img class="isl-bg" src="${BG.src}" alt="" draggable="false">${extras}${shop}${zones}</div>`;
 }
 
 const zoneOf = track => ZONES.find(z => z.track === track) || null;
 
-window.Island = { zoneOf, ZONES, EXTRAS, BG, SRC, openCount, extraCount, toNext, summary, mapHTML };
+window.Island = { zoneOf, ZONES, EXTRAS, SHOP, BG, SRC, openCount, extraCount, toNext, summary, mapHTML };
 })();

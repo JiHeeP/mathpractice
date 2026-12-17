@@ -510,3 +510,19 @@ body.num-wide .app-shell{max-width:64rem}
 .bx-new { font-size:1.3rem; font-weight:900; color:#7c3aed; }
 .bx-img img { height:11rem; width:auto; }
 @keyframes bxpop { from { transform:scale(.6); opacity:0; } to { transform:scale(1); opacity:1; } }
+
+/* 섬 입구 — 가로 화면(크롬북)은 섬 그림이 화면을 꽉 채운다 (선생님 요청 2026-12-18). 세로 화면(폰)은 그대로 */
+.isl-home.wide { padding:10px 14px; justify-content:space-between; }
+.isl-home.wide::before { display:none; }
+.isl-home.wide .ih-map { position:absolute; inset:0; z-index:-1; display:block; }
+.isl-home.wide .ih-map .isl-map { position:absolute; bottom:0; border-radius:0; box-shadow:none; }
+.isl-home.wide .ih-top { width:min(760px, 100%); align-self:center; }
+.isl-home.wide .ih-bottom { flex-direction:row; flex-wrap:wrap; justify-content:center; align-items:center; gap:10px; }
+.isl-home.wide .ih-go { width:auto; padding:10px 22px; }
+.isl-home.wide .ih-links { background:rgba(255,255,255,.75); border-radius:999px; padding:3px 12px; }
+.isl-home.wide .isl-name { font-size:clamp(.75rem, 1.15vw, 1.05rem); }
+/* 섬 위 상점 건물 */
+.isl-shop .isl-name { background:#fef3c7; color:#92400e; }
+.isl-shop img { animation: shopBob 2.4s ease-in-out infinite; }
+@keyframes shopBob { 50% { transform: translateY(-3px); } }
+@media (prefers-reduced-motion: reduce) { .isl-shop img { animation:none; } }
