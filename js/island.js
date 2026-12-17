@@ -1,0 +1,72 @@
+/* island.js — 반 공동 섬 (M1, 선생님 결정 2026-12-17 'A 반 공동 섬')
+ *
+ * 섬 하나에 구역 5개(a 기초 · b 분수·소수 기초 · c 분수의 곱셈 · d 소수의 곱셈 · e 넓이).
+ * 반 보스를 쓰러뜨릴 때마다 다음 구역의 안개가 걷힌다(처음엔 a만). 다 열린 뒤에는 보스마다 장식이 하나씩 생긴다.
+ * 새로 저장하는 것은 없다 — 쓰러뜨린 보스 수(Game.bossOf().killed)로만 그린다.
+ * 학생 화면에는 내 캐릭터 하나만, 지금 푸는 트랙 구역에 선다(다른 학생 캐릭터·번호는 그리지 않음).
+ * 그림은 선생님이 만든 v70 그림(img/island/*.webp).
+ */
+(() => {
+const IMG = 'img/island/';
+const BG = { id: 'v54_bg_spring', src: IMG + 'v54_bg_spring.webp' };
+// x·y: 섬 그림 위 가운데 자리(%) · w: 너비(%)
+const ZONES = [
+  { track: 'basic', letter: 'a', name: '기초 마을',   id: 'v64_cabin',        x: 22, y: 50, w: 17 },
+  { track: 'frac',  letter: 'b', name: '분수 정원',   id: 'isl_proj_garden',  x: 48, y: 42, w: 19 },
+  { track: 'fmul',  letter: 'c', name: '무지개 다리', id: 'isl_proj_bridge',  x: 77, y: 60, w: 19 },
+  { track: 'dmul',  letter: 'd', name: '소수 등대',   id: 'isl_prop_beacon',  x: 30, y: 80, w: 16 },
+  { track: 'area',  letter: 'e', name: '넓이 성',     id: 'isl_proj_castle',  x: 58, y: 80, w: 17 }
+];
+// 구역이 다 열린 뒤 보스를 쓰러뜨릴 때마다 하나씩
+const EXTRAS = [
+  { id: 'isl_prop_fountain', x: 40, y: 62, w: 11 },
+  { id: 'isl_proj_wheel',    x: 88, y: 82, w: 11 },
+  { id: 'isl_prop_goldtree', x: 9,  y: 70, w: 10 },
+  { id: 'isl_prop_swing',    x: 64, y: 50, w: 10 },
+  { id: 'isl_prop_tent',     x: 84, y: 40, w: 10 },
+  { id: 'isl_prop_lamp',     x: 34, y: 45, w: 6 },
+  { id: 'isl_prop_post',     x: 72, y: 88, w: 6 },
+  { id: 'isl_sakura',        x: 12, y: 88, w: 8 }
+];
+const SRC = {};
+[BG].concat(ZONES, EXTRAS).forEach(z => { SRC[z.id] = IMG + z.id + '.webp'; });
+const src = id => SRC[id];
+
+/** 쓰러뜨린 보스 수 → 열린 구역 수(1~5) */
+const openCount = killed => Math.max(1, Math.min(ZONES.length, (Number(killed) || 0) + 1));
+/** 생긴 장식 수 */
+const extraCount = killed => Math.max(0, Math.min(EXTRAS.length, (Number(killed) || 0) - (ZONES.length - 1)));
+/** 다음 구역(또는 장식)까지 남은 보스 수 — 더 생길 것이 없으면 0 */
+function toNext(killed) {
+  const k = Number(killed) || 0;
+  if (openCount(k) < ZONES.length) return 1;
+  return extraCount(k) < EXTRAS.length ? 1 : 0;
+}
+/** 받침 있으면 '이', 없으면 '가' */
+const iGa = w => { const c = String(w).charCodeAt(String(w).length - 1) - 0xac00; return c >= 0 && c < 11172 && c % 28 ? '이' : '가'; };
+/** 한 줄 설명 — 학생 띠·교사 화면 공통 */
+function summary(killed) {
+  const open = openCount(killed), nextZone = ZONES[open];
+  if (nextZone) return `구역 ${open}/${ZONES.length} 열림 · 보스를 쓰러뜨리면 '${nextZone.name}'${iGa(nextZone.name)} 열려요`;
+  return extraCount(killed) < EXTRAS.length ? `모든 구역 열림 · 보스를 쓰러뜨리면 새 장식이 생겨요` : '모든 구역과 장식이 열렸어요';
+}
+
+/** 섬 지도 HTML. opts: { meTrack: 내 트랙 키, meImg: 내 캐릭터 <img> HTML, big: 교사 TV용 } */
+function mapHTML(killed, opts) {
+  const o = opts || {}, open = openCount(killed), ex = extraCount(killed);
+  const pos = z => `left:${z.x}%;top:${z.y}%;width:${z.w}%`;
+  const zones = ZONES.map((z, i) => {
+    const lit = i < open, me = o.meTrack === z.track;   // 안개 낀 구역이어도 내가 거기서 풀고 있으면 선다
+    return `<div class="isl-zone${lit ? '' : ' fog'}" style="${pos(z)}" data-zone="${z.letter}">
+      <img src="${src(z.id)}" alt="" draggable="false">
+      <span class="isl-name">${z.letter} ${z.name}${lit ? '' : ' 🌫️'}</span>
+      ${me && o.meImg ? `<span class="isl-me">${o.meImg}<i>나</i></span>` : ''}
+    </div>`;
+  }).join('');
+  const extras = EXTRAS.slice(0, ex).map(e => `<img class="isl-extra" src="${src(e.id)}" alt="" draggable="false" style="${pos(e)}">`).join('');
+  return `<div class="isl-map${o.big ? ' big' : ''}" role="img" aria-label="우리 반 섬: ${summary(killed)}">
+    <img class="isl-bg" src="${BG.src}" alt="" draggable="false">${extras}${zones}</div>`;
+}
+
+window.Island = { ZONES, EXTRAS, BG, SRC, openCount, extraCount, toNext, summary, mapHTML };
+})();
