@@ -148,12 +148,12 @@ function schoolDaysSince(fromTs, today, isSchoolDay) {
 }
 const STALL_DAYS = 8, FAST_DAYS = 2;
 /* ── 코인 (G3, 설계 2026-11-19) ── 데미지처럼 기록에서 그때그때 다시 계산한다(따로 적지 않음) */
-const COIN_PASS = 30, COIN_PER_CORRECT = 4, COIN_DAY_MAX = 10, COIN_KILL = 20, COIN_GIFT = 40;
+const COIN_PASS = 30, COIN_PER_CORRECT = 4, COIN_DAY_MAX = 10, COIN_KILL = 20, COIN_GIFT = 100;
 /** 한 학생의 코인 — rows: 내 기록, kills: resolveKills 결과, mine: damageOf 결과(보스 처치 코인 판정용)
  *  - 레벨 처음 통과 30 (게임 시작 뒤, 이미 통과한 레벨은 0)
  *  - 아직 통과 못 한 레벨의 도전에서 맞힌 문제 4개당 1, 하루 10까지 (그 판이 통과한 판이어도 센다)
  *  - 보스 처치 20: 그 보스가 나와 있던 동안 한 번이라도 깎은 학생 모두
- *  - 시작 선물 40
+ *  - 시작 선물 100 (2026-12-18 선생님: 모두 100코인으로 시작)
  *  돌려주는 값: { total, gift, runs:[{ ts, pass, correct, coins }], kills:[{ stage, ts }] } */
 function coinsOf(rows, game, scoreOf, kills, mine) {
   const out = { total: 0, gift: 0, runs: [], kills: [] };
