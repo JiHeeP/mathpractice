@@ -29,5 +29,14 @@ check('오늘 목표 달성하면 바꿈', A.canEdit(true, { done: true }, true)
 check('모든 레벨을 끝냈으면(목표 없음) 바꿈', A.canEdit(true, null, true));
 check('기록을 못 읽었으면 바꾸기 막음', !A.canEdit(true, null, false));
 
+console.log('별명');
+check('8자까지 자름', A.cleanNick('가나다라마바사아자차') === '가나다라마바사아');
+check('기호·줄바꿈·태그 지움', A.cleanNick('<b>번개\n수달!</b>') === 'b번개수달b');
+check('띄어쓰기는 하나로, 앞뒤 공백 지움', A.cleanNick('  번개   수달 ') === '번개 수달');
+check('영어·숫자 그대로', A.cleanNick('Star7') === 'Star7');
+check('이모지 지움', A.cleanNick('수달🦦') === '수달');
+check('빈 값', A.cleanNick(null) === '' && A.cleanNick('!!!') === '');
+check('저장 값(toSave)에는 별명이 섞이지 않음', Object.keys(A.toSave({ char: 1, nick: '번개' })).join() === 'char');
+
 console.log(fails ? `\n✘ ${fails}개 실패` : '\n✔ 모두 통과');
 process.exit(fails ? 1 : 0);

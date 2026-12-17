@@ -292,6 +292,13 @@ body.num-wide .app-shell{max-width:64rem}
 .av-opt{height:7rem;border-radius:.9rem;border:2px solid #e2e8f0;background:#fff;display:flex;align-items:center;justify-content:center;padding:.25rem}
 .av-opt img{height:100%;width:auto}
 .av-on{border-color:var(--c-main);background:var(--c-main-soft);box-shadow:0 0 0 3px var(--c-main-line)}
+.av-nick{display:block;margin-top:.9rem;background:#fff;border:1px solid #e2e8f0;border-radius:1rem;padding:.7rem .85rem}
+.av-nick-k{display:block;font-weight:900;color:#1f2937;font-size:.95rem}
+.av-nick-k small{font-weight:700;color:#64748b;font-size:.75rem}
+.av-nick-warn{display:block;font-size:.8rem;font-weight:800;color:#B45309;margin:.15rem 0 .45rem}
+.av-nick input{width:100%;border:2px solid #cbd5e1;border-radius:.75rem;padding:.55rem .7rem;font-size:1.1rem;font-weight:800}
+.av-nick input:focus{outline:none;border-color:var(--c-main)}
+.me-k small{font-size:.75rem;color:#64748b;font-weight:700}
 .av-msg{min-height:1.25rem;margin-top:.5rem;text-align:center;font-size:.85rem;font-weight:700;color:#dc2626}
 .av-btns{display:flex;flex-direction:column;gap:.5rem;margin-top:.25rem}
 .av-later{font-size:.85rem;color:#64748b;text-decoration:underline;padding:.3rem}

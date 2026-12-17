@@ -36,5 +36,15 @@ function canEdit(hasLook, goal, rowsKnown) {
   return !goal || !!(goal.done || goal.passed);
 }
 
-window.Avatar = { CHARS, DEFAULT_LOOK, normalize, img, toSave, canEdit };
+/* ── 별명 (C2, 선생님 결정 2026-12-17: 학생이 직접 입력) ──
+ * 안전장치: 8자까지 · 글자·숫자·띄어쓰기만 · "진짜 이름은 쓰지 않아요" 안내 · 교사 화면에서 지우기 · 다른 학생 화면에는 안 나옴 */
+const NICK_MAX = 8;
+function cleanNick(s) {
+  let t = String(s == null ? '' : s);
+  try { t = t.normalize('NFC'); } catch (e) {}
+  t = t.replace(/[^\p{L}\p{N} ]/gu, '').replace(/ +/g, ' ').trim();
+  return Array.from(t).slice(0, NICK_MAX).join('').trim();
+}
+
+window.Avatar = { CHARS, DEFAULT_LOOK, NICK_MAX, normalize, img, toSave, canEdit, cleanNick };
 })();
