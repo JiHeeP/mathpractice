@@ -579,7 +579,19 @@ function cleanGame(g) {
   const coefs = Array.isArray(g.coefs) ? g.coefs.map(Number).filter(n => n > 0).slice(0, 60) : [];
   return { on: !!g.on, startTs: Number(g.startTs) || 0, base: Math.max(0, Math.round(Number(g.base) || 0)),
            coefs: coefs.length ? coefs : Game.DEFAULT_COEFS.slice(),
-           exclude: Array.isArray(g.exclude) ? g.exclude.map(String).slice(0, 40) : [] };
+           exclude: Array.isArray(g.exclude) ? g.exclude.map(String).slice(0, 40) : [],
+           adj: cleanAdj(g.adj) };
+}
+/** 칭찬 코인·코인 조정(G6) { 번호: [{ v, ts, k }] } — 이상한 값은 버린다 */
+function cleanAdj(a) {
+  const out = {};
+  if (!a || typeof a !== 'object') return out;
+  Object.keys(a).slice(0, 60).forEach(no => {
+    const l = (Array.isArray(a[no]) ? a[no] : []).filter(x => x && Number.isFinite(Number(x.v)) && Number(x.ts) > 0)
+      .map(x => ({ v: Math.round(Number(x.v)), ts: Number(x.ts), k: x.k === 'fix' ? 'fix' : 'praise' })).slice(-100);
+    if (l.length) out[String(no)] = l;
+  });
+  return out;
 }
 async function getGame(code, force) {
   if (!code) return null;
@@ -765,6 +777,75 @@ function wearCostume(code, studentNo, game, id) {
     return Object.assign({}, s, { equip: id || '' });
   });
 }
+
+/* ═══ 교사: 칭찬 코인·코인 조정·코인 표·학년 말 백업·게임 초기화 (G6) ═══ */
+/** 칭찬·조정 더하기 — 서버의 지금 설정을 새로 읽어 덧붙인다(다른 탭에서 바꾼 것을 덮지 않게) */
+async function addCoinAdj(code, nos, v, kind) {
+  const g = await getGame(code, true);
+  if (!g) throw new Error('게임 설정이 없습니다. 먼저 게임을 켜 주세요.');
+  return setGame(code, Object.assign({}, g, { adj: Game.addAdj(g.adj, nos, v, kind, Date.now()) }));
+}
+async function removeCoinAdj(code, no, ts) {
+  const g = await getGame(code, true);
+  if (!g) return null;
+  return setGame(code, Object.assign({}, g, { adj: Game.removeAdj(g.adj, no, ts) }));
+}
+/** wallet 문서 그대로(교사 화면·백업용) */
+async function loadWalletDocs(code) {
+  if (isLocal()) {
+    const shop = LS.get(`cls.${code}.shop`, {}), looks = LS.get(`cls.${code}.looks`, {});
+    const nos = [...new Set([...Object.keys(shop), ...Object.keys(looks)])];
+    return nos.map(no => Object.assign({ studentNo: no }, shop[no] || {}, looks[no] ? { look: { char: looks[no].char } } : {}));
+  }
+  const snap = await walletCol(code).get();
+  return snap.docs.map(d => Object.assign({ studentNo: d.id }, d.data()));
+}
+/** 번호별 코인 표 [{ no, earned(기록에서 다시 계산, 칭찬·조정 포함), adj, spent, left, equip, boxes, owned }] — 번호만 */
+async function getCoinTable(code) {
+  const game = await getGame(code, true);
+  if (!Game.isOn(game)) return [];
+  const [rows, walletsRaw, boss] = await Promise.all([loadAllResults(code), loadWalletDocs(code), getBoss(code, null, { force: true })]);
+  const by = {}, wal = {};
+  rows.forEach(r => { const no = String(r.studentNo); (by[no] = by[no] || []).push(r); });
+  walletsRaw.forEach(w => { wal[String(w.studentNo)] = w; });
+  const nos = [...new Set([...Object.keys(by), ...Object.keys(wal), ...Object.keys(game.adj || {})])]
+    .filter(no => !Game.isExcluded(game, no)).sort((a, b) => Number(a) - Number(b) || a.localeCompare(b));
+  return nos.map(no => {
+    const mine = Game.damageOf(by[no] || [], game, scoreOf);
+    const c = Game.coinsOf(by[no] || [], game, scoreOf, (boss && boss.kills) || [], mine);
+    const a = Game.adjOf(game, no), sh = Game.shopOf(wal[no], game);
+    const earned = Math.max(0, c.total + a.total);
+    return { no, earned, adj: a.total, adjList: a.list, spent: sh.spent, left: Game.balanceOf(earned, sh), equip: sh.equip, boxes: sh.boxes, owned: Object.keys(sh.items).length };
+  });
+}
+/** 학년 말 백업 — 기록 전부 + 번호별 게임 요약 + 게임 설정. 이름·별명 없음(학생 명단은 읽지 않는다) */
+async function makeBackup(code) {
+  delete cache['results:' + code];
+  const [rows, walletsRaw, game] = await Promise.all([loadAllResults(code), loadWalletDocs(code), getGame(code, true)]);
+  return Game.makeBackup(code, rows, walletsRaw, game, Date.now());
+}
+/** 게임 초기화 — 번호별 게임 요약(wallet: 데미지·코인·코스튬·캐릭터·별명)을 지우고 게임을 끈다. 연습·도전 기록은 그대로.
+ *  다시 켜면 그 시각부터 새로 센다(startTs 0 → 켤 때 정함). */
+async function resetGame(code, onProgress) {
+  let n = 0;
+  if (isLocal()) {
+    ['kills', 'looks', 'shop'].forEach(k => LS.del(`cls.${code}.${k}`));
+  } else {
+    for (;;) {
+      const snap = await walletCol(code).limit(300).get();
+      if (!snap.docs.length) break;
+      for (const d of snap.docs) { await d.ref.delete(); n++; if (onProgress) onProgress(n); }
+      if (snap.docs.length < 300) break;
+    }
+  }
+  const g = await getGame(code, true);
+  await setGame(code, { on: false, startTs: 0, base: g ? g.base : 0, coefs: Game.DEFAULT_COEFS.slice(), exclude: g ? g.exclude : [], adj: {} });
+  Object.keys(syncedWallet).forEach(k => { if (k.startsWith(code + ':')) delete syncedWallet[k]; });
+  Object.keys(shopCache).forEach(k => { if (k.startsWith(code + ':')) delete shopCache[k]; });
+  Object.keys(looksCache).forEach(k => { if (k.startsWith(code + ':')) delete looksCache[k]; });
+  delete cache['wallets:' + code];
+  return n;
+}
 const KILL_FRESH_MS = 2 * 60 * 1000;   // 방금 푼 판(2분 안)만 막타인지 따진다 — 그 뒤에는 친구들 데미지가 달라져 판정이 흔들린다
 const killChecked = {};
 /** 반 보스 지금 상태 — 게임이 꺼져 있으면 null.
@@ -808,6 +889,7 @@ async function getBoss(code, studentNo, opts) {
   });
   const kills = Game.resolveKills(claims, game.startTs);
   const coins = myRows ? Game.coinsOf(myRows, game, scoreOf, kills, mine) : null;   // 내 코인(G3) — 빠지는 번호·교사 화면은 null
+  if (coins) { const a = Game.adjOf(game, no); coins.adj = a.total; coins.total = Math.max(0, coins.total + a.total); }   // 칭찬·조정(G6)
   return { game, mine, total, boss: Game.bossOf(total, game), list, kills, coins };
 }
 
@@ -1033,6 +1115,7 @@ return {
   getStudents, upsertStudent, deleteStudent, bulkImport,
   verifyStudentPin, logAccess,
   getShop, buyCostume, wearCostume, openBox,
+  addCoinAdj, removeCoinAdj, getCoinTable, makeBackup, resetGame,
   saveResult, saveDraft: draft.save, clearDraft: draft.clear, startBackgroundSync, flushOutbox,
   getGame, setGame, getBoss, getLook, saveLook, loadNicks, clearNick,
   getBestScores, getProgress, scoreOf, getHistory, getRanking, getComparison, getToday, getBasicProgress, getAccessAlerts, clearRecords
