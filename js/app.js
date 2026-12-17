@@ -27,7 +27,7 @@ const SCREENS = ['classEntry','studentSelection','studentPinScreen','levelSelect
 function only(...ids) {
   SCREENS.forEach(hide); ids.forEach(show);
   if (!ids.includes('levelSelection')) dropIslandHome();
-  if (!ids.includes('shopScreen')) dropShopBar();   // 섬 입구는 body 에 붙어 있으므로 다른 화면으로 가면 치운다
+  if (!ids.includes('shopScreen')) { dropShopBar(); document.querySelectorAll('body > .bx-reveal').forEach(e => e.remove()); }   // 섬 입구는 body 에 붙어 있으므로 다른 화면으로 가면 치운다
   $('appHeader').classList.toggle('hidden', ids.includes('practiceArea'));
   if (ids.includes('levelSelection') && state.studentNo) Update.check();
 }
@@ -323,6 +323,48 @@ function fetchShop() {
     .catch(e => { console.warn('상점 읽기 실패', e); state.shop = null; });
 }
 /** 내 캐릭터 그림 — 입은 코스튬이 있으면 그 그림 */
+
+/** 랜덤 상자 칸(G5) — 값·지금 확률·10번째 전설까지 남은 수를 그대로 보여 준다 */
+function boxHTML(sh, left, can) {
+  const odds = Game.boxOdds(sh), chk = Game.boxCheck(sh, state.boss.coins.total);
+  const pc = v => (v >= 0.995 ? '100' : v > 0 && v < 0.01 ? '1 미만' : String(Math.round(v * 100))) + '%';
+  const toLegend = Game.BOX_PITY - (sh.pity || 0), legendLeft = Game.leftByGrade(sh).legend.length;
+  const btn = chk.why === 'all' ? `<button class="big-btn sh-act" disabled>코스튬을 모두 모았어요! 🎉</button>`
+    : !can ? `<button class="big-btn sh-act" disabled>오늘 목표를 달성하면 열 수 있어요</button>`
+    : !chk.ok ? `<button class="big-btn sh-act" disabled>코인 ${chk.need}개 더 모아요 (🪙 ${Game.BOX_PRICE})</button>`
+    : `<button class="big-btn big-go sh-act" data-act="box">🎁 🪙 ${Game.BOX_PRICE} 코인으로 상자 열기</button>`;
+  return `<div class="bx-card">
+    <div class="bx-top"><span class="bx-ico" aria-hidden="true">🎁</span>
+      <div><div class="bx-t">랜덤 상자 <b>🪙 ${Game.BOX_PRICE}</b></div>
+      <div class="bx-sub">가진 코스튬은 안 나와요(꽝 없음)</div></div></div>
+    <div class="bx-odds"><span class="g-common">일반 ${pc(odds.common)}</span><span class="g-rare">희귀 ${pc(odds.rare)}</span><span class="g-legend">전설 ${pc(odds.legend)}</span></div>
+    ${legendLeft ? `<div class="bx-pity">${toLegend <= 1 ? '⭐ 이번 상자는 꼭 전설이에요!' : `전설이 안 나와도 앞으로 <b>${toLegend}개</b> 안에 꼭 전설이 나와요 · 지금까지 연 상자 ${sh.boxes || 0}개`}</div>` : ''}
+    ${btn}
+  </div>`;
+}
+/** 상자에서 나온 것 보여 주기 — 바로 입기 / 닫기 */
+function showBoxReveal(got) {
+  document.querySelectorAll('body > .bx-reveal').forEach(e => e.remove());
+  const c = Game.costumeOf(got.id), G = Game.GRADES[got.grade];
+  const el = document.createElement('div');
+  el.className = 'bx-reveal';
+  el.innerHTML = `<div class="bx-pop g-${got.grade}">
+    <div class="bx-new">새 코스튬!</div>
+    <div class="bx-img">${Avatar.img(state.look, '', got.id)}</div>
+    <div class="sh-pname">${c.emoji} ${c.name}</div>
+    <div class="sh-pgrade g-${got.grade}">${G.ko} · 보스 데미지 +${Math.round(G.bonus * 100)}%</div>
+    <button class="big-btn big-go" data-act="wear">바로 입기</button>
+    <button class="av-later" data-act="close">닫기</button></div>`;
+  document.body.appendChild(el);
+  const close = () => el.remove();
+  el.querySelector('[data-act=close]').onclick = close;
+  el.querySelector('[data-act=wear]').onclick = () => {
+    const b = el.querySelector('[data-act=wear]'); b.disabled = true; b.textContent = '저장 중...';
+    DB.wearCostume(state.classCode, state.studentNo, state.boss.game, got.id)
+      .then(v => { state.shop = v; shopPick = got.id; close(); renderShop(); })
+      .catch(() => { b.disabled = false; b.textContent = '바로 입기'; });
+  };
+}
 function dropShopBar() { document.querySelectorAll('body > .sh-float').forEach(e => e.remove()); }
 function myImg(cls) { return Avatar.img(state.look, cls, state.shop ? state.shop.equip : ''); }
 /** 남은 코인 = 번 코인 − 쓴 코인 */
@@ -376,6 +418,7 @@ function renderShop() {
         <div class="sh-rule">한 벌만 입을 수 있어요. 산 코스튬은 언제든 다시 입을 수 있어요.</div>
       </div>
     </div>
+    ${boxHTML(sh, left, can)}
     ${sections}
     <button class="av-later" data-act="back">돌아가기</button>
     <div class="sh-space"></div>`;
@@ -406,6 +449,10 @@ function renderShop() {
   const buy = q('[data-act=buy]'), wear = q('[data-act=wear]'), off = q('[data-act=off]');
   if (buy) buy.onclick = () => run(buy, () => DB.buyCostume(state.classCode, state.studentNo, g, earned, shopPick));
   if (wear) wear.onclick = () => run(wear, () => DB.wearCostume(state.classCode, state.studentNo, g, shopPick));
+  const box1 = box.querySelector('[data-act=box]');
+  if (box1) box1.onclick = () => run(box1, () => DB.openBox(state.classCode, state.studentNo, g, earned).then(v => {
+    shopPick = v.got.id; showBoxReveal(v.got); delete v.got; return v;
+  }));
   if (off) off.onclick = () => run(off, () => DB.wearCostume(state.classCode, state.studentNo, g, ''));
 }
 const escHTML = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
