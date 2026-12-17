@@ -299,11 +299,70 @@ function costumeSrc(charIdx, id) {
   const n = CST_SET[Number(charIdx)] || 1;
   return costumeOf(id) ? `img/cst/cst${n}_${id}.webp` : '';
 }
+
+/* ── 칭찬 코인·코인 조정 (G6) ──
+ * 교사만 쓰는 game/state.adj = { 번호: [{ v: 더하는 코인(빼면 음수), ts, k: 'praise' | 'fix' }] } (규칙 이미 열려 있음).
+ * 게임 시작 시각(startTs) 앞의 것은 세지 않는다('새로 시작'하면 코인과 함께 0). 번 코인 합은 0 아래로 내려가지 않는다. */
+const PRAISE_MIN = 5, PRAISE_MAX = 20, FIX_MAX = 500, ADJ_KEEP = 100;
+function adjOf(game, studentNo) {
+  const list = (game && game.adj && game.adj[String(studentNo)]) || [];
+  const start = Number(game && game.startTs) || 0;
+  const ok = (Array.isArray(list) ? list : []).filter(a => a && Number(a.ts) >= start && Number.isFinite(Number(a.v)));
+  return { total: ok.reduce((t, a) => t + Math.round(Number(a.v)), 0), list: ok };
+}
+/** '3, 5 12' → ['3','5','12'] (숫자만, 겹침 없이) */
+function parseNos(text) {
+  return String(text || '').split(/[\s,]+/).map(x => x.trim()).filter(x => /^\d{1,3}$/.test(x)).map(x => String(Number(x)))
+    .filter((v, i, a) => a.indexOf(v) === i).slice(0, 40);
+}
+/** 교사 입력 확인 → { ok, why } — 칭찬은 5~20, 조정은 0이 아닌 정수 ±500 */
+function adjCheck(kind, v) {
+  const n = Number(v);
+  if (!Number.isInteger(n)) return { ok: false, why: '코인은 정수로 적어 주세요.' };
+  if (kind === 'praise' && (n < PRAISE_MIN || n > PRAISE_MAX)) return { ok: false, why: `칭찬 코인은 ${PRAISE_MIN}~${PRAISE_MAX}개예요.` };
+  if (kind === 'fix' && (n === 0 || Math.abs(n) > FIX_MAX)) return { ok: false, why: `조정은 -${FIX_MAX}~${FIX_MAX} 사이, 0이 아닌 수로 적어 주세요.` };
+  return { ok: true };
+}
+/** adj 에 더하기 — 새 adj 를 돌려준다(원본은 그대로). 번호마다 최근 100개까지만 남긴다 */
+function addAdj(adj, nos, v, kind, ts) {
+  const out = {};
+  Object.keys(adj || {}).forEach(k => { out[k] = (adj[k] || []).slice(); });
+  nos.forEach(no => { out[no] = (out[no] || []).concat([{ v: Math.round(Number(v)), ts, k: kind }]).slice(-ADJ_KEEP); });
+  return out;
+}
+/** adj 에서 한 건 빼기(잘못 준 것 취소) */
+function removeAdj(adj, no, ts) {
+  const out = {};
+  Object.keys(adj || {}).forEach(k => { const l = (adj[k] || []).filter(a => !(k === String(no) && Number(a.ts) === Number(ts))); if (l.length) out[k] = l; });
+  return out;
+}
+
+/* ── 학년 말 백업 (G6) ── 기록과 게임 요약만. 이름·별명은 넣지 않는다(학생 명단은 읽지도 않음) */
+const BACKUP_RESULT_KEYS = ['studentNo', 'level', 'mode', 'resultStatus', 'totalQuestions', 'correct', 'incorrect', 'accuracyPct',
+                            'durationSec', 'timeLimit', 'isOvertime', 'score', 'seq', 'mult', 'ts', 'dateKey', 'recovered'];
+const BACKUP_WALLET_KEYS = ['studentNo', 'dmg', 'startTs', 'lastHit', 'kills', 'look', 'items', 'spent', 'boxes', 'equip'];
+const pickKeys = (o, keys) => { const r = {}; keys.forEach(k => { if (o && o[k] !== undefined) r[k] = o[k]; }); return r; };
+function makeBackup(code, results, wallets, game, now) {
+  return {
+    kind: 'mathpractice-backup', version: 1, classCode: String(code || ''), exportedAt: new Date(now || Date.now()).toISOString(),
+    note: '학생 이름·별명은 들어 있지 않습니다(번호만).',
+    game: game ? pickKeys(game, ['on', 'startTs', 'base', 'coefs', 'exclude', 'adj']) : null,
+    wallets: (wallets || []).map(w => pickKeys(w, BACKUP_WALLET_KEYS)),
+    results: (results || []).map(r => pickKeys(r, BACKUP_RESULT_KEYS)).sort((a, b) => (a.ts || 0) - (b.ts || 0))
+  };
+}
+/** 기록을 CSV 로 (엑셀에서 열기 좋게 BOM 은 내려받을 때 붙인다) */
+function backupCSV(backup) {
+  const cols = BACKUP_RESULT_KEYS.filter(k => k !== 'seq');
+  const q = v => { const t = v == null ? '' : String(v); return /[",\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+  return [cols.join(',')].concat(backup.results.map(r => cols.map(k => q(r[k])).join(','))).join('\n');
+}
    // 8등교일 넘게 버티면 '계수 낮추기', 2등교일 안에 쓰러지면 '계수 올리기' 안내
 
 window.Game = { PASS_DMG, CHIP_DMG, CHIP_NEED, DEFAULT_COEFS, BOSSES, STALL_DAYS, FAST_DAYS, coefAt, hpAt, isOn, isExcluded, damageOf, bossOf, resolveKills, fmt, parseExclude,
                 parseCoefs, mergeCoefs, stageStartTs, schoolDaysSince,
                 COIN_PASS, COIN_PER_CORRECT, COIN_DAY_MAX, COIN_KILL, COIN_GIFT, coinsOf,
                 GRADES, MULT_CAP, COSTUMES, costumeOf, multOf, shopOf, balanceOf, buyCheck, afterBuy, CST_SET, costumeSrc,
-                BOX_PRICE, BOX_PITY, BOX_ODDS, leftByGrade, boxCheck, boxOdds, boxDraw, afterBox };
+                BOX_PRICE, BOX_PITY, BOX_ODDS, leftByGrade, boxCheck, boxOdds, boxDraw, afterBox,
+                PRAISE_MIN, PRAISE_MAX, FIX_MAX, adjOf, parseNos, adjCheck, addAdj, removeAdj, makeBackup, backupCSV, BACKUP_RESULT_KEYS };
 })();
