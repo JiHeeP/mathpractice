@@ -53,21 +53,21 @@ function summary(killed) {
   return extraCount(killed) < EXTRAS.length ? `모든 구역 열림 · 보스를 쓰러뜨리면 새 장식이 생겨요` : '모든 구역과 장식이 열렸어요';
 }
 
-/** 섬 지도 HTML. opts: { meTrack: 내 트랙 키, meImg: 내 캐릭터 <img> HTML, big: 교사 TV용, tap: 구역을 눌러 들어가기, shop: 상점 건물 } */
+/** 섬 지도 HTML. opts: { meTrack: 내 트랙 키, meImg: 내 캐릭터 <img> HTML, big: 교사 TV용, tap: 구역을 눌러 들어가기, shop: 상점 건물, shopOpen: 오늘 목표 달성(열림 표시) } */
 function mapHTML(killed, opts) {
   const o = opts || {}, open = openCount(killed), ex = extraCount(killed);
   const pos = z => `left:${z.x}%;top:${z.y}%;width:${z.w}%`;
   const zones = ZONES.map((z, i) => {
     const lit = i < open, me = o.meTrack === z.track;   // 안개 낀 구역이어도 내가 거기서 풀고 있으면 선다
     const tap = o.tap ? ` role="button" tabindex="0" aria-label="${z.letter} ${z.name} 들어가기" data-track="${z.track}"` : '';
-    return `<div class="isl-zone${lit ? '' : ' fog'}${o.tap ? ' tap' : ''}" style="${pos(z)}" data-zone="${z.letter}"${tap}>
+    return `<div class="isl-zone${lit ? '' : ' fog'}${o.tap ? ' tap' : ''}${me && o.meImg ? ' mine' : ''}" style="${pos(z)}" data-zone="${z.letter}"${tap}>
       <img src="${src(z.id)}" alt="" draggable="false">
-      <span class="isl-name">${z.letter} ${z.name}${lit ? '' : ' 🌫️'}</span>
+      <span class="isl-name">${me && o.meImg ? '📍 ' : ''}${z.letter} ${z.name}${lit ? '' : ' 🌫️'}</span>
       ${me && o.meImg ? `<span class="isl-me">${o.meImg}<i>나</i></span>` : ''}${me && o.mePet ? `<span class="isl-mepet">${o.mePet}</span>` : ''}
     </div>`;
   }).join('');
   const shop = o.shop ? `<div class="isl-zone tap isl-shop" style="${pos(SHOP)}" role="button" tabindex="0" aria-label="${SHOP.name} 들어가기" data-act="shop">
-      <img src="${src(SHOP.id)}" alt="" draggable="false"><span class="isl-name">🛍️ ${SHOP.name}</span></div>` : '';
+      <img src="${src(SHOP.id)}" alt="" draggable="false"><span class="isl-name">🛍️ ${SHOP.name}${o.shopOpen ? ' <em class="isl-open">열림</em>' : ''}</span></div>` : '';
   const extras = EXTRAS.slice(0, ex).map(e => `<img class="isl-extra" src="${src(e.id)}" alt="" draggable="false" style="${pos(e)}">`).join('');
   return `<div class="isl-map${o.big ? ' big' : ''}" role="img" aria-label="우리 반 섬: ${summary(killed)}">
     <img class="isl-bg" src="${BG.src}" alt="" draggable="false">${extras}${shop}${zones}</div>`;

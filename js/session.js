@@ -256,7 +256,7 @@ function showBoss(r) {
     box.innerHTML = `<div class="boss-hit">
       <div class="boss-hit-k"><span aria-hidden="true">${shown.icon}</span> ${shown.name}에게 <b>−${Game.fmt(ev.dmg)}</b> <span class="boss-hit-why">${why}${multTxt}</span></div>
       <div class="boss-hp"><i style="width:${Math.max(0, Math.min(100, (hp / shown.max) * 100))}%"></i></div>
-      <div class="boss-num">${killed ? `🎉 쓰러뜨렸어요! 다음 보스 ${boss.icon} ${boss.name} 등장` : `남은 체력 <b>${Game.fmt(hp)}</b> / ${shown.max}`}</div>
+      <div class="boss-num">${killed ? `🎉 쓰러뜨렸어요! 다음 보스 ${boss.icon} ${boss.name} 등장` : `남은 체력 <b>${Math.ceil(hp)}</b> / ${shown.max}`}</div>
       ${lastHitHTML(b, r.ts)}
       ${cHTML}
     </div>`;

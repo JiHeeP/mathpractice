@@ -539,3 +539,29 @@ body.num-wide .app-shell{max-width:64rem}
 .goal-hit{margin:0 0 .75rem;padding:.6rem .9rem;border-radius:.9rem;background:var(--c-ok-soft);border:1px solid var(--c-ok-line);color:var(--c-ok);font-weight:800;word-break:keep-all}
 /* 오답 — 학생이 '다음'을 눌러야 넘어간다 */
 .fb-next{display:block;margin:.6rem auto 0;padding:.6rem 1.6rem;border-radius:.8rem;font-weight:900;font-size:1.05rem}
+
+/* ── 제미나이·뮤즈 검토 반영 ② (섬·상점·징검다리) ── */
+.sh-lock { display:flex; flex-direction:column; align-items:center; gap:6px; margin:.5rem 0; padding:10px 12px; border-radius:14px; background:#fff7ed; border:2px solid #fdba74; color:#7c2d12; font-size:.9rem; font-weight:800; text-align:center; word-break:keep-all; }
+.sh-lock-go { padding:8px 16px; border-radius:999px; background:#2563eb; color:#fff; font-weight:900; box-shadow:0 3px 0 #1e40af; }
+/* 내 캐릭터가 b 구역(가운데 위)에 서면 오른쪽 상점 건물을 가리므로 왼쪽에 세운다 */
+.isl-zone[data-zone=b] .isl-me { right:auto; left:-34%; }
+.isl-zone[data-zone=b] .isl-mepet { right:auto; left:-60%; }
+.isl-me { width:46%; }
+.isl-zone.mine .isl-name { background:#f59e0b; color:#fff; }
+.isl-zone.fog .isl-name { background:rgba(30,41,59,.78); color:#f1f5f9; }
+.isl-open { font-style:normal; margin-left:4px; padding:0 6px; border-radius:999px; background:#16a34a; color:#fff; font-size:.85em; }
+.ih-links { display:flex; gap:8px; flex-wrap:wrap; justify-content:center; }
+.ih-links button { text-decoration:none; padding:4px 12px; border-radius:999px; background:rgba(255,255,255,.85); border:1.5px solid #7dd3fc; font-weight:800; }
+.stone-start { align-self:center; padding:10px 22px; border-radius:16px; background:#2563eb; color:#fff; font-size:1.05rem; font-weight:900; box-shadow:0 4px 0 #1e40af; }
+.stone-start:active { transform:translateY(2px); box-shadow:0 2px 0 #1e40af; }
+.stone.lock { opacity:1; background:radial-gradient(circle at 40% 35%, #f1f5f9, #cbd5e1 75%); box-shadow:0 4px 0 #94a3b8; }
+.stone.lock .stone-n { color:#475569; }
+.stone-l { word-break:keep-all; }
+/* 캐릭터 고르기 — 크롬북처럼 넓고 낮은 화면은 두 칸(왼쪽 미리보기·별명·버튼, 오른쪽 고르기) */
+@media (min-width: 900px) and (max-height: 820px) {
+  #avatarScreen:not(.hidden) { display:grid; grid-template-columns: 15rem 1fr; column-gap:1.25rem; align-items:start; }
+  #avatarScreen .av-head { grid-column: 1 / -1; }
+  #avatarScreen .av-preview, #avatarScreen .av-nick, #avatarScreen .av-msg, #avatarScreen .av-btns { grid-column:1; }
+  #avatarScreen .av-opts { grid-column:2; grid-row: 2 / span 4; margin-top:.75rem; grid-template-columns:repeat(3,1fr); }
+  #avatarScreen .av-opt { height:8.5rem; }
+}
