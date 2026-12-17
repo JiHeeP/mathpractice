@@ -106,5 +106,48 @@ function parseExclude(text) {
   return String(text || '').split(/[\s,]+/).map(s => s.trim()).filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).slice(0, 40);
 }
 
-window.Game = { PASS_DMG, CHIP_DMG, CHIP_NEED, DEFAULT_COEFS, BOSSES, coefAt, hpAt, isOn, isExcluded, damageOf, bossOf, resolveKills, fmt, parseExclude };
+/* ── 교사 '반 보스' 화면 (G2) ── */
+/** '1, 1.1, 1.3' 같은 글 → 숫자 배열(0보다 크고 100 이하, 60개까지). 읽을 수 없으면 [] */
+function parseCoefs(text) {
+  return String(text || '').split(/[\s,]+/).map(s => s.trim()).filter(Boolean).map(Number)
+    .filter(n => Number.isFinite(n) && n > 0 && n <= 100).map(n => Math.round(n * 100) / 100).slice(0, 60);
+}
+/** 계수 고치기 — 지금 단계(stage, 1부터)까지는 예전 값을 그대로 둔다.
+ *  (이미 깎은 체력은 그대로인데 앞 단계 체력이 바뀌면 지금 단계·쓰러뜨린 보스 수가 달라지기 때문)
+ *  돌려주는 값: { coefs, locked: 지금 단계까지 바꾸려다 무시된 칸이 있었나 } */
+function mergeCoefs(oldCoefs, wanted, stage) {
+  const old = Array.isArray(oldCoefs) && oldCoefs.length ? oldCoefs.map(Number) : DEFAULT_COEFS.slice();
+  const keep = Math.max(1, Number(stage) || 1);
+  const want = Array.isArray(wanted) && wanted.length ? wanted : old;
+  const out = [];
+  let locked = false;
+  const n = Math.max(want.length, keep);
+  for (let i = 0; i < n; i++) {
+    if (i < keep) {
+      const v = coefAt(old, i);
+      if (want[i] != null && Math.abs(want[i] - v) > 1e-9) locked = true;
+      out.push(v);
+    } else out.push(want[i] != null ? want[i] : coefAt(want, i));
+  }
+  return { coefs: out.slice(0, 60), locked };
+}
+/** 지금 보스가 나온 때 — 1단계는 게임 시작, 그 뒤는 바로 앞 보스가 쓰러진 때(막타 기록). 모르면 null */
+function stageStartTs(game, kills, stage) {
+  if (Number(stage) <= 1) return Number(game && game.startTs) || null;
+  const k = (kills || []).find(x => Number(x.stage) === Number(stage) - 1);
+  return k ? Number(k.ts) : null;
+}
+/** fromTs 날부터 today 까지 등교일 수(두 날 모두 포함). isSchoolDay(date) 는 schoolday.js 를 넘겨 받는다 */
+function schoolDaysSince(fromTs, today, isSchoolDay) {
+  if (!fromTs) return 0;
+  const a = new Date(fromTs), b = today instanceof Date ? today : new Date(today);
+  let d = new Date(a.getFullYear(), a.getMonth(), a.getDate()), n = 0;
+  const end = new Date(b.getFullYear(), b.getMonth(), b.getDate());
+  for (let i = 0; i < 400 && d <= end; i++) { if (isSchoolDay(d)) n++; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1); }
+  return n;
+}
+const STALL_DAYS = 8, FAST_DAYS = 2;   // 8등교일 넘게 버티면 '계수 낮추기', 2등교일 안에 쓰러지면 '계수 올리기' 안내
+
+window.Game = { PASS_DMG, CHIP_DMG, CHIP_NEED, DEFAULT_COEFS, BOSSES, STALL_DAYS, FAST_DAYS, coefAt, hpAt, isOn, isExcluded, damageOf, bossOf, resolveKills, fmt, parseExclude,
+                parseCoefs, mergeCoefs, stageStartTs, schoolDaysSince };
 })();
