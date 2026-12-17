@@ -446,8 +446,8 @@ function renderLevelButtons() {
 
   // 게임이 켜져 있으면 입구는 반 공동 섬(선생님 요청 2026-12-18) → 구역을 누르면 그 트랙 레벨이 징검다리로
   if (state.boss && window.Island && state.islView !== 'list') {
-    if (state.islView && L.TRACKS[state.islView]) renderStones(container, state.islView);
-    else renderIslandHome(container);
+    const home = renderIslandHome(container);
+    if (state.islView && L.TRACKS[state.islView]) renderStones(home, state.islView);   // 징검다리는 섬 위 팝업
     return;
   }
 
@@ -599,7 +599,7 @@ function renderIslandHome(container) {
   bindIslandCommon(home);
   home.querySelector('[data-act=list]').onclick = () => { state.islView = 'list'; renderLevelButtons(); window.scrollTo(0, 0); };
   home.querySelectorAll('.isl-zone[data-track]').forEach(z => {
-    const enter = () => { state.islView = z.dataset.track; renderLevelButtons(); window.scrollTo(0, 0); };
+    const enter = () => { state.islView = z.dataset.track; renderStones(home, z.dataset.track); };
     z.onclick = enter;
     z.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); enter(); } };
   });
@@ -613,24 +613,31 @@ function renderIslandHome(container) {
   islResize = fit;
   window.addEventListener('resize', fit);
   requestAnimationFrame(fit);
+  return home;
 }
 /** 징검다리 — 오른쪽으로 나열하고 지금 레벨과 앞뒤 2개씩(5개)만 보인다(선생님 요청 2026-12-18).
  *  ◀ ▶(또는 키보드 ← →, 밀기)로 한 칸씩 옮긴다. 레벨 카드에서 돌아오면 보던 자리 그대로 */
 const STONE_SPAN = 2;
 let stoneAt = {};   // 트랙별로 가운데에 둔 레벨 순번
-function renderStones(container, track) {
+function renderStones(home, track) {
   const tr = L.TRACKS[track], zone = Island.zoneOf(track), next = todayLevels()[0] || null;
   const passed = state.progress.passed, lvs = tr.levels;
   const hereIdx = Math.max(0, lvs.findIndex(lv => !passed[lv] && !isSkippedByStart(lv) && L.isLevelUnlocked(lv, passed)));
   const here = lvs.findIndex(lv => !passed[lv] && !isSkippedByStart(lv) && L.isLevelUnlocked(lv, passed)) === -1 ? null : lvs[hereIdx];
   if (stoneAt[track] == null || stoneAt[track] >= lvs.length) stoneAt[track] = here ? hereIdx : lvs.length - 1;
   const doneN = lvs.filter(lv => passed[lv] || isSkippedByStart(lv)).length;
+  home.querySelectorAll('.stone-pop').forEach(e => e.remove());
+  const pop = document.createElement('div');
+  pop.className = 'stone-pop';
+  pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-modal', 'true');
   const page = document.createElement('div');
   page.className = 'stone-page';
-  page.innerHTML = `${islandTopHTML()}
-    <div class="stone-head"><button type="button" class="stone-back" data-act="island">← 우리 반 섬</button>
+  pop.appendChild(page);
+  page.innerHTML = `
+    <div class="stone-head">
       <div class="stone-title">${zone ? `<img src="${Island.SRC[zone.id]}" alt="" draggable="false">` : ''}
-        <div><b>${tr.letter} ${zone ? zone.name : ''}</b><span>${tr.label} · ${doneN}/${lvs.length}</span></div></div></div>
+        <div><b>${tr.letter} ${zone ? zone.name : ''}</b><span>${tr.label} · ${doneN}/${lvs.length}</span></div></div>
+      <button type="button" class="stone-x" data-act="island" aria-label="섬으로 돌아가기">✕</button></div>
     ${next && L.trackOf(next) === track ? `<div class="stone-goal">${goalHTML(next)}</div>` : ''}
     <div class="stone-way">
       <button type="button" class="stone-nav" data-dir="-1" aria-label="앞 레벨">◀</button>
@@ -638,9 +645,12 @@ function renderStones(container, track) {
       <button type="button" class="stone-nav" data-dir="1" aria-label="다음 레벨">▶</button>
     </div>
     <div class="stone-dots" aria-hidden="true"></div>`;
-  container.appendChild(page);
-  bindIslandCommon(page);
-  page.querySelector('[data-act=island]').onclick = () => { state.islView = null; renderLevelButtons(); window.scrollTo(0, 0); };
+  home.appendChild(pop);
+  const close = () => { state.islView = null; pop.remove(); document.removeEventListener('keydown', onEsc); };
+  const onEsc = e => { if (!pop.isConnected) { document.removeEventListener('keydown', onEsc); return; } if (e.key === 'Escape') close(); };
+  document.addEventListener('keydown', onEsc);
+  page.querySelector('[data-act=island]').onclick = close;
+  pop.onclick = e => { if (e.target === pop) close(); };   // 바깥(섬)을 누르면 닫힘
 
   const stoneHTML = (i, pos) => {
     const lv = lvs[i], done = !!passed[lv], skipped = !done && isSkippedByStart(lv), open = L.isLevelUnlocked(lv, passed);
