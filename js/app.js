@@ -12,7 +12,8 @@ const state = {
   look: null,          // 내 캐릭터 (DB.getLook) — 게임이 꺼져 있거나 아직 안 골랐으면 null
   nick: '',            // 내 별명 — 나와 교사 화면에만 보인다
   loadFailed: false,  // 기록 읽기 실패 — 0점으로 덮어쓰지 않고 경고를 띄운다
-  myRows: null        // 이 학생 기록 전부 — '오늘 목표' 계산용 (못 읽었으면 null)
+  myRows: null,       // 이 학생 기록 전부 — '오늘 목표' 계산용 (못 읽었으면 null)
+  islView: null       // 게임이 켜졌을 때 레벨 화면: null = 반 공동 섬(전체 화면) · 트랙 키 = 그 구역 징검다리 · 'list' = 예전 목록
 };
 
 const $ = id => document.getElementById(id);
@@ -24,6 +25,7 @@ const SCREENS = ['classEntry','studentSelection','studentPinScreen','levelSelect
 /** 화면 하나만 보이기. 문제를 푸는 동안에는 위쪽 제목줄도 숨겨 문제가 화면 위로 올라오게 한다 */
 function only(...ids) {
   SCREENS.forEach(hide); ids.forEach(show);
+  if (!ids.includes('levelSelection')) dropIslandHome();   // 섬 입구는 body 에 붙어 있으므로 다른 화면으로 가면 치운다
   $('appHeader').classList.toggle('hidden', ids.includes('practiceArea'));
   if (ids.includes('levelSelection') && state.studentNo) Update.check();
 }
@@ -431,6 +433,7 @@ function goalHTML(next) {
 function renderLevelButtons() {
   const container = $('levelList');
   container.innerHTML = '';
+  dropIslandHome();
 
   if (state.loadFailed) {
     const hasAny = Object.keys(state.bestScores).length > 0;
@@ -441,7 +444,21 @@ function renderLevelButtons() {
     container.appendChild(warn);
   }
 
+  // 게임이 켜져 있으면 입구는 반 공동 섬(선생님 요청 2026-12-18) → 구역을 누르면 그 트랙 레벨이 징검다리로
+  if (state.boss && window.Island && state.islView !== 'list') {
+    if (state.islView && L.TRACKS[state.islView]) renderStones(container, state.islView);
+    else renderIslandHome(container);
+    return;
+  }
+
   if (state.boss) {
+    if (window.Island) {
+      const back = document.createElement('button');
+      back.className = 'isl-back-btn'; back.type = 'button';
+      back.innerHTML = '🏝️ 우리 반 섬으로';
+      back.onclick = () => { state.islView = null; renderLevelButtons(); window.scrollTo(0, 0); };
+      container.appendChild(back);
+    }
     const me = document.createElement('div');
     me.className = 'me-row';
     me.innerHTML = meRowHTML();
@@ -474,19 +491,6 @@ function renderLevelButtons() {
       <div class="text-sm font-bold t-main">아래에서 다시 풀고 싶은 레벨을 골라요.</div>`;
   }
   container.appendChild(card);
-
-  // 반 공동 섬(M1) — '오늘 할 것' 아래 작은 띠. 누르면 지도가 펼쳐진다(도전 버튼보다 위에 두지 않음)
-  if (state.boss && window.Island) {
-    const killed = state.boss.boss.killed;
-    const isl = document.createElement('div');
-    isl.className = 'isl-wrap';
-    isl.innerHTML = `<button class="isl-strip" type="button" aria-expanded="false"><span aria-hidden="true">🏝️</span> <b>우리 반 섬</b>
-        <span class="isl-sum">${Island.summary(killed)}</span><span class="isl-arrow" aria-hidden="true">▾</span></button>
-      <div class="isl-body hidden">${Island.mapHTML(killed, { meTrack: currentTrack(), meImg: Avatar.img(state.look, 'av-face') })}</div>`;
-    const btn = isl.querySelector('.isl-strip'), body = isl.querySelector('.isl-body');
-    btn.onclick = () => { const open = body.classList.toggle('hidden') === false; btn.setAttribute('aria-expanded', open); isl.classList.toggle('open', open); };
-    container.appendChild(isl);
-  }
 
   // 트랙별로, 그 안에서 묶음(그룹)별로 칩을 만든다
   const groupsOf = levels => {
@@ -539,6 +543,109 @@ function renderLevelButtons() {
       container.appendChild(fold);
     }
   });
+}
+
+/* ── 반 공동 섬 입구 (M1-2, 선생님 요청 2026-12-18) ──
+ * 01 게임이 켜지면 첫 화면이 섬 전체 화면. 위: 내 캐릭터·코인·보스 한 줄, 아래: 오늘 할 것 바로가기(수학이 한 번에 닿게)
+ * 02 구역을 누르면 그 트랙 레벨이 징검다리로 나열된다. 돌을 누르면 기존 레벨 카드 */
+function islandTopHTML() {
+  const b = state.boss, boss = b.boss, pct = Math.max(0, Math.min(100, (boss.hp / boss.max) * 100));
+  return `<div class="ih-top">
+    <button class="ih-me" type="button" data-act="avatar" aria-label="내 캐릭터">${Avatar.img(state.look, 'av-face')}</button>
+    <div class="ih-who"><b>${state.nick ? escHTML(state.nick) : state.studentNo + '번'}</b>${b.coins ? `<span class="ih-coin">🪙 ${b.coins.total}</span>` : ''}</div>
+    <div class="ih-boss" role="img" aria-label="우리 반 보스 ${boss.name} 남은 체력 ${Game.fmt(boss.hp)} / ${boss.max}">
+      <span class="ih-bicon" aria-hidden="true">${boss.icon}</span>
+      <div class="ih-bmain"><div class="ih-bname">우리 반 보스 · ${boss.stage}단계 ${boss.name}<span class="ih-bcut">${Math.round(100 - pct)}% 깎음</span></div>
+        <div class="boss-hp"><i style="width:${pct}%"></i></div>
+        <div class="ih-bnum">남은 체력 <b>${Game.fmt(boss.hp)}</b> / ${boss.max}${b.mine.total > 0 ? ` · 내가 깎은 체력 ${Game.fmt(b.mine.total)}` : ''}</div></div>
+    </div>
+  </div>`;
+}
+function todayGoHTML() {
+  const next = todayLevels()[0] || null;
+  if (!next) return `<div class="ih-go done">모든 레벨을 통과했어요! 🎉 구역을 눌러 다시 풀 수 있어요</div>`;
+  return `<button class="ih-go" type="button" data-act="today"><span class="ih-go-k">🔥 오늘 할 것</span>
+    <b>${L.levelName(next)}</b> <span class="ih-go-l">${L.LEVEL_CONFIGS[next].label}</span></button>`;
+}
+function bindIslandCommon(root) {
+  // 캐릭터 바꾸기는 예전 화면과 같은 규칙 — 처음 고르기는 언제든, 바꾸기는 오늘 목표를 달성한 뒤
+  const av = root.querySelector('[data-act=avatar]');
+  if (av) av.onclick = () => {
+    if (!state.look || canEditLook()) { openAvatar(!state.look); return; }
+    let tip = root.querySelector('.ih-tip');
+    if (!tip) { tip = document.createElement('div'); tip.className = 'ih-tip'; av.parentElement.appendChild(tip); }
+    tip.textContent = '오늘 목표를 달성하면 캐릭터를 바꿀 수 있어요';
+    clearTimeout(tip._t); tip._t = setTimeout(() => tip.remove(), 2500);
+  };
+  const go = root.querySelector('[data-act=today]');
+  if (go) go.onclick = () => { const next = todayLevels()[0]; if (next) selectLevel(next); };
+}
+let islResize = null;
+/** 섬 입구 치우기 — 앱 카드(.app-shell)에 backdrop-filter 가 있어 그 안의 position:fixed 는 화면을 채우지 못하므로 body 에 붙인다 */
+function dropIslandHome() {
+  document.querySelectorAll('body > .isl-home').forEach(e => e.remove());
+  if (islResize) { window.removeEventListener('resize', islResize); islResize = null; }
+}
+function renderIslandHome(container) {
+  const killed = state.boss.boss.killed, mine = currentTrack();
+  const home = document.createElement('div');
+  home.className = 'isl-home';
+  home.style.setProperty("--isl-bg", `url("${new URL(Island.BG.src, location.href).href}")`);   // 변수의 url 은 css 파일 기준으로 풀리므로 절대 주소로
+  home.innerHTML = `${islandTopHTML()}
+    <div class="ih-map">${Island.mapHTML(killed, { meTrack: mine, meImg: Avatar.img(state.look, 'av-face'), tap: true })}</div>
+    <div class="ih-bottom"><div class="ih-sum">🏝️ ${Island.summary(killed)}</div>${todayGoHTML()}
+      <div class="ih-links"><button type="button" data-act="list">레벨 목록으로 보기</button> · <button type="button" onclick="App.backToStudents()">다른 번호</button></div></div>`;
+  document.body.appendChild(home);
+  bindIslandCommon(home);
+  home.querySelector('[data-act=list]').onclick = () => { state.islView = 'list'; renderLevelButtons(); window.scrollTo(0, 0); };
+  home.querySelectorAll('.isl-zone[data-track]').forEach(z => {
+    const enter = () => { state.islView = z.dataset.track; renderLevelButtons(); window.scrollTo(0, 0); };
+    z.onclick = enter;
+    z.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); enter(); } };
+  });
+  // 지도는 3:2 그대로, 남은 칸 안에 꽉 차게(가로·세로 중 먼저 닿는 쪽에 맞춘다)
+  const fit = () => {
+    const box = home.querySelector('.ih-map'), map = box && box.querySelector('.isl-map');
+    if (!map || !box.isConnected) return;
+    const w = Math.min(box.clientWidth, box.clientHeight * 1.5);
+    map.style.width = Math.max(200, Math.floor(w)) + 'px';
+  };
+  islResize = fit;
+  window.addEventListener('resize', fit);
+  requestAnimationFrame(fit);
+}
+function renderStones(container, track) {
+  const tr = L.TRACKS[track], zone = Island.zoneOf(track), next = todayLevels()[0] || null;
+  const passed = state.progress.passed;
+  const here = tr.levels.find(lv => !passed[lv] && !isSkippedByStart(lv) && L.isLevelUnlocked(lv, passed)) || null;
+  const page = document.createElement('div');
+  page.className = 'stone-page';
+  let lastGroup = null, i = 0;
+  const stones = tr.levels.map(lv => {
+    const done = !!passed[lv], skipped = !done && isSkippedByStart(lv), open = L.isLevelUnlocked(lv, passed);
+    const cls = lv === here ? 'now' : done ? 'done' : skipped ? 'skip' : open ? 'open' : 'lock';
+    const g = L.LEVEL_CONFIGS[lv].group, sign = g !== lastGroup ? `<div class="stone-sign">${L.GROUP_LABELS[g] || ''}</div>` : '';
+    lastGroup = g;
+    const side = ['l', 'c', 'r', 'c'][i++ % 4];
+    return `${sign}<div class="stone-row ${side}">
+      <button class="stone ${cls}" type="button" data-lv="${lv}" title="${escHTML(L.LEVEL_CONFIGS[lv].label)}">
+        ${lv === here ? `<span class="stone-me">${Avatar.img(state.look, 'av-face')}</span>` : ''}
+        <span class="stone-n">${L.levelName(lv)}</span><span class="stone-s">${done ? '✓' : skipped ? '⤼' : open ? '' : '🔒'}</span>
+      </button><span class="stone-l">${escHTML(L.LEVEL_CONFIGS[lv].label)}</span></div>`;
+  }).join('');
+  const doneN = tr.levels.filter(lv => passed[lv] || isSkippedByStart(lv)).length;
+  page.innerHTML = `${islandTopHTML()}
+    <div class="stone-head"><button type="button" class="stone-back" data-act="island">← 우리 반 섬</button>
+      <div class="stone-title">${zone ? `<img src="${Island.SRC[zone.id]}" alt="" draggable="false">` : ''}
+        <div><b>${tr.letter} ${zone ? zone.name : ''}</b><span>${tr.label} · ${doneN}/${tr.levels.length}</span></div></div></div>
+    ${next && L.trackOf(next) === track ? `<div class="stone-goal">${goalHTML(next)}</div>` : ''}
+    <div class="stone-path">${stones}<div class="stone-end">🏁</div></div>`;
+  container.appendChild(page);
+  bindIslandCommon(page);
+  page.querySelector('[data-act=island]').onclick = () => { state.islView = null; renderLevelButtons(); window.scrollTo(0, 0); };
+  page.querySelectorAll('.stone[data-lv]').forEach(b => { b.onclick = () => selectLevel(b.dataset.lv); });
+  const cur = page.querySelector('.stone.now');
+  if (cur) requestAnimationFrame(() => { if (cur.isConnected && cur.offsetTop > window.innerHeight * 0.6) cur.scrollIntoView({ block: 'center' }); });
 }
 
 /** 레벨 카드 — 이름 · 짧은 설명 · 푼 예시 하나 · 최근 문제 점 · 도전 버튼 */

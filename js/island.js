@@ -51,13 +51,14 @@ function summary(killed) {
   return extraCount(killed) < EXTRAS.length ? `모든 구역 열림 · 보스를 쓰러뜨리면 새 장식이 생겨요` : '모든 구역과 장식이 열렸어요';
 }
 
-/** 섬 지도 HTML. opts: { meTrack: 내 트랙 키, meImg: 내 캐릭터 <img> HTML, big: 교사 TV용 } */
+/** 섬 지도 HTML. opts: { meTrack: 내 트랙 키, meImg: 내 캐릭터 <img> HTML, big: 교사 TV용, tap: 구역을 눌러 들어가기 } */
 function mapHTML(killed, opts) {
   const o = opts || {}, open = openCount(killed), ex = extraCount(killed);
   const pos = z => `left:${z.x}%;top:${z.y}%;width:${z.w}%`;
   const zones = ZONES.map((z, i) => {
     const lit = i < open, me = o.meTrack === z.track;   // 안개 낀 구역이어도 내가 거기서 풀고 있으면 선다
-    return `<div class="isl-zone${lit ? '' : ' fog'}" style="${pos(z)}" data-zone="${z.letter}">
+    const tap = o.tap ? ` role="button" tabindex="0" aria-label="${z.letter} ${z.name} 들어가기" data-track="${z.track}"` : '';
+    return `<div class="isl-zone${lit ? '' : ' fog'}${o.tap ? ' tap' : ''}" style="${pos(z)}" data-zone="${z.letter}"${tap}>
       <img src="${src(z.id)}" alt="" draggable="false">
       <span class="isl-name">${z.letter} ${z.name}${lit ? '' : ' 🌫️'}</span>
       ${me && o.meImg ? `<span class="isl-me">${o.meImg}<i>나</i></span>` : ''}
@@ -68,5 +69,7 @@ function mapHTML(killed, opts) {
     <img class="isl-bg" src="${BG.src}" alt="" draggable="false">${extras}${zones}</div>`;
 }
 
-window.Island = { ZONES, EXTRAS, BG, SRC, openCount, extraCount, toNext, summary, mapHTML };
+const zoneOf = track => ZONES.find(z => z.track === track) || null;
+
+window.Island = { zoneOf, ZONES, EXTRAS, BG, SRC, openCount, extraCount, toNext, summary, mapHTML };
 })();
