@@ -65,6 +65,9 @@
   <div class="mt-6 text-center"><button class="text-sm text-slate-500 underline hover:text-slate-700" onclick="App.backToStudents()">다른 번호로 바꾸기</button></div>
 </div>
 
+<!-- ══ 내 캐릭터 만들기·바꾸기 (게임이 켜져 있을 때만, app.js renderAvatar 가 채운다) ══ -->
+<div id="avatarScreen" class="hidden"></div>
+
 <!-- ══ 레벨 카드 (연습 / 도전) ══ -->
 <div id="modeSelection" class="hidden">
   <div class="flex items-center justify-between mb-2">
@@ -354,6 +357,7 @@
 <script src="js/shapes.js"></script>
 <script src="js/levels.js"></script>
 <script src="js/game.js"></script>
+<script src="js/avatar.js"></script>
 <script src="js/schoolday.js"></script>
 <script src="js/generator.js"></script>
 <script src="js/db.js"></script>

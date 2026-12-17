@@ -273,3 +273,25 @@ body.num-wide .app-shell{max-width:64rem}
 .boss-hit-why{font-size:.72rem;font-weight:700;color:var(--c-reward-ink);margin-left:.25rem}
 .boss-last{margin-top:.4rem;padding-top:.4rem;border-top:1px dashed #FCD34D;font-size:.85rem;font-weight:800;color:var(--c-reward-ink)}
 .boss-last b{color:#1f2937}
+
+/* ══ 내 캐릭터 (avatar.js · app.js renderAvatar) — 그림은 세로로 긴 전신(약 0.55:1) ══ */
+.me-row{display:flex;gap:.75rem;align-items:center;background:#fff;border:1px solid var(--c-main-line);border-radius:1rem;padding:.55rem .85rem}
+.me-face{flex:none;width:3.25rem;height:3.25rem;border-radius:.9rem;background:var(--c-main-soft);overflow:hidden;position:relative}
+.av-face{position:absolute;left:50%;top:4%;width:110%;max-width:none;transform:translateX(-50%)}
+.me-main{flex:1;min-width:0}
+.me-k{font-size:.95rem;font-weight:900;color:#1f2937}
+.me-hint{font-size:.75rem;color:#64748b;margin-top:.1rem}
+.me-btn{flex:none;padding:.45rem .9rem;border-radius:.75rem;font-weight:800;font-size:.85rem;background:var(--c-main);color:#fff}
+.me-btn:disabled{background:#e2e8f0;color:#94a3b8;cursor:default}
+.av-head{text-align:center}
+.av-title{font-size:1.4rem;font-weight:900;color:#1f2937}
+.av-sub{font-size:.8rem;color:#64748b;margin-top:.15rem}
+.av-preview{display:flex;justify-content:center;align-items:center;margin:.75rem auto;width:9.5rem;height:12rem;border-radius:1.5rem;background:radial-gradient(circle at 50% 40%,#fff,var(--c-main-soft) 70%)}
+.av-preview img{height:11rem;width:auto}
+.av-opts{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem;margin-top:.5rem}
+.av-opt{height:7rem;border-radius:.9rem;border:2px solid #e2e8f0;background:#fff;display:flex;align-items:center;justify-content:center;padding:.25rem}
+.av-opt img{height:100%;width:auto}
+.av-on{border-color:var(--c-main);background:var(--c-main-soft);box-shadow:0 0 0 3px var(--c-main-line)}
+.av-msg{min-height:1.25rem;margin-top:.5rem;text-align:center;font-size:.85rem;font-weight:700;color:#dc2626}
+.av-btns{display:flex;flex-direction:column;gap:.5rem;margin-top:.25rem}
+.av-later{font-size:.85rem;color:#64748b;text-decoration:underline;padding:.3rem}

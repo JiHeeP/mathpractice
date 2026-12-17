@@ -17,7 +17,7 @@ const fragment = process.argv.includes('--fragment');
 const CSS = ['vendor/tailwind.css', 'css/app.css'];
 const JS = [
   'vendor/chart.umd.js',
-  'js/fraction.js', 'js/decimal.js', 'js/pictures.js', 'js/shapes.js', 'js/levels.js', 'js/game.js', 'js/schoolday.js', 'js/generator.js',
+  'js/fraction.js', 'js/decimal.js', 'js/pictures.js', 'js/shapes.js', 'js/levels.js', 'js/game.js', 'js/avatar.js', 'js/schoolday.js', 'js/generator.js',
   'js/db.js', 'js/session.js', 'js/numpad.js', 'js/step-frac.js', 'js/scratch.js', 'js/quiz.js', 'js/numinput.js', 'js/app.js'
 ];
 
@@ -31,7 +31,14 @@ markup = markup.replace(/[ \t]*<script[^>]*src="[^"]*"[^>]*><\/script>\r?\n?/g, 
 const safe = js => js.replace(/<\/script/gi, '<\\/script');
 
 const styles = CSS.map(read).join('\n');
-const scripts = JS.map(f => `/* ── ${f} ── */\n${safe(read(f))}`).join('\n');
+// 캐릭터 그림(img/char/*.webp)은 파일 안에 넣는다 — 서버 없이 열어도 보이도록
+const charDir = path.join(ROOT, 'img', 'char');
+const charData = {};
+if (fs.existsSync(charDir)) fs.readdirSync(charDir).filter(f => f.endsWith('.webp')).forEach(f => {
+  charData[f.replace(/\.webp$/, '')] = 'data:image/webp;base64,' + fs.readFileSync(path.join(charDir, f)).toString('base64');
+});
+const charPatch = `if (window.Avatar) Avatar.CHARS.forEach(c => { const d = ${JSON.stringify(charData)}[c.id]; if (d) c.src = d; });`;
+const scripts = JS.map(f => `/* ── ${f} ── */\n${safe(read(f))}${f === 'js/avatar.js' ? '\n' + charPatch : ''}`).join('\n');
 
 /* 뷰어 테마가 어둡더라도 앱 고유의 밝은 배경을 그대로 쓴다 */
 const groundCSS = `
