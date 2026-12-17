@@ -463,16 +463,16 @@ function renderGame(force) {
       }
       const ranked = b.list.slice().sort((x, y) => (Number(x.studentNo) - Number(y.studentNo)) || String(x.studentNo).localeCompare(String(y.studentNo)));
       const dmgTable = ranked.length ? `<details class="mt-2"><summary class="text-sm font-bold text-slate-700 cursor-pointer">번호별 깎은 체력 (${ranked.length}명) <span class="text-xs font-normal text-slate-500">· 교사 화면에만</span></summary>
-          <div class="grid grid-cols-4 sm:grid-cols-6 gap-1 mt-1">${ranked.map(x => `<div class="bg-white rounded-lg px-2 py-1 text-center text-sm"><span class="text-xs text-slate-500">${esc(x.studentNo)}번</span> <b>${Game.fmt(x.dmg)}</b></div>`).join('')}</div></details>` : '';
+          <div class="grid grid-cols-4 gap-2 mt-1">${ranked.map(x => `<div class="bg-white rounded-lg px-2 py-1 text-center text-sm"><span class="text-xs text-slate-500">${esc(x.studentNo)}번</span> <b>${Game.fmt(x.dmg)}</b></div>`).join('')}</div></details>` : '';
       $('gameBoss').innerHTML = `<div class="boss-band">
         <div class="boss-face" aria-hidden="true">${boss.icon}</div>
         <div class="boss-main"><div class="boss-k">${boss.stage}단계 · 쓰러뜨린 보스 ${boss.killed}마리</div><div class="boss-n">${boss.name}</div>
           <div class="boss-hp"><i style="width:${pct}%"></i></div>
           <div class="boss-num">남은 체력 <b>${Game.fmt(boss.hp)}</b> / ${boss.max} · 지금까지 깎은 체력 ${Game.fmt(b.total)} · 참여 ${b.list.length}명</div></div></div>
         <p class="text-xs text-slate-500 mt-1">시작: ${new Date(g.startTs).toLocaleString('ko-KR')} · 지금 보스 ${since}등교일째 · 다른 학생의 데미지는 몇 분 늦게 반영됩니다.</p>
-        ${tip ? `<p class="text-sm text-amber-800 bg-amber-100 rounded-lg px-2 py-1 mt-1">💡 ${tip}</p>` : ''}
+        ${tip ? `<p class="text-sm text-amber-800 bg-yellow-100 rounded-lg px-2 py-1 mt-1">💡 ${tip}</p>` : ''}
         ${window.Island ? `<div class="flex flex-wrap items-center gap-2 mt-2 text-sm"><span>🏝️ <b>우리 반 섬</b> · ${Island.summary(boss.killed)}</span>
-          <button class="px-3 py-1 rounded-lg bg-sky-600 text-white font-bold hover:bg-sky-700" onclick="Teacher.showIsland(${boss.killed})">크게 보기(TV)</button></div>` : ''}
+          <button class="px-3 py-1 rounded-lg bg-slate-700 text-white font-bold hover:bg-slate-800" onclick="Teacher.showIsland(${boss.killed})">크게 보기(TV)</button></div>` : ''}
         ${dmgTable}
         ${b.kills.length ? `<table class="w-full text-sm mt-2 bg-white rounded-lg overflow-hidden"><thead><tr class="text-xs text-slate-500 bg-slate-100">
             <th class="px-2 py-1 text-left">쓰러뜨린 보스</th><th class="px-2 py-1">막타</th><th class="px-2 py-1">보상 고르는 번호</th><th class="px-2 py-1">때</th></tr></thead><tbody>
