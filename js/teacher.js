@@ -440,7 +440,8 @@ function renderGame(force) {
       const ex = g ? g.exclude : [];
       $('gameN').value = g && g.base ? Math.round(g.base / 2) : (students.filter(st => ex.indexOf(String(st.number)) === -1).length || '');
     }
-    if (!on) { $('gameBoss').innerHTML = ''; return; }
+    if (!on) { $('gameBoss').innerHTML = ''; $('gameNicks').innerHTML = ''; return; }
+    renderNicks(code);
     return DB.getBoss(code, null, { force }).then(b => {
       if (!b || !currentClass || currentClass.code !== code) return;
       const boss = b.boss, pct = Math.max(0, Math.min(100, (boss.hp / boss.max) * 100));
@@ -460,6 +461,23 @@ function renderGame(force) {
           <p class="text-xs text-slate-500 mt-1">같은 학생이 두 번 연속 막타면, 그 보스는 막타 바로 앞에 보스를 깎은 학생이 보상을 고릅니다.</p>` : ''}`;
     });
   }).catch(e => { $('gameBoss').innerHTML = `<p class="text-sm text-red-500">불러오지 못했습니다: ${esc(e.message || e)}</p>`; });
+}
+/** 학생 별명 — 학생이 직접 입력(선생님 결정 2026-12-17). 진짜 이름이면 '지우기'로 지운다(학생은 다음에 새로 입력) */
+function renderNicks(code) {
+  const box = $('gameNicks');
+  DB.loadNicks(code).then(list => {
+    if (!currentClass || currentClass.code !== code) return;
+    box.innerHTML = `<div class="text-sm font-black text-slate-700">학생 별명 <span class="text-xs font-normal text-slate-500">· 학생 본인과 이 화면에만 보입니다. 진짜 이름이면 지워 주세요.</span></div>
+      ${list.length ? `<table class="w-full text-sm mt-1 bg-white rounded-lg overflow-hidden"><tbody>
+        ${list.map(x => `<tr class="border-t"><td class="px-2 py-1 w-16 text-center font-bold">${esc(x.studentNo)}번</td><td class="px-2 py-1 font-bold">${esc(x.nick)}</td>
+          <td class="px-2 py-1 w-20 text-right"><button class="px-2 py-1 text-xs font-bold text-red-600 border border-red-200 rounded-lg hover:bg-red-50" data-no="${esc(x.studentNo)}">지우기</button></td></tr>`).join('')}
+      </tbody></table>` : '<p class="text-xs text-slate-500 mt-1">아직 별명을 쓴 학생이 없습니다.</p>'}`;
+    box.querySelectorAll('[data-no]').forEach(b => b.onclick = () => {
+      b.disabled = true; b.textContent = '지우는 중';
+      DB.clearNick(code, b.dataset.no).then(() => renderNicks(code))
+        .catch(e => { b.disabled = false; b.textContent = '지우기'; alert('지우지 못했습니다: ' + ((e && e.message) || '')); });
+    });
+  }).catch(e => { box.innerHTML = `<p class="text-xs text-red-500">별명을 불러오지 못했습니다: ${esc(e.message || e)}</p>`; });
 }
 function gameSave(next, okText) {
   const msg = $('gameMessage');

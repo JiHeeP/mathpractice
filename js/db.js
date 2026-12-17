@@ -638,35 +638,62 @@ async function loadWallets(code, force) {
   }, WALLET_CACHE_MS);
 }
 /* ═══ 내 캐릭터 생김새 (그리기는 avatar.js) ═══
- * wallet/{번호}.look = { char: 0~8 } — 고른 그림 번호 하나, 이름·글자 없음.
- * 지금 보안 규칙(validWallet)의 칸 수 한도 안이라 규칙을 다시 배포하지 않아도 된다.
+ * wallet/{번호}.look = { char: 0~8 } — 고른 그림 번호 하나. wallet/{번호}.nick = 별명(학생이 입력, 8자까지, avatar.js cleanNick).
+ * 별명 길이 검사는 보안 규칙(validWallet)에도 있다(2026-12-17 C2 — 규칙 배포 필요).
  * wallet 문서가 아직 없으면(보스를 한 번도 안 깎음) 규칙이 요구하는 dmg·startTs 를 0 으로 함께 쓴다
  *   → 진짜 데미지는 다음 접속 때 syncWallet 이 다시 쓴다(아래에서 동기화 표시를 지워 둔다).
  * 기록 초기화(clearRecords)는 wallet 을 지우므로 생김새도 함께 사라진다 — 학생이 다시 만들면 된다. */
-const looksCache = {};   // `${code}:${no}` → look 또는 null (이 탭에서 한 번만 읽는다)
+const looksCache = {};   // `${code}:${no}` → { look, nick } (이 탭에서 한 번만 읽는다)
+/** 내 캐릭터와 별명 — { look: {char}|null, nick: '' } */
 async function getLook(code, studentNo) {
   const no = String(studentNo), key = `${code}:${no}`;
   if (key in looksCache) return looksCache[key];
-  let look = null;
-  if (isLocal()) look = Avatar.normalize(LS.get(`cls.${code}.looks`, {})[no]);
+  let raw = null;
+  if (isLocal()) raw = LS.get(`cls.${code}.looks`, {})[no] || null;
   else {
-    try { const d = await walletCol(code).doc(no).get(); look = d.exists ? Avatar.normalize(d.data().look) : null; }
-    catch (e) { console.warn('캐릭터 읽기 실패', e); return null; }   // 실패는 캐시하지 않는다
+    try { const d = await walletCol(code).doc(no).get(); raw = d.exists ? { char: (d.data().look || {}).char, nick: d.data().nick } : null; }
+    catch (e) { console.warn('캐릭터 읽기 실패', e); return { look: null, nick: '' }; }   // 실패는 캐시하지 않는다
   }
-  looksCache[key] = look;
-  return look;
-}
-async function saveLook(code, studentNo, look) {
-  const no = String(studentNo), key = `${code}:${no}`, v = Avatar.toSave(look);
-  if (isLocal()) {
-    const all = LS.get(`cls.${code}.looks`, {}); all[no] = v; LS.set(`cls.${code}.looks`, all);
-  } else {
-    const ref = walletCol(code).doc(no), d = await ref.get();
-    if (d.exists) await ref.set({ studentNo: no, look: v }, { merge: true });
-    else { await ref.set({ studentNo: no, dmg: 0, startTs: 0, look: v }, { merge: true }); delete syncedWallet[key]; }
-  }
+  const v = { look: Avatar.normalize(raw), nick: Avatar.cleanNick(raw && raw.nick) };
   looksCache[key] = v;
   return v;
+}
+/** 캐릭터·별명 저장. 별명이 비면 칸을 지운다 */
+async function saveLook(code, studentNo, look, nick) {
+  const no = String(studentNo), key = `${code}:${no}`, v = Avatar.toSave(look), n = Avatar.cleanNick(nick);
+  if (isLocal()) {
+    const all = LS.get(`cls.${code}.looks`, {}); all[no] = n ? Object.assign({ nick: n }, v) : v; LS.set(`cls.${code}.looks`, all);
+  } else {
+    const ref = walletCol(code).doc(no), d = await ref.get();
+    const nickField = n ? n : firebase.firestore.FieldValue.delete();
+    if (d.exists) await ref.set({ studentNo: no, look: v, nick: nickField }, { merge: true });
+    else {
+      const first = { studentNo: no, dmg: 0, startTs: 0, look: v }; if (n) first.nick = n;
+      await ref.set(first, { merge: true }); delete syncedWallet[key];
+    }
+  }
+  looksCache[key] = { look: v, nick: n };
+  return looksCache[key];
+}
+/** 교사 화면 — 번호별 별명 [{ studentNo, nick }] (별명 있는 학생만, 번호 순) */
+async function loadNicks(code) {
+  let list = [];
+  if (isLocal()) {
+    const all = LS.get(`cls.${code}.looks`, {});
+    list = Object.keys(all).map(no => ({ studentNo: no, nick: Avatar.cleanNick(all[no] && all[no].nick) }));
+  } else {
+    const snap = await walletCol(code).get();
+    list = snap.docs.map(d => ({ studentNo: String(d.data().studentNo || d.id), nick: Avatar.cleanNick(d.data().nick) }));
+  }
+  return list.filter(x => x.nick).sort((a, b) => (Number(a.studentNo) - Number(b.studentNo)) || a.studentNo.localeCompare(b.studentNo));
+}
+/** 교사 화면 — 별명 지우기(학생은 다음에 새로 입력) */
+async function clearNick(code, studentNo) {
+  const no = String(studentNo);
+  if (isLocal()) {
+    const all = LS.get(`cls.${code}.looks`, {}); if (all[no]) { delete all[no].nick; LS.set(`cls.${code}.looks`, all); }
+  } else await walletCol(code).doc(no).update({ nick: firebase.firestore.FieldValue.delete() });
+  delete looksCache[`${code}:${no}`];
 }
 const KILL_FRESH_MS = 2 * 60 * 1000;   // 방금 푼 판(2분 안)만 막타인지 따진다 — 그 뒤에는 친구들 데미지가 달라져 판정이 흔들린다
 const killChecked = {};
@@ -931,7 +958,7 @@ return {
   getStudents, upsertStudent, deleteStudent, bulkImport,
   verifyStudentPin, logAccess,
   saveResult, saveDraft: draft.save, clearDraft: draft.clear, startBackgroundSync, flushOutbox,
-  getGame, setGame, getBoss, getLook, saveLook,
+  getGame, setGame, getBoss, getLook, saveLook, loadNicks, clearNick,
   getBestScores, getProgress, scoreOf, getHistory, getRanking, getComparison, getToday, getBasicProgress, getAccessAlerts, clearRecords
 };
 })();
