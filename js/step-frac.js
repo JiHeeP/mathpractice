@@ -362,12 +362,14 @@ function buildConvertSteps(p) {
 function render() {
   const area = document.getElementById('practiceArea');
   area.classList.remove('hidden');
-  area.innerHTML = `${Session.headerHTML()}
+  // 연습장이 붙는 과정형 레벨(cfg.scratch, 지금은 L15)은 문제 옆에 연습장. 문제마다 새로 그려지므로 저절로 지워진다
+  area.innerHTML = `${Session.headerHTML()}${Scratch.wrap(cfg, `
     <div class="bg-white rounded-2xl shadow-lg border border-gray-100 p-5">
       <div class="text-center text-xs text-gray-400 font-black mb-3 tracking-widest">${cfg.label}</div>
       ${boardHTML()}
       <div id="stepQArea" class="mt-5"></div>
-    </div>`;
+    </div>`)}`;
+  Scratch.mount();
 }
 
 /* ═══ 입력 위젯 ═══
