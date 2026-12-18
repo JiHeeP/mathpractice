@@ -33,15 +33,19 @@ function nextQuestion() {
   for (let k = 0; k < 6; k++) {
     if (!queue.length) refill();
     cur = queue.shift();
-    if (cur.display !== lastQ) break;
+    if (cur.display !== lastQ || cur.unit) break;   // 복습 판(단원 붙음)은 순서가 정해져 있어 건너뛰지 않는다
   }
   lastQ = cur.display;
   waiting = false;
   Scratch.clear();
   document.getElementById('quizBody').innerHTML = `
+    ${cur.unit ? `<div class="q-unit">${cur.unit}</div>` : ''}
     <div class="text-center mb-6"><div class="quiz-q">${cur.display}</div></div>
+    ${hintHTML()}
     <div id="quizChoices" class="grid grid-cols-2 gap-3"></div>
     <div id="quizFb" class="min-h-8 mt-4 text-center font-bold text-lg"></div>`;
+  const hb = document.getElementById('hintBtn');
+  if (hb) hb.onclick = showHint;
   const grid = document.getElementById('quizChoices');
   cur.choices.forEach((c, i) => {
     const btn = document.createElement('button');
@@ -50,6 +54,21 @@ function nextQuestion() {
     btn.onclick = () => pick(i, btn);
     grid.appendChild(btn);
   });
+}
+
+/* 힌트 — 복습 레벨(cfg.hints)만. 한 판에 cfg.hints 번(선생님 요청 2026-12-18: 2번). 답을 고른 뒤에는 못 쓴다 */
+const hintsLeft = () => Math.max(0, (cfg.hints || 0) - Session.state.hints);
+function hintHTML() {
+  if (!cfg.hints || !cur.hint) return '';
+  const left = hintsLeft();
+  return `<div class="hint-row"><button type="button" id="hintBtn" class="hint-btn"${left ? '' : ' disabled'}>💡 힌트 ${left ? `(${left}번 남음)` : '— 다 썼어요'}</button><div id="hintBox"></div></div>`;
+}
+function showHint() {
+  if (waiting || !hintsLeft() || document.querySelector('#hintBox .hint-box')) return;
+  Session.state.hints++;
+  document.getElementById('hintBox').innerHTML = `<div class="hint-box">💡 ${cur.hint}</div>`;
+  const hb = document.getElementById('hintBtn');
+  hb.disabled = true; hb.textContent = `💡 힌트 (${hintsLeft()}번 남음)`;
 }
 
 function pick(i, btn) {

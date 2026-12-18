@@ -594,6 +594,22 @@ body.num-wide .app-shell{max-width:64rem}
 .isl-me .isl-fig .fig-aura { filter:blur(6px); }
 .isl-me > i { position:absolute; left:50%; right:auto; bottom:-4%; transform:translateX(-50%); padding:0 .6em; border-radius:999px; background:#f59e0b; color:#fff; font-style:normal; font-weight:900;
   font-size:clamp(.55rem, 1.1vw, .85rem); line-height:1.4; z-index:5; box-shadow:0 1px 3px rgba(0,0,0,.25); }
+
+/* ── 5학년 복습(R1·R2) — 단원 이름 띠 · 대응 관계 표 · 식 보기 ── */
+.q-unit { display:table; margin:0 auto .75rem; padding:.15rem .75rem; border-radius:999px; background:#fef3c7; color:#92400e; font-size:.85rem; font-weight:900; }
+.corr-q { flex-basis:100%; display:flex; justify-content:center; margin-bottom:.5rem; }
+.corr-t { border-collapse:collapse; font-size:1.35rem; font-weight:900; }
+.corr-t th, .corr-t td { border:2px solid #d1d5db; padding:.3rem .8rem; text-align:center; min-width:2.6rem; }
+.corr-t th { background:#f3f4f6; color:#374151; }
+.qc-rule { font-size:1.25rem; font-weight:900; white-space:nowrap; }
+.isl-review .isl-name { background:#fef3c7; color:#92400e; }
+.isl-review.soon img { filter: grayscale(.6); opacity:.55; }
+.isl-review.soon .isl-name { background:rgba(255,255,255,.8); color:#94a3b8; }
+/* 복습 힌트 — 한 판에 2번 (선생님 요청 2026-12-18) */
+.hint-row { text-align:center; margin:-.5rem 0 .75rem; }
+.hint-btn { padding:.3rem .9rem; border-radius:999px; border:2px solid #fbbf24; background:#fffbeb; color:#92400e; font-weight:900; font-size:.9rem; }
+.hint-btn:disabled { border-color:#e5e7eb; background:#f9fafb; color:#9ca3af; }
+.hint-box { margin:.5rem auto 0; max-width:34rem; padding:.5rem .9rem; border-radius:12px; background:#fef9c3; color:#713f12; font-weight:800; font-size:1rem; text-align:left; }
 /* 크롬북 넓은 화면 정리 (D2, 2026-12-18 디자인 점검) — 폰·태블릿 세로(1024px 미만)는 그대로 */
 .ih-coin { display:inline-block; margin-top:2px; padding:0 .55em; border-radius:999px; background:#fef3c7; font-size:1rem; font-weight:900; color:#92400e; }
 @media (min-width:1024px) {

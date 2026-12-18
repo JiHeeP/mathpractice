@@ -6,6 +6,9 @@
  *     분수·소수 트랙 끝이나 중간에 붙이지 않고 따로 둔다 — 기존 잠금·만점·기록을 건드리지 않으려고.
  *     랭킹·학생 비교에는 넣지 않는다(db.js levelWeight 가 LEVEL_ORDER 만 센다).
  *   도형의 넓이 A1~A6 — 소수의 곱셈과 같은 규칙(앞 레벨 통과해야 열림). 그림(js/shapes.js)을 보고 넓이를 숫자로 쓴다.
+ *   5학년 복습 R1(1학기 종합) — 잠금 없이 언제든(선생님 결정 2026-12-18). 단원 순서대로 4지선다 20문제(js/review-gen.js).
+ *     '지금 트랙' · 오늘 할 것 · 오늘 목표 · 모두 끝냄 계산에는 넣지 않는다(open 트랙). 통과는 최근 20문제 중 18개,
+ *     기초처럼 판 안에서 끝내지 않고(일찍 통과·3개 틀림) 20문제를 끝까지 푼다 — 몇 번째 문제가 어느 단원인지 고정이라 단원별 정답률을 낼 수 있게.
  */
 
 /** 분수·소수 트랙의 순서. 잠금·랭킹의 '최고 레벨'이 이 순서를 쓴다. (이름은 예전 그대로 둔다) */
@@ -27,6 +30,8 @@ const BASIC_ORDER = [].concat(BASIC_LINES.sub, BASIC_LINES.mul, BASIC_LINES.div,
 const DMUL_ORDER = ['D1', 'D2', 'D3', 'D4', 'D5', 'D6'];
 /** 도형의 넓이 트랙 (5-1 6단원 순서) */
 const AREA_ORDER = ['A1', 'A2', 'A3', 'A4', 'A5', 'A6'];
+/** 5학년 복습 (2022 개정 교과서 단원 순서로 한 판). R2(2학기 종합)는 다음 PR */
+const REVIEW_ORDER = ['R1'];
 
 /** 트랙 — 화면에 보이는 순서대로. open: true 면 레벨이 모두 항상 열려 있다 */
 /*  화면 이름(선생님 결정 2026-11-20): 트랙마다 글자 a~e, 트랙 안 순서대로 번호 — a1, b1, b2 …
@@ -40,9 +45,11 @@ const TRACKS = Object.freeze({
   frac:  { letter: 'b', label: '분수 · 소수 기초', levels: FRAC_BASE, open: false },
   fmul:  { letter: 'c', label: '분수의 곱셈', levels: FRAC_MUL, open: false },
   dmul:  { letter: 'd', label: '소수의 곱셈', levels: DMUL_ORDER, open: false },
-  area:  { letter: 'e', label: '도형의 넓이', levels: AREA_ORDER, open: false }
+  area:  { letter: 'e', label: '도형의 넓이', levels: AREA_ORDER, open: false },
+  // extra: '지금 트랙 하나만 보임'(2026-11-20)의 예외 — 지금 트랙과 함께 늘 보인다
+  review: { letter: 'f', label: '1학기 복습', levels: REVIEW_ORDER, open: true, extra: true }
 });
-const TRACK_KEYS = ['basic', 'frac', 'fmul', 'dmul', 'area'];
+const TRACK_KEYS = ['basic', 'frac', 'fmul', 'dmul', 'area', 'review'];
 /** 모든 레벨 (트랙 순서대로) */
 const ALL_LEVELS = [].concat(...TRACK_KEYS.map(k => TRACKS[k].levels));
 
@@ -86,7 +93,9 @@ const LEVEL_MAX = Object.freeze({
   // 소수의 곱셈 — 기초와 같이 100점, 랭킹 합계에 넣지 않는다
   'D1': 100, 'D2': 100, 'D3': 100, 'D4': 100, 'D5': 100, 'D6': 100,
   // 도형의 넓이 — 같은 방식
-  'A1': 100, 'A2': 100, 'A3': 100, 'A4': 100, 'A5': 100, 'A6': 100
+  'A1': 100, 'A2': 100, 'A3': 100, 'A4': 100, 'A5': 100, 'A6': 100,
+  // 5학년 복습 — 같은 방식(랭킹 합계에 넣지 않음)
+  'R1': 100
 });
 
 /** 점수가 기록되지 않는 모드 — 'aborted' 는 도전을 끝까지 풀지 않고 그만둔 경우 */
@@ -109,7 +118,8 @@ const GROUP_LABELS = {
   'd-mul': '✖️ 소수의 곱셈',
   'd-mix': '🎯 소수의 곱셈 — 빠르게 풀기',
   'a-area': '📐 도형의 넓이',
-  'a-mix':  '🎯 도형의 넓이 — 섞어서'
+  'a-mix':  '🎯 도형의 넓이 — 섞어서',
+  'r-1':    '📚 1학기 종합'
 };
 
 /* 제한시간 = 문제 수 × 유형별 단가(초)
@@ -305,7 +315,31 @@ const AREA_CONFIGS = {
   A6: { group:'a-mix',  engine:'num', type:'a-mix',   chalQ:10, chalTime:T(10,45), wasQ:20,
         label:'여러 가지 도형의 넓이', desc:'모양을 보고 알맞은 방법을 골라 넓이를 구해요', theme:ATHEME }
 };
-Object.assign(LEVEL_CONFIGS, BASIC_CONFIGS, DMUL_CONFIGS, AREA_CONFIGS);
+/* 5학년 복습 — 4지선다, 한 판 = blueprint 순서대로(단원 순서). 문제 유형(t)은 generator.js · review-gen.js 의 4지선다 생성기.
+ * 단원 이름은 2022 개정 교과서(2026 5-1 목차 확인 2026-12-18). 제한시간 = 유형별 단가 합.
+ * fullRun: 일찍 통과로 판을 끝내지 않는다(단원별 정답률 때문에 20문제 끝까지) */
+const REVIEW_UNITS = {
+  R1: ['자연수의 혼합 계산', '약수와 배수', '대응 관계', '약분과 통분', '분수의 덧셈과 뺄셈', '다각형의 둘레와 넓이']
+};
+const REVIEW_SEC = { 'r-calc': 35, 'r-calc-p': 35, 'r-gcd': 25, 'lcm': 15, 'r-fm': 20, 'r-corr-table': 25, 'r-corr-rule': 25,
+  'r-reduce': 20, 'common-denom': 18, 'r-cmp-frac': 30, 'r-cmp-fd': 30,
+  'diff-add1': 20, 'diff-sub': 19, 'mixed-add': 26, 'mixed-sub': 26, 'r-perim': 25, 'r-area': 35 };
+const bp = rows => [].concat(...rows.map((ts, i) => ts.map(t => ({ u: i + 1, t }))));
+const R1_BP = bp([
+  ['r-calc', 'r-calc', 'r-calc-p', 'r-calc-p'],
+  ['r-gcd', 'lcm', 'r-fm'],
+  ['r-corr-table', 'r-corr-rule'],
+  ['r-reduce', 'common-denom', 'r-cmp-frac', 'r-cmp-fd'],
+  ['diff-add1', 'diff-sub', 'mixed-add', 'mixed-sub'],
+  ['r-perim', 'r-area', 'r-area']
+]);
+const RTHEME = {bg:'bg-amber-50', border:'border-amber-200', hbg:'hover:bg-amber-100', lbl:'text-amber-800', descCls:'text-amber-600'};
+const REVIEW_CONFIGS = {
+  R1: { group:'r-1', engine:'choice', type:'review', blueprint:R1_BP, units:REVIEW_UNITS.R1, sem:1,
+        chalQ:R1_BP.length, chalTime:R1_BP.reduce((s, x) => s + REVIEW_SEC[x.t], 0), open:true, fullRun:true, hints:2,
+        label:'1학기 종합', desc:'1학기 6단원을 차례로 — 단원마다 2~4문제, 4지선다', theme:RTHEME }
+};
+Object.assign(LEVEL_CONFIGS, BASIC_CONFIGS, DMUL_CONFIGS, AREA_CONFIGS, REVIEW_CONFIGS);
 
 /** 계산 연습장(js/scratch.js)을 붙이는 레벨 — 중간 계산을 종이에 적어야 하는데 화면이 대신 보여 주지 않는 레벨.
  *  선생님 승인 2026-11-17: '필요' 20개. 단계 풀이(과정형)는 풀이판이 중간값을 채워 주므로 넣지 않았다.
@@ -314,7 +348,8 @@ const SCRATCH_LEVELS = ['B1', 'B2', 'B3', 'B4', 'B6', 'B7', 'B8', 'B9', 'B10',
                         'L9', 'L10', 'L12', 'L14', 'L16', 'L18', 'L21', 'L22', 'L27', 'L32', 'L36',
                         'D1', 'D2', 'D3', 'D4', 'D6',    // 소수의 곱셈(2026-11-18): D5 는 소수점만 옮기면 되어 뺐다
                         'A2', 'A3', 'A4', 'A5', 'A6',    // 도형의 넓이(2026-11-18): A1 은 곱셈 한 번이라 뺐다
-                        'L15'];  // 대분수의 덧셈 과정(b16) — 선생님 요청 2026-12-18. 과정형 중 처음으로 붙인다
+                        'L15',   // 대분수의 덧셈 과정(b16) — 선생님 요청 2026-12-18. 과정형 중 처음으로 붙인다
+                        'R1'];   // 5학년 복습(2026-12-18): 혼합 계산·분수 계산이 섞여 있다
 SCRATCH_LEVELS.forEach(lv => { LEVEL_CONFIGS[lv].scratch = true; });
 
 /* ═══ 잠금 ═══
@@ -345,7 +380,7 @@ function passWindow(level) {
  *   20문제 레벨: 18개 맞히면 그 자리에서 통과 · 3개 틀리면 바로 끝나고 '다시 하기'
  *   10문제 레벨(B3·B4·B7·B8·B9·B10): 9개 맞히면 통과 · 2개 틀리면 바로 다시 하기
  */
-function isRunRule(level) { return !!(LEVEL_CONFIGS[level] && LEVEL_CONFIGS[level].open); }
+function isRunRule(level) { return Object.prototype.hasOwnProperty.call(BASIC_CONFIGS, level); }   // 기초만 (복습도 열려 있지만 최근 창 규칙)
 /** 한 판에서 이만큼 틀리면 판이 끝난다 (기초 레벨만) */
 function failAt(level) { return allowedWrong(level) + 1; }
 function windowCorrect(recent) { return (recent || []).reduce((n, v) => n + (v ? 1 : 0), 0); }
@@ -616,7 +651,7 @@ function todayGoal(rows, start, today, scoreOf) {
 function getLevelLabel(lv) { return levelName(lv); }
 
 window.Levels = {
-  LEVEL_ORDER, BASIC_LINES, BASIC_ORDER, DMUL_ORDER, AREA_ORDER, TRACKS, TRACK_KEYS, ALL_LEVELS, SCRATCH_LEVELS,
+  LEVEL_ORDER, BASIC_LINES, BASIC_ORDER, DMUL_ORDER, AREA_ORDER, REVIEW_ORDER, REVIEW_UNITS, REVIEW_SEC, TRACKS, TRACK_KEYS, ALL_LEVELS, SCRATCH_LEVELS,
   trackOf, levelName, prevInTrack, nextInTrack, currentTrack, nextInTrackFor, isRunRule, shownSize, failAt, parseBasicStart, formatBasicStart, basicSkipped, nextBasicLevel, LEVEL_MAX, LEVEL_CONFIGS, GROUP_LABELS, PRACTICE_MODES, allowedWrong, unlockThreshold,
   passWindow, windowCorrect, windowPassed, computeProgress, todayGoal, goalText,
   isLevelUnlocked, getPrevLevelInfo, calculateScore, buildScoreOutcome, getLevelLabel,
