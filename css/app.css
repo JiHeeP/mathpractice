@@ -329,7 +329,7 @@ body.num-wide .app-shell{max-width:64rem}
 .isl-me { position:absolute; right:-34%; bottom:2%; width:56%; aspect-ratio:1; border-radius:50%; overflow:hidden; border:3px solid #f59e0b; background:#fff7ed;
   box-shadow:0 2px 6px rgba(0,0,0,.25); }
 .isl-me img.av-face { position:absolute; inset:0; left:0; top:0; width:100%; height:100%; max-width:none; transform:none; object-fit:cover; object-position:50% 12%; }
-.isl-me i { position:absolute; left:0; right:0; bottom:0; background:#f59e0b; color:#fff; font-style:normal; font-weight:900; font-size:.6rem; text-align:center; line-height:1.3; }
+.isl-me > i { position:absolute; left:0; right:0; bottom:0; background:#f59e0b; color:#fff; font-style:normal; font-weight:900; font-size:.6rem; text-align:center; line-height:1.3; }
 .isl-overlay { position:fixed; inset:0; z-index:80; background:rgba(15,23,42,.8); display:flex; align-items:center; justify-content:center; padding:2vmin; }
 .isl-ov-box { width:min(96vw, calc((100vh - 4vmin - 80px) * 1.5)); background:#fff; border-radius:20px; padding:12px; }
 .isl-ov-head { display:flex; align-items:center; gap:12px; margin-bottom:8px; font-size:1.3rem; color:#0e7490; }
@@ -567,3 +567,30 @@ body.num-wide .app-shell{max-width:64rem}
 .isl-ov-boss > span { font-size:2rem; }
 .isl-ov-boss .boss-hp { flex:1; height:16px; }
 .isl-ov-boss em { font-style:normal; font-weight:800; color:#475569; white-space:nowrap; }
+/* 몸 전체 그림 + 빛·받침대 (D1) — 뒤 빛 · 발밑 받침대 · 캐릭터 · 펫 */
+.fig { position:relative; display:inline-block; width:8rem; aspect-ratio:4 / 5; }
+.fig .fig-aura { position:absolute; left:50%; top:46%; width:118%; aspect-ratio:1; transform:translate(-50%,-50%); border-radius:50%; filter:blur(10px); opacity:.85; z-index:0; }
+.fig .fig-aura.rainbow { opacity:.5; filter:blur(14px); }
+.fig .fig-stand { position:absolute; left:50%; bottom:2%; width:82%; height:13%; transform:translateX(-50%); border-radius:50%; z-index:1; }
+.fig .fig-body { position:absolute; left:0; right:0; bottom:8%; height:86%; display:flex; justify-content:center; align-items:flex-end; z-index:2; }
+.fig .fig-body img { height:100%; width:auto; max-width:none; filter:drop-shadow(0 2px 2px rgba(0,0,0,.18)); }
+.fig img.fig-pet { position:absolute; right:-14%; bottom:6%; height:36%; width:auto; z-index:3; filter:drop-shadow(0 2px 3px rgba(0,0,0,.22)); }
+.fig .fig-fx { position:absolute; inset:0; z-index:1; pointer-events:none; font-style:normal; }
+.fig .fig-fx::before, .fig .fig-fx::after { position:absolute; font-size:.9em; line-height:1; }
+.fig .fx-spark::before { content:'✦'; left:8%; top:18%; color:#fff; text-shadow:0 0 4px #fff; }
+.fig .fx-spark::after { content:'✦'; right:6%; top:38%; color:#fff; text-shadow:0 0 4px #fff; font-size:.7em; }
+.fig .fx-star::before { content:'★'; left:6%; top:14%; color:#fde047; text-shadow:0 0 5px #fff; }
+.fig .fx-star::after { content:'★'; right:4%; top:30%; color:#fde047; text-shadow:0 0 5px #fff; font-size:.75em; }
+.fig .fig-stand .fig-fx::before { content:'✦'; left:18%; top:-10%; color:#fff; font-size:.6em; }
+.fig .fig-stand .fig-fx.fx-dots::before { content:'• • •'; left:20%; top:5%; color:#fff; font-size:.7em; letter-spacing:.3em; }
+.fig .fig-stand .fig-fx::after { content:none; }
+.sh-preview { flex:none; width:auto; height:auto; background:#eff6ff; border-radius:16px; padding:.4rem 1.4rem .2rem .4rem; }
+.sh-bigfig { width:9rem; font-size:1.3rem; }
+.sh-fig { width:5rem; font-size:.8rem; margin:.15rem 0; }
+.sh-fig img.fig-pet { display:none; }
+/* 섬 '나' = 몸 전체 (선생님 2026-12-18 "얼굴 뿐만 아니라 몸 전체") */
+.isl-me { position:absolute; right:-46%; bottom:-6%; width:62%; aspect-ratio:auto; border:0; border-radius:0; overflow:visible; background:none; box-shadow:none; z-index:4; pointer-events:none; }
+.isl-me .isl-fig { width:100%; font-size:clamp(.5rem, 1.2vw, 1rem); }
+.isl-me .isl-fig .fig-aura { filter:blur(6px); }
+.isl-me > i { position:absolute; left:50%; right:auto; bottom:-4%; transform:translateX(-50%); padding:0 .6em; border-radius:999px; background:#f59e0b; color:#fff; font-style:normal; font-weight:900;
+  font-size:clamp(.55rem, 1.1vw, .85rem); line-height:1.4; z-index:5; box-shadow:0 1px 3px rgba(0,0,0,.25); }
