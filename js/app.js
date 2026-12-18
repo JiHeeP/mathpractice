@@ -381,11 +381,32 @@ function petImg(id, stage, cls) {
   return p ? `<img class="pet-img ${cls || ''}" src="${Game.petSrc(id, stage)}" alt="${p.name}" draggable="false">` : '';
 }
 function myPetImg(cls) { const p = myPet(); return p ? petImg(p.id, p.stage, cls) : ''; }
-/** 지금 배수 — 입은 코스튬 + 데리고 다니는 펫 */
-function myMult(costumeId, petId) {
-  const sh = state.shop || {}, p = myPet();
-  const pid = petId === undefined ? sh.pet : petId, stage = p && p.id === pid ? p.stage : 1;
-  return Game.multOf(costumeId === undefined ? sh.equip : costumeId, pid, stage);
+/** 지금 배수 — 입은 코스튬 + 펫 + 빛 + 받침대 (undefined 면 지금 것) */
+function myMult(costumeId, petId, auraId, standId) {
+  const sh = state.shop || {}, p = myPet(), d = (v, k) => (v === undefined ? sh[k] : v);
+  const pid = d(petId, 'pet'), stage = p && p.id === pid ? p.stage : 1;
+  return Game.multOf(d(costumeId, 'equip'), pid, stage, d(auraId, 'aura'), d(standId, 'stand'));
+}
+/** 몸 전체 그림(D1) — 뒤 빛 · 발밑 받침대 · 캐릭터(코스튬) · 펫을 한 덩어리로. o 에 없는 칸은 지금 것 */
+function decorStyle(d) {
+  if (!d) return '';
+  if (d.decor === 'aura') return d.fx === 'rainbow'
+    ? 'background:conic-gradient(from 0deg,#f87171,#fbbf24,#4ade80,#60a5fa,#a78bfa,#f472b6,#f87171)'
+    : `background:radial-gradient(circle,${d.c1} 0%,${d.c2} 45%,transparent 70%)`;
+  return d.fx === 'rainbow'
+    ? `background:linear-gradient(90deg,#f87171,#fbbf24,#4ade80,#60a5fa,#a78bfa);box-shadow:0 .35em 0 ${d.c2}`
+    : `background:radial-gradient(ellipse at 50% 35%,#fff8 0%,${d.c1} 55%);box-shadow:0 .35em 0 ${d.c2}`;
+}
+function figHTML(o, cls) {
+  const sh = state.shop || {}, p = myPet(), v = k => (o && o[k] !== undefined ? o[k] : sh[k]);
+  const a = Game.decorOf(v('aura')), st = Game.decorOf(v('stand')), petId = v('pet');
+  const stage = o && o.stage ? o.stage : p && p.id === petId ? p.stage : 1;
+  const fx = d => (d && d.fx && d.fx !== 'rainbow' ? `<i class="fig-fx fx-${d.fx}" aria-hidden="true"></i>` : '');
+  return `<span class="fig ${cls || ''}">
+    ${a ? `<span class="fig-aura${a.fx === 'rainbow' ? ' rainbow' : ''}" style="${decorStyle(a)}"></span>${fx(a)}` : ''}
+    ${st ? `<span class="fig-stand" style="${decorStyle(st)}">${fx(st)}</span>` : ''}
+    <span class="fig-body">${Avatar.img(state.look, '', v('equip'))}</span>
+    ${petId ? petImg(petId, stage, 'fig-pet') : ''}</span>`;
 }
 function petNext(p) {
   if (!p || p.stage >= 3) return '';
@@ -433,9 +454,32 @@ function renderShop() {
         <span>${list.filter(c => sh.items[c.id]).length}/${list.length}</span></div>
         <div class="sh-grid">${list.map(petCard).join('')}</div></div>`;
     }).join('');
-  // 고른 코스튬에 따라 아래 버튼 하나
+  // 빛·받침대(D1) — 카드에는 그 꾸미기를 한 내 모습
+  const decCard = c => {
+    const own = !!sh.items[c.id], on = sh[c.decor] === c.id;
+    const tag = on ? '<span class="sh-tag on">쓰는 중</span>' : own ? '<span class="sh-tag own">가짐</span>'
+              : `<span class="sh-tag">🪙 ${c.price}</span>`;
+    return `<button class="sh-card g-${c.grade}${shopPick === c.id ? ' sh-pick' : ''}" type="button" data-c="${c.id}" aria-pressed="${shopPick === c.id}">
+      ${figHTML({ [c.decor]: c.id, pet: '' }, 'sh-fig')}<span class="sh-name">${c.emoji} ${c.name}</span>${tag}</button>`;
+  };
+  const decSections = [['aura', '✨ 빛', '내 뒤에 퍼지는 빛'], ['stand', '🟢 받침대', '내 발밑 받침대']].map(([kind, title, sub]) =>
+    `<h3 class="sh-h3">${title} <small>${sub} · 하나씩 쓸 수 있어요</small></h3>` + Object.keys(Game.GRADES).map(g => {
+      const G = Game.GRADES[g], list = Game.DECORS.filter(c => c.decor === kind && c.grade === g);
+      return `<div class="sh-sec g-${g}"><div class="sh-sh"><b>${G.ko}</b> 🪙 ${G.price} · 보스 공격 +${Math.round(Game.DECOR_BONUS[g] * 100)}%
+        <span>${list.filter(c => sh.items[c.id]).length}/${list.length}</span></div>
+        <div class="sh-grid">${list.map(decCard).join('')}</div></div>`;
+    }).join('')).join('');
+  // 고른 것에 따라 아래 버튼 하나
   let act = '';
-  if (pick && pick.pet) {
+  if (pick && pick.decor) {
+    const own = !!sh.items[pick.id], on = sh[pick.decor] === pick.id, chk = Game.buyCheck(sh, state.boss.coins.total, pick.id);
+    const ov = pick.decor === 'aura' ? [undefined, undefined, pick.id] : [undefined, undefined, undefined, pick.id];
+    if (!can) act = `<button class="big-btn sh-act" disabled>오늘 목표를 달성하면 ${own ? '쓸' : '살'} 수 있어요</button>`;
+    else if (on) act = `<button class="big-btn sh-act sh-off" data-act="decoff">빼기</button>`;
+    else if (own) act = `<button class="big-btn big-go sh-act" data-act="decwear">쓰기 (보스 공격 ×${myMult(...ov)})</button>`;
+    else if (!chk.ok) act = `<button class="big-btn sh-act" disabled>코인 ${chk.need}개 더 모아요 (🪙 ${pick.price})</button>`;
+    else act = `<button class="big-btn big-go sh-act" data-act="buy">${pick.emoji} ${pick.name} · 🪙 ${pick.price} 코인으로 사기</button>`;
+  } else if (pick && pick.pet) {
     const own = !!sh.items[pick.id], on = sh.pet === pick.id, chk = Game.buyCheck(sh, state.boss.coins.total, pick.id);
     if (!can) act = `<button class="big-btn sh-act" disabled>오늘 목표를 달성하면 ${own ? '데리고 다닐' : '살'} 수 있어요</button>`;
     else if (on) act = `<button class="big-btn sh-act sh-off" data-act="petoff">집에 두기</button>`;
@@ -457,20 +501,22 @@ function renderShop() {
     </div>
     ${!can ? `<div class="sh-lock"><span>🔒 오늘 목표를 하면 사고 입을 수 있어요. 구경은 지금 해도 돼요.</span>${todayLevels()[0] ? '<button type="button" class="sh-lock-go" data-act="today">🔥 오늘 할 것 하러 가기</button>' : ''}</div>` : ''}
     <div class="sh-top">
-      <div class="av-preview sh-preview">${Avatar.img(state.look, '', pick && !pick.pet ? pick.id : sh.equip)}${
-        pick && pick.pet ? petImg(pick.id, sh.pet === pick.id && pet ? pet.stage : 1, 'sh-prevpet') : myPetImg('sh-prevpet')}</div>
+      <div class="sh-preview">${figHTML(!pick ? {} : pick.pet ? { pet: pick.id, stage: sh.pet === pick.id && pet ? pet.stage : 1 }
+        : pick.decor ? { [pick.decor]: pick.id } : { equip: pick.id }, 'sh-bigfig')}</div>
       <div class="sh-info">
         ${pick ? `<div class="sh-pname">${pick.emoji} ${pick.name}</div>
           <div class="sh-pgrade g-${pick.grade}">${Game.GRADES[pick.grade].ko} · 보스 공격 ${pct(pick)}${pick.pet ? ` (어른이 되면 +${Math.round((pick.bonus + Game.PET_ADULT_BONUS) * 100)}%)` : ''}</div>`
-               : `<div class="sh-pname">코스튬과 펫을 골라 봐요</div>`}
-        <div class="sh-now">지금 입은 것: ${cur ? `${cur.emoji} ${cur.name}` : '없음'} · 펫: ${curPet ? `${curPet.emoji} ${curPet.name} (${Game.PET_STAGE_KO[pet.stage]})` : '없음'} <b>(보스 공격 ×${myMult()})</b></div>
+               : `<div class="sh-pname">코스튬·펫·빛·받침대를 골라 봐요</div>`}
+        <div class="sh-now">지금: ${cur ? `${cur.emoji} ${cur.name}` : '코스튬 없음'} · ${curPet ? `${curPet.emoji} ${curPet.name}(${Game.PET_STAGE_KO[pet.stage]})` : '펫 없음'}${
+          sh.aura ? ` · ${Game.decorOf(sh.aura).emoji} ${Game.decorOf(sh.aura).name}` : ''}${sh.stand ? ` · ${Game.decorOf(sh.stand).emoji} ${Game.decorOf(sh.stand).name}` : ''} <b>(보스 공격 ×${myMult()})</b></div>
         ${pet && pet.stage < 3 ? `<div class="sh-rule">🐾 ${petNext(pet)}</div>` : ''}
-        <div class="sh-rule">코스튬 한 벌과 펫 한 마리를 함께할 수 있어요. 산 것은 언제든 다시 고를 수 있어요.</div>
+        <div class="sh-rule">코스튬·펫·빛·받침대를 하나씩 함께할 수 있어요. 산 것은 언제든 다시 고를 수 있어요.</div>
       </div>
     </div>
     ${boxHTML(sh, left, can)}
     ${sections}
     ${petSections}
+    ${decSections}
     <button class="av-later" data-act="back">돌아가기</button>
     <div class="sh-space"></div>`;
   // 사기·입기 버튼은 화면 아래에 떠 있게(카드를 아래쪽에서 골라도 보이도록). 앱 카드에 backdrop-filter 가 있어 body 에 붙인다
@@ -509,6 +555,9 @@ function renderShop() {
   if (off) off.onclick = () => run(off, () => DB.wearCostume(state.classCode, state.studentNo, g, ''));
   const pw = q('[data-act=petwear]'), po = q('[data-act=petoff]');
   if (pw) pw.onclick = () => run(pw, () => DB.wearPet(state.classCode, state.studentNo, g, shopPick));
+  const dw = q('[data-act=decwear]'), dof = q('[data-act=decoff]'), dk = (Game.decorOf(shopPick) || {}).decor;
+  if (dw) dw.onclick = () => run(dw, () => DB.wearDecor(state.classCode, state.studentNo, g, dk, shopPick));
+  if (dof) dof.onclick = () => run(dof, () => DB.wearDecor(state.classCode, state.studentNo, g, dk, ''));
   if (po) po.onclick = () => run(po, () => DB.wearPet(state.classCode, state.studentNo, g, ''));
 }
 const escHTML = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -800,7 +849,7 @@ function renderIslandHome(container) {
   home.className = 'isl-home';
   home.style.setProperty("--isl-bg", `url("${new URL(Island.BG.src, location.href).href}")`);   // 변수의 url 은 css 파일 기준으로 풀리므로 절대 주소로
   home.innerHTML = `${islandTopHTML()}
-    <div class="ih-map">${Island.mapHTML(killed, { meTrack: mine, meImg: myImg('av-face'), mePet: myPetImg(), tap: true, shop: shopOpen(), shopOpen: shopOpen() && canEditLook() })}</div>
+    <div class="ih-map">${Island.mapHTML(killed, { meTrack: mine, meImg: figHTML({}, 'isl-fig'), tap: true, shop: shopOpen(), shopOpen: shopOpen() && canEditLook() })}</div>
     <div class="ih-bottom"><div class="ih-sum">🏝️ ${Island.summary(killed)}</div>${todayGoHTML()}
       <div class="ih-links"><button type="button" data-act="list">📋 레벨 목록으로 보기</button><button type="button" onclick="App.backToStudents()">🔢 다른 번호</button></div></div>`;
   document.body.appendChild(home);

@@ -235,7 +235,30 @@ const PETS = [
   ['pet_bolt', '곰', '🐻', 'legend'], ['pet_drako', '꼬마용', '🐉', 'legend'], ['pet_prism', '고래', '🐋', 'legend']
 ].map(([id, name, emoji, grade]) => ({ id, name, emoji, grade, pet: true, price: GRADES[grade].price, bonus: PET_BONUS[grade] }));
 function petOf(id) { return PETS.find(c => c.id === id) || null; }
-function itemOf(id) { return costumeOf(id) || petOf(id); }
+
+/* ── 빛·받침대 꾸미기 (D1, 선생님 결정 2026-12-18 "빛받침대 좋다") ──
+ * 몸에 붙이는 아이템(날개·지팡이)은 코스튬마다 어긋나서 → 몸에 붙이지 않는 2칸: 뒤에 퍼지는 빛(aura), 발밑 받침대(stand).
+ * 그림 없이 색으로 그린다(CSS). 값은 코스튬·펫과 같음(60/150/300), 보스 데미지 +5/10/20% (선생님 "모든 아이템이 공격에 도움").
+ * 저장: items 에 'aura_<x>' · 'stand_<x>' : 산 시각 · equip.a = 빛 · equip.s = 받침대 */
+const DECOR_BONUS = { common: 0.05, rare: 0.1, legend: 0.2 };
+const DECORS = [
+  // [id, 이름, 이모지, 등급, 색1, 색2, 꾸밈('' | 'spark' | 'rainbow' | 'star' | 'dots')]
+  ['aura_sun', '햇살 빛', '🌞', 'common', '#fde047', '#fef9c3', ''], ['aura_sky', '하늘 빛', '💧', 'common', '#7dd3fc', '#e0f2fe', ''],
+  ['aura_peach', '복숭아 빛', '🍑', 'common', '#fda4af', '#ffe4e6', ''],
+  ['aura_leaf', '새싹 반짝 빛', '🌱', 'rare', '#4ade80', '#dcfce7', 'spark'], ['aura_lilac', '라일락 반짝 빛', '💜', 'rare', '#a78bfa', '#ede9fe', 'spark'],
+  ['aura_flame', '불꽃 빛', '🔥', 'rare', '#fb923c', '#fde68a', 'spark'],
+  ['aura_rainbow', '무지개 빛', '🌈', 'legend', '#f472b6', '#60a5fa', 'rainbow'], ['aura_star', '별빛', '🌟', 'legend', '#818cf8', '#e0e7ff', 'star'],
+  ['aura_gold', '황금 빛', '👑', 'legend', '#f59e0b', '#fef3c7', 'star'],
+  ['stand_grass', '풀밭 받침대', '🌿', 'common', '#86efac', '#16a34a', ''], ['stand_wood', '그루터기 받침대', '🪵', 'common', '#e4b47c', '#92400e', ''],
+  ['stand_cloud', '구름 받침대', '☁️', 'common', '#ffffff', '#94a3b8', ''],
+  ['stand_flower', '꽃밭 받침대', '🌸', 'rare', '#f9a8d4', '#be185d', 'dots'], ['stand_ice', '얼음 받침대', '🧊', 'rare', '#bae6fd', '#0369a1', 'spark'],
+  ['stand_mush', '버섯 받침대', '🍄', 'rare', '#f87171', '#991b1b', 'dots'],
+  ['stand_rainbow', '무지개 받침대', '🌈', 'legend', '#f472b6', '#7c3aed', 'rainbow'], ['stand_gold', '황금 받침대', '🏆', 'legend', '#fcd34d', '#b45309', 'star'],
+  ['stand_star', '별 받침대', '⭐', 'legend', '#6366f1', '#312e81', 'star']
+].map(([id, name, emoji, grade, c1, c2, fx]) => ({ id, name, emoji, grade, c1, c2, fx, decor: id.startsWith('aura_') ? 'aura' : 'stand',
+  price: GRADES[grade].price, bonus: DECOR_BONUS[grade] }));
+function decorOf(id) { return DECORS.find(c => c.id === id) || null; }
+function itemOf(id) { return costumeOf(id) || petOf(id) || decorOf(id); }
 function petStage(days) { const d = Number(days) || 0; return d >= PET_STAGE_DAYS[3] ? 3 : d >= PET_STAGE_DAYS[2] ? 2 : 1; }
 function petSrc(id, stage) { return petOf(id) ? `img/pet/${id}_${Math.min(3, Math.max(1, Number(stage) || 1))}.webp` : ''; }
 /** 펫의 보스 데미지 보너스 (어른이면 +5% 더) */
@@ -249,21 +272,25 @@ function petDays(rows, start, sinceDay, scoreOf) {
     return !g || g.done;
   }).length;
 }
-/** 입은 코스튬 + 데리고 다니는 펫 → 보스 데미지 배수 (아무것도 없으면 1, 상한 2.5) */
-function multOf(equipId, petId, petStageNo) {
-  const c = costumeOf(equipId), add = (c ? c.bonus : 0) + petBonus(petId, petStageNo);
+/** 입은 코스튬 + 펫 + 빛 + 받침대 → 보스 데미지 배수 (아무것도 없으면 1, 상한 2.5)
+ *  모두 전설·어른 펫이어도 1 + 0.5 + 0.25 + 0.2 + 0.2 = 2.15 */
+function multOf(equipId, petId, petStageNo, auraId, standId) {
+  const c = costumeOf(equipId), a = decorOf(auraId), st = decorOf(standId);
+  const add = (c ? c.bonus : 0) + petBonus(petId, petStageNo) + (a && a.decor === 'aura' ? a.bonus : 0) + (st && st.decor === 'stand' ? st.bonus : 0);
   return add ? Math.min(MULT_CAP, r2(1 + add)) : 1;
 }
 /** wallet 문서 → 지금 게임의 상점 상태 { items:{id:ts}, spent, equip:'', boxes: 연 상자 수, pity: 전설 없이 연 상자 수 } */
 function shopOf(w, game) {
-  const empty = { items: {}, spent: 0, equip: '', pet: '', boxes: 0, pity: 0 };
+  const empty = { items: {}, spent: 0, equip: '', pet: '', aura: '', stand: '', boxes: 0, pity: 0 };
   if (!w || !game || !w.equip || Number(w.equip.t) !== Number(game.startTs)) return empty;
   const items = {};
   Object.keys(w.items || {}).forEach(id => { if (itemOf(id)) items[id] = Number(w.items[id]) || 1; });
   const equip = items[w.equip.c] && costumeOf(w.equip.c) ? String(w.equip.c) : '';
   const pet = items[w.equip.pet] && petOf(w.equip.pet) ? String(w.equip.pet) : '';
+  const dec = (id, kind) => (items[id] && decorOf(id) && decorOf(id).decor === kind ? String(id) : '');
+  const aura = dec(w.equip.a, 'aura'), stand = dec(w.equip.s, 'stand');
   const int = v => Math.max(0, Math.floor(Number(v) || 0));
-  return { items, spent: Math.max(0, Number(w.spent) || 0), equip, pet, boxes: int(w.boxes), pity: Math.min(BOX_PITY - 1, int(w.equip.p)) };
+  return { items, spent: Math.max(0, Number(w.spent) || 0), equip, pet, aura, stand, boxes: int(w.boxes), pity: Math.min(BOX_PITY - 1, int(w.equip.p)) };
 }
 /** 남은 코인 = 번 코인(기록에서 다시 계산) − 쓴 코인 */
 function balanceOf(earned, shop) { return Math.max(0, (Number(earned) || 0) - ((shop && shop.spent) || 0)); }
@@ -279,7 +306,7 @@ function buyCheck(shop, earned, id) {
 /** 사고 난 뒤 상점 상태 (buyCheck 가 ok 일 때만 부른다). 산 것은 바로 입는다(펫이면 바로 데리고 다닌다) */
 function afterBuy(shop, id, ts) {
   const items = Object.assign({}, shop.items); items[id] = ts || Date.now();
-  const it = itemOf(id), put = it.pet ? { pet: id } : { equip: id };
+  const it = itemOf(id), put = it.pet ? { pet: id } : it.decor ? { [it.decor]: id } : { equip: id };
   return Object.assign({}, shop, { items, spent: shop.spent + it.price }, put);
 }
 
@@ -396,7 +423,7 @@ function backupCSV(backup) {
 window.Game = { PASS_DMG, CHIP_DMG, CHIP_NEED, DEFAULT_COEFS, BOSSES, STALL_DAYS, FAST_DAYS, coefAt, hpAt, isOn, isExcluded, damageOf, bossOf, resolveKills, fmt, parseExclude,
                 parseCoefs, mergeCoefs, stageStartTs, schoolDaysSince,
                 COIN_PASS, COIN_PER_CORRECT, COIN_DAY_MAX, COIN_KILL, COIN_GIFT, coinsOf,
-                GRADES, MULT_CAP, COSTUMES, costumeOf, multOf, PETS, PET_BONUS, PET_ADULT_BONUS, PET_STAGE_DAYS, PET_STAGE_KO, petOf, itemOf, petStage, petSrc, petBonus, petDays, shopOf, balanceOf, buyCheck, afterBuy, CST_SET, costumeSrc,
+                GRADES, MULT_CAP, COSTUMES, costumeOf, multOf, PETS, PET_BONUS, PET_ADULT_BONUS, PET_STAGE_DAYS, PET_STAGE_KO, petOf, itemOf, petStage, petSrc, petBonus, petDays, DECORS, DECOR_BONUS, decorOf, shopOf, balanceOf, buyCheck, afterBuy, CST_SET, costumeSrc,
                 BOX_PRICE, BOX_PITY, BOX_ODDS, leftByGrade, boxCheck, boxOdds, boxDraw, afterBox,
                 PRAISE_MIN, PRAISE_MAX, FIX_MAX, adjOf, parseNos, adjCheck, addAdj, removeAdj, makeBackup, backupCSV, BACKUP_RESULT_KEYS };
 })();
