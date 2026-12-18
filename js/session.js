@@ -140,7 +140,8 @@ function problemDone(ok) {
     updateWindow();
   }
   updateSolved();
-  if (isChallenge() && S.justPassed && !S.wasPassed && S.solved < S.total) S.passedEarly = true;
+  // 복습(cfg.fullRun)은 통과해도 20문제를 끝까지 — 몇 번째 문제가 어느 단원인지로 단원별 정답률을 낸다
+  if (isChallenge() && S.justPassed && !S.wasPassed && S.solved < S.total && !(S.cfg && S.cfg.fullRun)) S.passedEarly = true;
   if (isChallenge() && S.runRule && !S.justPassed && S.incorrect >= Levels.failAt(S.level)) S.failedOut = true;
   const done = isChallenge() && (S.solved >= S.total || S.passedEarly || S.failedOut);
   // 풀던 중 탭이 닫히거나 새로고침돼도 여기까지 푼 기록이 남도록 기기에 적어 둔다 (끝나면 saveResult/exit 가 지운다)

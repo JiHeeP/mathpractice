@@ -779,14 +779,15 @@ function renderLevelButtons() {
   };
 
   const cur = currentTrack();
-  L.TRACK_KEYS.filter(t => !cur || t === cur).forEach(t => {
+  // 지금 트랙 하나 + 늘 보이는 복습 줄(f, extra — 선생님 결정 2026-12-18)
+  L.TRACK_KEYS.filter(t => !cur || t === cur || L.TRACKS[t].extra).forEach(t => {
     const tr = L.TRACKS[t];
     const head = document.createElement('div');
     head.className = 'lv-track';
     head.textContent = `${tr.letter}. ${tr.label}` + (tr.open ? ' · 언제든 풀 수 있어요' : '');
     container.appendChild(head);
     const groups = groupsOf(tr.levels);
-    const finished = groups.filter(g => g.levels.every(isDone));
+    const finished = tr.extra ? [] : groups.filter(g => g.levels.every(isDone));   // 복습은 통과해도 접지 않는다(다시 풀기 좋게)
     groups.filter(g => !finished.includes(g)).forEach(g => container.appendChild(groupEl(g)));
     if (finished.length) {
       const fold = document.createElement('details');
@@ -851,10 +852,12 @@ function renderIslandHome(container) {
   home.innerHTML = `${islandTopHTML()}
     <div class="ih-map">${Island.mapHTML(killed, { meTrack: mine, meImg: figHTML({}, 'isl-fig'), tap: true, shop: shopOpen(), shopOpen: shopOpen() && canEditLook() })}</div>
     <div class="ih-bottom"><div class="ih-sum">🏝️ ${Island.summary(killed)}</div>${todayGoHTML()}
-      <div class="ih-links"><button type="button" data-act="list">📋 레벨 목록으로 보기</button><button type="button" onclick="App.backToStudents()">🔢 다른 번호</button></div></div>`;
+      <div class="ih-links"><button type="button" data-act="review">📚 ${L.TRACKS.review.letter} ${L.TRACKS.review.label}</button><button type="button" data-act="list">📋 레벨 목록으로 보기</button><button type="button" onclick="App.backToStudents()">🔢 다른 번호</button></div></div>`;
   document.body.appendChild(home);
   bindIslandCommon(home);
   home.querySelector('[data-act=list]').onclick = () => { state.islView = 'list'; renderLevelButtons(); window.scrollTo(0, 0); };
+  // 복습 줄은 섬 구역이 없다 — 아래 띠 버튼으로 같은 구불길 팝업을 연다
+  home.querySelector('[data-act=review]').onclick = () => { state.islView = 'review'; renderStones(home, 'review'); };
   home.querySelectorAll('.isl-zone[data-track]').forEach(z => {
     const enter = () => { state.islView = z.dataset.track; renderStones(home, z.dataset.track); };
     z.onclick = enter;
@@ -935,7 +938,7 @@ function renderStones(home, track) {
   page.innerHTML = `
     <div class="stone-head">
       <div class="stone-title">${zone ? `<img src="${Island.SRC[zone.id]}" alt="" draggable="false">` : ''}
-        <div><b>${tr.letter} ${zone ? zone.name : ''}</b><span>${lvs.length}개 중 ${doneN}개 건넜어요${doneN ? ' ★' : ''}</span></div></div>
+        <div><b>${tr.letter} ${zone ? zone.name : tr.label}</b><span>${lvs.length}개 중 ${doneN}개 건넜어요${doneN ? ' ★' : ''}</span></div></div>
       <button type="button" class="stone-x" data-act="island" aria-label="섬으로 돌아가기">✕</button></div>
     <div class="road-board" aria-label="${tr.letter} 레벨 길"></div>
     <div class="road-info">${here

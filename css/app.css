@@ -594,3 +594,11 @@ body.num-wide .app-shell{max-width:64rem}
 .isl-me .isl-fig .fig-aura { filter:blur(6px); }
 .isl-me > i { position:absolute; left:50%; right:auto; bottom:-4%; transform:translateX(-50%); padding:0 .6em; border-radius:999px; background:#f59e0b; color:#fff; font-style:normal; font-weight:900;
   font-size:clamp(.55rem, 1.1vw, .85rem); line-height:1.4; z-index:5; box-shadow:0 1px 3px rgba(0,0,0,.25); }
+
+/* ── 5학년 복습(R1·R2) — 단원 이름 띠 · 대응 관계 표 · 식 보기 ── */
+.q-unit { display:table; margin:0 auto .75rem; padding:.15rem .75rem; border-radius:999px; background:#fef3c7; color:#92400e; font-size:.85rem; font-weight:900; }
+.corr-q { flex-basis:100%; display:flex; justify-content:center; margin-bottom:.5rem; }
+.corr-t { border-collapse:collapse; font-size:1.35rem; font-weight:900; }
+.corr-t th, .corr-t td { border:2px solid #d1d5db; padding:.3rem .8rem; text-align:center; min-width:2.6rem; }
+.corr-t th { background:#f3f4f6; color:#374151; }
+.qc-rule { font-size:1.25rem; font-weight:900; white-space:nowrap; }

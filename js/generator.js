@@ -713,10 +713,25 @@ const CHOICE_GENS = {
 
 function generateChoiceSet(level, count) {
   const cfg = window.Levels.LEVEL_CONFIGS[level];
+  if (cfg.blueprint) return blueprintSet(cfg);
   const gen = CHOICE_GENS[cfg.type];
   const qs = [];
   for (let i = 0; i < count; i++) qs.push(gen());
   return qs;
+}
+
+/** 복습(R1·R2) 한 판 — blueprint 순서(단원 순서) 그대로. 문제마다 단원 이름(unit)을 붙인다.
+ *  바로 앞 문제와 똑같은 문제가 나오면 다시 뽑는다(quiz.js 는 단원이 붙은 문제는 건너뛰지 않으므로 순서가 안 밀린다) */
+function blueprintSet(cfg) {
+  let last = '';
+  return cfg.blueprint.map(slot => {
+    const gen = CHOICE_GENS[slot.t];
+    if (!gen) throw new Error(`복습 문제 유형을 모름: ${slot.t}`);
+    let q;
+    for (let k = 0; k < 6; k++) { q = gen(); if (q.display !== last) break; }
+    last = q.display;
+    return Object.assign(q, { unit: `${slot.u}단원 ${cfg.units[slot.u - 1]}`, u: slot.u, t: slot.t });
+  });
 }
 
 function generateStepProblem(level) {
@@ -941,5 +956,7 @@ function generateNumProblem(level) {
   return gen();
 }
 
-window.Gen = { generateStepProblem, generateChoiceSet, generateNumProblem, fracAnswer, divisorsOf };
+window.Gen = { generateStepProblem, generateChoiceSet, generateNumProblem, fracAnswer, divisorsOf,
+  // 복습 생성기(js/review-gen.js)가 보기 만들기 도구를 같이 쓰고, 새 유형을 CHOICE_GENS 에 더한다
+  CHOICE_GENS, _h: { C, finalize, fracC, mixC, intC, decC, eqQ, SHAPE_GENS, AREA_NAMES, coprimeNumer, NEAR_REDUCE } };
 })();

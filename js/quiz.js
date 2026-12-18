@@ -33,12 +33,13 @@ function nextQuestion() {
   for (let k = 0; k < 6; k++) {
     if (!queue.length) refill();
     cur = queue.shift();
-    if (cur.display !== lastQ) break;
+    if (cur.display !== lastQ || cur.unit) break;   // 복습 판(단원 붙음)은 순서가 정해져 있어 건너뛰지 않는다
   }
   lastQ = cur.display;
   waiting = false;
   Scratch.clear();
   document.getElementById('quizBody').innerHTML = `
+    ${cur.unit ? `<div class="q-unit">${cur.unit}</div>` : ''}
     <div class="text-center mb-6"><div class="quiz-q">${cur.display}</div></div>
     <div id="quizChoices" class="grid grid-cols-2 gap-3"></div>
     <div id="quizFb" class="min-h-8 mt-4 text-center font-bold text-lg"></div>`;
