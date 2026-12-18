@@ -29,6 +29,7 @@ check('계수 표를 넘으면 1씩 커진다 (9번째 = ×5)', G.coefAt(game.co
 check('데미지 0 → 1단계 꼴뚜기 대장, 체력 가득', (b => b.stage === 1 && b.hp === 34 && b.max === 34 && b.name === '꼴뚜기 대장')(G.bossOf(0, game)));
 check('데미지 33.7 → 아직 1단계, 남은 체력 0.3', (b => b.stage === 1 && b.hp === 0.3)(G.bossOf(33.7, game)));
 check('데미지 34 → 2단계, 체력 37 가득', (b => b.stage === 2 && b.hp === 37 && b.killed === 1)(G.bossOf(34, game)));
+check('보스 순서: 꼴뚜기 → 외계 → 거북 → 집게 → 상어 → 악어 → 공룡 → 용', G.BOSSES.map(x => x[1].split(' ')[0]).join(',') === '꼴뚜기,외계,거북,집게,상어,악어,공룡,용');
 check('데미지 34+37+10 → 3단계, 남은 체력 34', (b => b.stage === 3 && b.hp === 34)(G.bossOf(81, game)));
 check('꺼져 있으면 데미지 0', G.damageOf([run('B1', ones(18), T0 + 1)], Object.assign({}, game, { on: false }), scoreOf).total === 0);
 
