@@ -835,37 +835,67 @@ function renderIslandHome(container) {
 }
 /** 징검다리 — 오른쪽으로 나열하고 지금 레벨과 앞뒤 2개씩(5개)만 보인다(선생님 요청 2026-12-18).
  *  ◀ ▶(또는 키보드 ← →, 밀기)로 한 칸씩 옮긴다. 레벨 카드에서 돌아오면 보던 자리 그대로 */
-const STONE_SPAN = 2;
-let stoneAt = {};   // 트랙별로 가운데에 둔 레벨 순번
+/* ── 구불길 징검다리 — 구역의 레벨이 모두 한 길 위 받침대로 놓임 (보드게임 지도처럼) ── */
+/** 길 모양: 넓은 판은 가로로 굽이치고(1~3줄), 좁은 판(폰)은 세로로 굽이친다. → { d, pts:[{x,y}] } */
+function roadLanes(n, wide) { return wide ? (n <= 6 ? 1 : n <= 12 ? 2 : 3) : (n <= 4 ? 1 : n <= 10 ? 2 : n <= 16 ? 3 : 4); }
+function roadLayout(n, W, H, wide) {
+  const lanes = roadLanes(n, wide);
+  // 가로 기준(A=길이 방향, B=줄 방향)으로 만든 뒤 좁은 판이면 x·y를 바꾼다
+  const A = wide ? W : H, B = wide ? H : W;
+  const endPad = lanes === 1 ? 70 : Math.min(130, A * .14), turn = endPad * .75;
+  const sidePad = lanes === 1 ? B / 2 : Math.min(wide ? 88 : 60, B * (wide ? .26 : .16));
+  const gap = lanes === 1 ? 0 : (B - 2 * sidePad) / (lanes - 1);
+  const segs = [];   // [kind, ...pts] 가로 기준 좌표
+  const P = (a, b) => wide ? `${a.toFixed(1)} ${b.toFixed(1)}` : `${b.toFixed(1)} ${a.toFixed(1)}`;
+  let d = '';
+  for (let r = 0; r < lanes; r++) {
+    const y = lanes === 1 ? B / 2 : sidePad + r * gap, fwd = r % 2 === 0;
+    const a0 = fwd ? endPad : A - endPad, a1 = fwd ? A - endPad : endPad;
+    const ext = wide ? 40 : 18;
+    if (r === 0) d += `M${P(a0 - (fwd ? ext : -ext), y)} L${P(a0, y)}`;
+    if (lanes === 1) {
+      const k = Math.max(2, Math.round((A - 2 * endPad) / 220)), amp = Math.min(60, B * .22);
+      for (let i = 0; i < k; i++) {
+        const p = a0 + (a1 - a0) * i / k, q = a0 + (a1 - a0) * (i + 1) / k, w = (i % 2 ? 1 : -1) * amp;
+        d += ` C${P(p + (q - p) * .35, y + w)} ${P(p + (q - p) * .65, y + w)} ${P(q, y)}`;
+      }
+    } else {
+      const w = Math.min(22, gap * .12);
+      d += ` C${P(a0 + (a1 - a0) * .3, y - w)} ${P(a0 + (a1 - a0) * .7, y + w)} ${P(a1, y)}`;
+    }
+    if (r < lanes - 1) { const t = fwd ? turn : -turn; d += ` C${P(a1 + t, y)} ${P(a1 + t, y + gap)} ${P(a1, y + gap)}`; }
+    else d += ` L${P(a1 + (fwd ? ext : -ext), y)}`;
+  }
+  return { d, wide };
+}
+
 function renderStones(home, track) {
   const tr = L.TRACKS[track], zone = Island.zoneOf(track), next = todayLevels()[0] || null;
   const passed = state.progress.passed, lvs = tr.levels;
-  const hereIdx = Math.max(0, lvs.findIndex(lv => !passed[lv] && !isSkippedByStart(lv) && L.isLevelUnlocked(lv, passed)));
-  const here = lvs.findIndex(lv => !passed[lv] && !isSkippedByStart(lv) && L.isLevelUnlocked(lv, passed)) === -1 ? null : lvs[hereIdx];
-  if (stoneAt[track] == null || stoneAt[track] >= lvs.length) stoneAt[track] = here ? hereIdx : lvs.length - 1;
+  const hereIdx = lvs.findIndex(lv => !passed[lv] && !isSkippedByStart(lv) && L.isLevelUnlocked(lv, passed));
+  const here = hereIdx === -1 ? null : lvs[hereIdx];
   const doneN = lvs.filter(lv => passed[lv] || isSkippedByStart(lv)).length;
   home.querySelectorAll('.stone-pop').forEach(e => e.remove());
   const pop = document.createElement('div');
   pop.className = 'stone-pop';
   pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-modal', 'true');
   const page = document.createElement('div');
-  page.className = 'stone-page';
+  page.className = 'stone-page road-page';
   pop.appendChild(page);
+  const goal = here && next && L.trackOf(next) === track ? goalHTML(next) : '';
   page.innerHTML = `
     <div class="stone-head">
       <div class="stone-title">${zone ? `<img src="${Island.SRC[zone.id]}" alt="" draggable="false">` : ''}
-        <div><b>${tr.letter} ${zone ? zone.name : ''}</b><span>${tr.label} · ${doneN}/${lvs.length}</span></div></div>
+        <div><b>${tr.letter} ${zone ? zone.name : ''}</b><span>${lvs.length}개 중 ${doneN}개 건넜어요${doneN ? ' ★' : ''}</span></div></div>
       <button type="button" class="stone-x" data-act="island" aria-label="섬으로 돌아가기">✕</button></div>
-    ${next && L.trackOf(next) === track ? `<div class="stone-goal">${goalHTML(next)}</div>` : ''}
-    <div class="stone-way">
-      <button type="button" class="stone-nav" data-dir="-1" aria-label="앞 레벨">◀</button>
-      <div class="stone-track" tabindex="0" aria-label="${tr.letter} 레벨 징검다리"></div>
-      <button type="button" class="stone-nav" data-dir="1" aria-label="다음 레벨">▶</button>
-    </div>
-    <div class="stone-dots" aria-hidden="true"></div>
-    ${here ? `<button type="button" class="stone-start" data-act="start">🔥 ${L.levelName(here)} 하러 가기</button>` : ''}`;
+    <div class="road-board" aria-label="${tr.letter} 레벨 길"></div>
+    <div class="road-info">${here
+      ? `<div class="road-name"><b>${L.levelName(here)}</b> ${escHTML(L.LEVEL_CONFIGS[here].label)}${goal ? `<div class="road-goal">${goal}</div>` : ''}</div>
+         <button type="button" class="stone-start" data-act="start">🔥 시작</button>`
+      : `<div class="road-name"><b>🏁 다 건넜어요!</b> 받침대를 누르면 다시 풀 수 있어요</div>`}</div>`;
   home.appendChild(pop);
-  const close = () => { state.islView = null; pop.remove(); document.removeEventListener('keydown', onEsc); };
+  const board = page.querySelector('.road-board');
+  const close = () => { state.islView = null; pop.remove(); document.removeEventListener('keydown', onEsc); window.removeEventListener('resize', draw); };
   const onEsc = e => { if (!pop.isConnected) { document.removeEventListener('keydown', onEsc); return; } if (e.key === 'Escape') close(); };
   document.addEventListener('keydown', onEsc);
   page.querySelector('[data-act=island]').onclick = close;
@@ -873,39 +903,36 @@ function renderStones(home, track) {
   if (st) st.onclick = () => selectLevel(here);
   pop.onclick = e => { if (e.target === pop) close(); };   // 바깥(섬)을 누르면 닫힘
 
-  const stoneHTML = (i, pos) => {
-    const lv = lvs[i], done = !!passed[lv], skipped = !done && isSkippedByStart(lv), open = L.isLevelUnlocked(lv, passed);
-    const cls = lv === here ? 'now' : done ? 'done' : skipped ? 'skip' : open ? 'open' : 'lock';
-    const g = L.LEVEL_CONFIGS[lv].group, newGroup = i === 0 || L.LEVEL_CONFIGS[lvs[i - 1]].group !== g;
-    return `<div class="stone-cell p${pos}">
-      <div class="stone-sign${newGroup ? '' : ' empty'}">${newGroup ? (L.GROUP_LABELS[g] || '') : ''}</div>
-      <div class="stone-spot">${lv === here ? `<span class="stone-me">${myImg('av-face')}</span>` : ''}
-        <button class="stone ${cls}" type="button" data-lv="${lv}" title="${escHTML(L.LEVEL_CONFIGS[lv].label)}">
-          <span class="stone-n">${L.levelName(lv)}</span><span class="stone-s">${done ? '✓' : skipped ? '⤼' : open ? '' : '🔒'}</span></button></div>
-      <div class="stone-l">${escHTML(L.LEVEL_CONFIGS[lv].label)}</div></div>`;
-  };
-  const trackEl = page.querySelector('.stone-track'), dots = page.querySelector('.stone-dots');
-  const draw = dir => {
-    const c = stoneAt[track], cells = [];
-    for (let k = -STONE_SPAN; k <= STONE_SPAN; k++) {
-      const i = c + k;
-      if (i < 0) cells.push(`<div class="stone-cell p${k} edge">${k === -1 ? '<div class="stone-flag">🚩<span>출발</span></div>' : ''}</div>`);
-      else if (i >= lvs.length) cells.push(`<div class="stone-cell p${k} edge">${i === lvs.length ? '<div class="stone-flag">🏁<span>도착</span></div>' : ''}</div>`);
-      else cells.push(stoneHTML(i, k));
-    }
-    trackEl.innerHTML = `<div class="stone-row${dir ? (dir > 0 ? ' from-r' : ' from-l') : ''}">${cells.join('')}</div>`;
-    trackEl.querySelectorAll('.stone[data-lv]').forEach(b => { b.onclick = () => selectLevel(b.dataset.lv); });
-    page.querySelector('[data-dir="-1"]').disabled = c <= 0;
-    page.querySelector('[data-dir="1"]').disabled = c >= lvs.length - 1;
-    dots.innerHTML = lvs.map((lv, i) => `<i class="${i === c ? 'on' : ''}${lv === here ? ' now' : ''}${passed[lv] ? ' done' : ''}"></i>`).join('');
-  };
-  const move = d => { const n = Math.max(0, Math.min(lvs.length - 1, stoneAt[track] + d)); if (n !== stoneAt[track]) { stoneAt[track] = n; draw(d); } };
-  page.querySelectorAll('.stone-nav').forEach(b => { b.onclick = () => move(Number(b.dataset.dir)); });
-  trackEl.onkeydown = e => { if (e.key === 'ArrowRight') { e.preventDefault(); move(1); } if (e.key === 'ArrowLeft') { e.preventDefault(); move(-1); } };
-  let sx = null;
-  trackEl.addEventListener('touchstart', e => { sx = e.touches[0].clientX; }, { passive: true });
-  trackEl.addEventListener('touchend', e => { if (sx == null) return; const dx = e.changedTouches[0].clientX - sx; sx = null; if (Math.abs(dx) > 40) move(dx < 0 ? 1 : -1); });
-  draw(0);
+  function draw() {
+    if (!pop.isConnected) { window.removeEventListener('resize', draw); return; }
+    const wide = board.clientWidth >= 520;   // 폰처럼 좁으면 세로로 굽이치는 길
+    board.className = `road-board lanes-${roadLanes(lvs.length, wide)}${wide ? '' : ' tall'}`;
+    const W = board.clientWidth, H = board.clientHeight;
+    if (!W || !H) return;
+    const { d } = roadLayout(lvs.length, W, H, wide);
+    const ns = 'http://www.w3.org/2000/svg';
+    board.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true">
+      <path d="${d}" class="road-edge"/><path d="${d}" class="road-top"/><path d="${d}" class="road-mid"/></svg>`;
+    const mid = board.querySelector('.road-mid'), len = mid.getTotalLength(), ext = wide ? 40 : 18, s0 = ext + 30, s1 = len - ext - 30;
+    let html = '';
+    lvs.forEach((lv, i) => {
+      const t = lvs.length === 1 ? .5 : i / (lvs.length - 1), pt = mid.getPointAtLength(s0 + (s1 - s0) * t);
+      const done = !!passed[lv], skipped = !done && isSkippedByStart(lv), open = L.isLevelUnlocked(lv, passed);
+      const cls = lv === here ? 'now' : done ? 'done' : skipped ? 'skip' : open ? 'open' : 'lock';
+      const g = L.LEVEL_CONFIGS[lv].group, newGroup = i > 0 && L.LEVEL_CONFIGS[lvs[i - 1]].group !== g || (i === 0 && lvs.some(x => L.LEVEL_CONFIGS[x].group !== g));
+      html += `<div class="ped ${cls}" style="left:${pt.x.toFixed(1)}px;top:${pt.y.toFixed(1)}px">
+        ${newGroup ? `<span class="ped-sign">${L.GROUP_LABELS[g] || ''}</span>` : ''}
+        ${lv === here ? `<span class="stone-me">${myImg('av-face')}</span>` : ''}
+        <button type="button" class="ped-cap" data-lv="${lv}" title="${escHTML(L.LEVEL_CONFIGS[lv].label)}">
+          <span class="ped-n">${L.levelName(lv)}</span><i>${done ? '★' : skipped ? '⤼' : open ? '' : '🔒'}</i></button></div>`;
+    });
+    const e = mid.getPointAtLength(len);
+    html += `<div class="ped-flag" style="left:${e.x.toFixed(1)}px;top:${e.y.toFixed(1)}px">🏁</div>`;
+    board.insertAdjacentHTML('beforeend', html);
+    board.querySelectorAll('.ped-cap').forEach(b => { b.onclick = () => selectLevel(b.dataset.lv); });
+  }
+  window.addEventListener('resize', draw);
+  draw();
 }
 
 /** 레벨 카드 — 이름 · 짧은 설명 · 푼 예시 하나 · 최근 문제 점 · 도전 버튼 */

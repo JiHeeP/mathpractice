@@ -382,58 +382,52 @@ body.num-wide .app-shell{max-width:64rem}
 .stone-title img { width:56px; }
 .stone-title b { display:block; font-size:1.15rem; color:#0f172a; }
 .stone-title span { font-size:.8rem; color:#64748b; font-weight:700; }
-.stone-goal { background:#eff6ff; border-radius:14px; padding:6px 12px; }
-.stone-way { display:flex; align-items:center; gap:6px; border-radius:22px; padding:10px 6px; background: linear-gradient(#bae6fd, #a7f3d0 70%, #86efac); }
-.stone-nav { flex:none; width:40px; height:40px; border-radius:50%; background:#fff; color:#0e7490; font-size:1.1rem; font-weight:900; box-shadow:0 2px 6px rgba(0,0,0,.15); }
-.stone-nav:disabled { opacity:.3; }
-.stone-track { flex:1; min-width:0; overflow:hidden; outline:none; }
-.stone-row { display:grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items:end; position:relative; }
-/* 돌 사이를 잇는 물결 길 */
-.stone-row::before { content:''; position:absolute; left:4%; right:4%; bottom:62px; height:6px; border-radius:6px;
-  background: repeating-linear-gradient(90deg, rgba(255,255,255,.85) 0 14px, transparent 14px 26px); }
-.stone-row.from-r { animation: stoneFromR .28s ease-out; }
-.stone-row.from-l { animation: stoneFromL .28s ease-out; }
-@keyframes stoneFromR { from { transform: translateX(20%); opacity:.3; } }
-@keyframes stoneFromL { from { transform: translateX(-20%); opacity:.3; } }
-.stone-cell { position:relative; display:flex; flex-direction:column; align-items:center; gap:4px; min-width:0; }
-.stone-cell.p-2, .stone-cell.p2 { transform: scale(.82); opacity:.75; }
-.stone-sign { min-height:1.5rem; padding:2px 8px; border-radius:8px; background:#92400e; color:#fffbeb; font-size:.7rem; font-weight:800; box-shadow:0 2px 0 #78350f; white-space:nowrap; max-width:100%; overflow:hidden; text-overflow:ellipsis; }
-.stone-sign.empty { visibility:hidden; }
-.stone-spot { position:relative; padding-top:44px; }
-.stone-flag { margin-bottom:70px; font-size:1.8rem; display:flex; flex-direction:column; align-items:center; }
-.stone-flag span { font-size:.7rem; font-weight:800; color:#065f46; }
-.stone-l { font-size:.72rem; font-weight:700; color:#0f172a; background:rgba(255,255,255,.8); border-radius:8px; padding:2px 6px; text-align:center; min-height:2.4em; width:100%; }
-.stone { position:relative; flex:none; width:68px; height:52px; border-radius:50% / 46%; background:radial-gradient(circle at 40% 35%, #f8fafc, #cbd5e1 70%, #94a3b8);
-  box-shadow:0 5px 0 #64748b, 0 8px 10px rgba(0,0,0,.18); display:flex; flex-direction:column; align-items:center; justify-content:center; line-height:1; }
-.stone-n { font-weight:900; font-size:1rem; color:#1e293b; }
-.stone-s { font-size:.75rem; margin-top:2px; }
-.stone.done { background:radial-gradient(circle at 40% 35%, #ecfdf5, #6ee7b7 70%, #10b981); box-shadow:0 5px 0 #047857, 0 8px 10px rgba(0,0,0,.18); }
-.stone.done .stone-s { color:#065f46; font-weight:900; }
-.stone.skip { background:radial-gradient(circle at 40% 35%, #f8fafc, #e2e8f0); opacity:.8; }
-.stone.open { background:radial-gradient(circle at 40% 35%, #fff, #bfdbfe 70%, #60a5fa); box-shadow:0 5px 0 #2563eb, 0 8px 10px rgba(0,0,0,.18); }
-.stone.lock { opacity:.55; }
-.stone.now { width:84px; height:64px; background:radial-gradient(circle at 40% 35%, #fffbeb, #fcd34d 70%, #f59e0b); box-shadow:0 6px 0 #b45309, 0 0 0 6px rgba(253,224,71,.55), 0 10px 14px rgba(0,0,0,.2);
-  animation: stonePulse 1.6s ease-in-out infinite; }
-@keyframes stonePulse { 50% { box-shadow:0 6px 0 #b45309, 0 0 0 11px rgba(253,224,71,.25), 0 10px 14px rgba(0,0,0,.2); } }
-.stone-me { position:absolute; left:50%; top:0; transform:translateX(-50%); width:44px; height:44px; border-radius:50%; overflow:hidden; border:3px solid #f59e0b; background:#fff7ed; }
-.stone-dots { display:flex; flex-wrap:wrap; justify-content:center; gap:4px; }
-.stone-dots i { width:8px; height:8px; border-radius:50%; background:#cbd5e1; }
-.stone-dots i.done { background:#6ee7b7; }
-.stone-dots i.now { background:#f59e0b; }
-.stone-dots i.on { outline:2px solid #2563eb; outline-offset:1px; }
+/* 구불길 징검다리 */
+.road-page { width:min(980px, 100%) !important; gap:8px; }
+.road-board { position:relative; height:min(380px, calc(100vh - 290px)); min-height:220px; border-radius:20px; overflow:hidden;
+  background: radial-gradient(circle at 14% 22%, #a3e07a 0 7%, transparent 8%), radial-gradient(circle at 82% 74%, #a3e07a 0 6%, transparent 7%),
+    radial-gradient(circle at 58% 12%, #8fd16a 0 5%, transparent 6%), radial-gradient(circle at 36% 86%, #8fd16a 0 5%, transparent 6%), linear-gradient(160deg, #9be070, #6fbf4a); }
+.road-board svg { position:absolute; inset:0; }
+.road-board path { fill:none; stroke-linecap:round; stroke-linejoin:round; }
+.road-edge { stroke:#c98a1b; stroke-width:44; } .road-top { stroke:#f7c948; stroke-width:34; } .road-mid { stroke:rgba(255,255,255,.6); stroke-width:3; stroke-dasharray:2 16; }
+.ped { position:absolute; transform:translate(-50%, -62%); display:flex; flex-direction:column; align-items:center; z-index:2; }
+.ped-cap { width:56px; height:42px; border-radius:50% / 45%; display:flex; flex-direction:column; align-items:center; justify-content:center; line-height:1;
+  background:radial-gradient(ellipse at 50% 35%, #9e9e9e, #616161); color:#fff; box-shadow:0 7px 0 #424242, 0 9px 6px rgba(0,0,0,.25); }
+.ped-cap:active { transform:translateY(3px); }
+.ped-n { font-weight:900; font-size:.95rem; }
+.ped-cap i { font-style:normal; font-size:.7rem; color:#ffd54f; margin-top:2px; }
+.ped.done .ped-cap, .ped.skip .ped-cap { background:radial-gradient(ellipse at 50% 35%, #b57a37, #7a4a1c); box-shadow:0 7px 0 #3b220b, 0 9px 6px rgba(0,0,0,.25); }
+.ped.skip .ped-cap { opacity:.85; }
+.ped.open .ped-cap { background:radial-gradient(ellipse at 50% 35%, #a8c7f5, #3b6fd6); box-shadow:0 7px 0 #1e3a8a, 0 9px 6px rgba(0,0,0,.25); }
+.ped.now .ped-cap { width:78px; height:56px; background:radial-gradient(ellipse at 50% 35%, #fff3c4, #f59e0b); color:#7c2d12;
+  box-shadow:0 8px 0 #b45309, 0 0 0 6px rgba(255,255,255,.75), 0 0 30px #ffe082; animation: pedPulse 1.6s ease-in-out infinite; }
+.ped.now .ped-n { font-size:1.25rem; }
+@keyframes pedPulse { 50% { box-shadow:0 8px 0 #b45309, 0 0 0 10px rgba(255,255,255,.45), 0 0 40px #ffe082; } }
+.stone-me { position:relative; width:52px; height:52px; margin-bottom:-6px; border-radius:50%; overflow:hidden; border:3px solid #fff; background:#fff7ed;
+  box-shadow:0 3px 8px rgba(0,0,0,.3); z-index:1; animation: meHop 1.2s ease-in-out infinite; }
+@keyframes meHop { 50% { transform:translateY(-6px); } }
+.ped-sign { position:absolute; bottom:100%; margin-bottom:4px; white-space:nowrap; background:#7c4a1d; color:#fff; font-size:.7rem; font-weight:800;
+  padding:2px 7px; border-radius:6px; box-shadow:0 2px 0 #4a2a0e; }
+.ped.now .ped-sign { bottom:auto; top:100%; margin:10px 0 0; }
+.ped-flag { position:absolute; transform:translate(-30%, -80%); font-size:2rem; z-index:2; pointer-events:none; }
+.road-info { display:flex; align-items:center; gap:12px; padding:2px 4px; }
+.road-name { flex:1; min-width:0; font-size:1.05rem; font-weight:800; color:#0f172a; word-break:keep-all; }
+.road-name b { font-size:1.25rem; margin-right:4px; }
+.road-goal { margin-top:4px; font-size:.85rem; }
+.road-goal .goal { padding:2px 0; background:none; }
+.stone-start { flex:none; padding:12px 26px; border-radius:16px; background:#2563eb; color:#fff; font-size:1.2rem; font-weight:900; box-shadow:0 5px 0 #1e40af; }
+.stone-start:active { transform:translateY(2px); box-shadow:0 2px 0 #1e40af; }
+.road-board.lanes-1 { height:min(250px, calc(100vh - 290px)); }
+.road-board.lanes-2 { height:min(310px, calc(100vh - 290px)); }
+.road-board.tall { height:min(470px, calc(100vh - 300px)); }
+.road-board.tall .ped-sign { display:none; }
 @media (max-width: 560px) {
-  .stone-way { padding:8px 2px; gap:2px; }
-  .stone { width:46px; height:38px; } .stone.now { width:54px; height:44px; } .stone-n { font-size:.8rem; } .stone-s { font-size:.6rem; }
-  .stone-nav { width:30px; height:30px; font-size:.9rem; }
-  .stone-sign { font-size:.58rem; padding:1px 4px; }
-  .stone-me { width:36px; height:36px; } .stone-spot { padding-top:36px; }
-  .stone-row::before { bottom:auto; top:calc(1.5rem + 4px + 36px + 18px); }
-  .stone-l { display:none; }
-  .stone-cell.p0 .stone-l { display:block; position:absolute; top:100%; width:max-content; max-width:180px; margin-top:4px; z-index:1; }
-  .stone-track { padding-bottom:2.6em; }
+  .road-edge { stroke-width:36; } .road-top { stroke-width:28; }
+  .ped-cap { width:46px; height:34px; } .ped-n { font-size:.8rem; } .ped.now .ped-cap { width:60px; height:44px; } .ped.now .ped-n { font-size:1rem; }
+  .stone-me { width:40px; height:40px; } .ped-sign { font-size:.6rem; padding:1px 5px; }
+  .road-info { flex-direction:column; align-items:stretch; } .stone-start { width:100%; }
 }
-@media (prefers-reduced-motion: reduce) { .stone-row.from-r, .stone-row.from-l { animation:none; } }
-@media (prefers-reduced-motion: reduce) { .stone.now { animation:none; } }
+@media (prefers-reduced-motion: reduce) { .ped.now .ped-cap, .stone-me { animation:none; } }
 
 .ih-tip { position:absolute; left:10px; top:calc(100% + 6px); z-index:2; background:#1e293b; color:#fff; font-size:.8rem; font-weight:700; padding:5px 10px; border-radius:10px; }
 
@@ -552,11 +546,6 @@ body.num-wide .app-shell{max-width:64rem}
 .isl-open { font-style:normal; margin-left:4px; padding:0 6px; border-radius:999px; background:#16a34a; color:#fff; font-size:.85em; }
 .ih-links { display:flex; gap:8px; flex-wrap:wrap; justify-content:center; }
 .ih-links button { text-decoration:none; padding:4px 12px; border-radius:999px; background:rgba(255,255,255,.85); border:1.5px solid #7dd3fc; font-weight:800; }
-.stone-start { align-self:center; padding:10px 22px; border-radius:16px; background:#2563eb; color:#fff; font-size:1.05rem; font-weight:900; box-shadow:0 4px 0 #1e40af; }
-.stone-start:active { transform:translateY(2px); box-shadow:0 2px 0 #1e40af; }
-.stone.lock { opacity:1; background:radial-gradient(circle at 40% 35%, #f1f5f9, #cbd5e1 75%); box-shadow:0 4px 0 #94a3b8; }
-.stone.lock .stone-n { color:#475569; }
-.stone-l { word-break:keep-all; }
 /* 캐릭터 고르기 — 크롬북처럼 넓고 낮은 화면은 두 칸(왼쪽 미리보기·별명·버튼, 오른쪽 고르기) */
 @media (min-width: 900px) and (max-height: 820px) {
   #avatarScreen:not(.hidden) { display:grid; grid-template-columns: 15rem 1fr; column-gap:1.25rem; align-items:start; }
