@@ -1,7 +1,7 @@
 /* island.js — 반 공동 섬 (M1, 선생님 결정 2026-12-17 'A 반 공동 섬')
  *
  * 섬 하나에 구역 5개(a 기초 · b 분수·소수 기초 · c 분수의 곱셈 · d 소수의 곱셈 · e 넓이).
- * 반 보스를 쓰러뜨릴 때마다 다음 구역의 안개가 걷힌다(처음엔 a만). 안개는 그림만 — 학생은 안개 구역도 눌러 들어가 푼다. 다 열린 뒤에는 보스마다 장식이 하나씩 생긴다.
+ * 구역은 학생 본인의 진도로 열린다(a 다 건너면 b, … — 2026-12-18 선생님 요청). 반 보스를 쓰러뜨릴 때마다 장식이 하나씩 생긴다.
  * 새로 저장하는 것은 없다 — 쓰러뜨린 보스 수(Game.bossOf().killed)로만 그린다.
  * 학생 화면에는 내 캐릭터 하나만, 지금 푸는 트랙 구역에 선다(다른 학생 캐릭터·번호는 그리지 않음).
  * 그림은 선생님이 만든 v70 그림(img/island/*.webp).
@@ -38,36 +38,41 @@ const SRC = {};
 [BG, SHOP].concat(ZONES, REVIEW_ZONES, EXTRAS).forEach(z => { SRC[z.id] = IMG + z.id + '.webp'; });
 const src = id => SRC[id];
 
-/** 쓰러뜨린 보스 수 → 열린 구역 수(1~5) */
-const openCount = killed => Math.max(1, Math.min(ZONES.length, (Number(killed) || 0) + 1));
-/** 생긴 장식 수 */
-const extraCount = killed => Math.max(0, Math.min(EXTRAS.length, (Number(killed) || 0) - (ZONES.length - 1)));
-/** 다음 구역(또는 장식)까지 남은 보스 수 — 더 생길 것이 없으면 0 */
-function toNext(killed) {
-  const k = Number(killed) || 0;
-  if (openCount(k) < ZONES.length) return 1;
-  return extraCount(k) < EXTRAS.length ? 1 : 0;
-}
+/* 구역 열림은 '학생 본인의 진도'로 정한다(선생님 요청 2026-12-18): a 기초 마을을 다 건너면 b 분수 정원이 열리고, b → c → d → e 순서.
+ *   지금 푸는 트랙(levels.js currentTrack, a→b→c→d→e 순서와 같음)까지 열림. 다 끝낸 학생은 모두 열림.
+ * 반 보스는 섬 장식 담당 — 쓰러뜨릴 때마다 장식이 하나씩 생긴다(구역과는 상관없음). */
+/** 학생이 지금 푸는 트랙 → 열린 구역 수(1~5). 트랙이 없으면(다 끝냄) 5 */
+const reachOf = track => { const i = ZONES.findIndex(z => z.track === track); return i === -1 ? ZONES.length : i + 1; };
+/** 생긴 장식 수 = 쓰러뜨린 보스 수 */
+const extraCount = killed => Math.max(0, Math.min(EXTRAS.length, Number(killed) || 0));
+/** 다음 장식까지 남은 보스 수 — 더 생길 것이 없으면 0 */
+const toNext = killed => (extraCount(killed) < EXTRAS.length ? 1 : 0);
 /** 받침 있으면 '이', 없으면 '가' */
 const iGa = w => { const c = String(w).charCodeAt(String(w).length - 1) - 0xac00; return c >= 0 && c < 11172 && c % 28 ? '이' : '가'; };
-/** 한 줄 설명 — 학생 띠·교사 화면 공통 */
+/** 한 줄 설명(반 보스 → 장식) — 교사 화면 */
 function summary(killed) {
-  const open = openCount(killed), nextZone = ZONES[open];
-  // 안개는 '반 보상' 그림일 뿐 — 안개 낀 구역도 눌러서 풀 수 있다(학생들이 '잠겼다'고 읽어 2026-12-18 문구를 바꿈)
-  if (nextZone) return `구역 ${open}/${ZONES.length} 밝음 · 보스를 쓰러뜨리면 '${nextZone.name}'의 안개가 걷혀요`;
-  return extraCount(killed) < EXTRAS.length ? `모든 구역 밝음 · 보스를 쓰러뜨리면 새 장식이 생겨요` : '모든 구역과 장식이 열렸어요';
+  const ex = extraCount(killed);
+  return ex < EXTRAS.length ? `장식 ${ex}/${EXTRAS.length} · 보스를 쓰러뜨릴 때마다 섬에 장식이 하나씩 생겨요` : '장식이 모두 생겼어요';
+}
+/** 한 줄 설명(내 진도 → 구역) — 학생 섬 아래 띠 */
+function reachSummary(track) {
+  const r = reachOf(track), now = ZONES[r - 1], next = ZONES[r];
+  if (!next) return `구역 ${ZONES.length}/${ZONES.length} 모두 열림`;
+  return `구역 ${r}/${ZONES.length} 열림 · ${now.letter} ${now.name}${iGa(now.name)} 끝나면 '${next.name}'${iGa(next.name)} 열려요`;
 }
 
-/** 섬 지도 HTML. opts: { meTrack: 내 트랙 키, meImg: 내 캐릭터 <img> HTML, big: 교사 TV용, tap: 구역을 눌러 들어가기, shop: 상점 건물, shopOpen: 오늘 목표 달성(열림 표시) } */
+/** 섬 지도 HTML. opts: { meTrack: 내 트랙 키(열린 구역도 이걸로 정함 — 없으면 모두 열림), meImg: 내 캐릭터 <img> HTML, big: 교사 TV용, tap: 구역을 눌러 들어가기, shop: 상점 건물, shopOpen: 오늘 목표 달성(열림 표시) } */
 function mapHTML(killed, opts) {
-  const o = opts || {}, open = openCount(killed), ex = extraCount(killed);
+  const o = opts || {}, open = o.meTrack !== undefined ? reachOf(o.meTrack) : ZONES.length, ex = extraCount(killed);
   const pos = z => `left:${z.x}%;top:${z.y}%;width:${z.w}%`;
   const zones = ZONES.map((z, i) => {
     const lit = i < open, me = o.meTrack === z.track;   // 안개 낀 구역이어도 내가 거기서 풀고 있으면 선다
-    const tap = o.tap ? ` role="button" tabindex="0" aria-label="${z.letter} ${z.name} 들어가기" data-track="${z.track}"` : '';
+    const prev = ZONES[i - 1];
+    const tap = !o.tap ? '' : lit ? ` role="button" tabindex="0" aria-label="${z.letter} ${z.name} 들어가기" data-track="${z.track}"`
+      : ` role="button" tabindex="0" aria-label="${z.letter} ${z.name} 잠김" data-lock="${prev ? `${prev.letter} ${prev.name}${iGa(prev.name)} 끝나면 열려요` : ''}"`;
     return `<div class="isl-zone${lit ? '' : ' fog'}${o.tap ? ' tap' : ''}${me && o.meImg ? ' mine' : ''}" style="${pos(z)}" data-zone="${z.letter}"${tap}>
       <img src="${src(z.id)}" alt="" draggable="false">
-      <span class="isl-name">${me && o.meImg ? '📍 ' : ''}${z.letter} ${z.name}${lit || o.tap ? '' : ' 🌫️'}</span>
+      <span class="isl-name">${me && o.meImg ? '📍 ' : ''}${z.letter} ${z.name}${lit ? '' : ' 🔒'}</span>
       ${me && o.meImg ? `<span class="isl-me">${o.meImg}<i>나</i></span>` : ''}
     </div>`;
   }).join('');
@@ -87,5 +92,5 @@ function mapHTML(killed, opts) {
 
 const zoneOf = track => ZONES.concat(REVIEW_ZONES).find(z => z.track === track) || null;
 
-window.Island = { zoneOf, ZONES, REVIEW_ZONES, EXTRAS, SHOP, BG, SRC, openCount, extraCount, toNext, summary, mapHTML };
+window.Island = { zoneOf, ZONES, REVIEW_ZONES, EXTRAS, SHOP, BG, SRC, reachOf, extraCount, toNext, summary, reachSummary, mapHTML };
 })();

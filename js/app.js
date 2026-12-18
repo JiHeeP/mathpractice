@@ -852,11 +852,21 @@ function renderIslandHome(container) {
   home.style.setProperty("--isl-bg", `url("${new URL(Island.BG.src, location.href).href}")`);   // 변수의 url 은 css 파일 기준으로 풀리므로 절대 주소로
   home.innerHTML = `${islandTopHTML()}
     <div class="ih-map">${Island.mapHTML(killed, { meTrack: mine, meImg: figHTML({}, 'isl-fig'), tap: true, shop: shopOpen(), shopOpen: shopOpen() && canEditLook() })}</div>
-    <div class="ih-bottom"><div class="ih-sum">🏝️ ${Island.summary(killed)}</div>${todayGoHTML()}
+    <div class="ih-bottom"><div class="ih-sum">🏝️ ${Island.reachSummary(mine)}</div>${todayGoHTML()}
       <div class="ih-links"><button type="button" data-act="list">📋 레벨 목록으로 보기</button><button type="button" onclick="App.backToStudents()">🔢 다른 번호</button></div></div>`;
   document.body.appendChild(home);
   bindIslandCommon(home);
   home.querySelector('[data-act=list]').onclick = () => { state.islView = 'list'; renderLevelButtons(); window.scrollTo(0, 0); };
+  // 아직 안 열린 구역(내 진도 기준) — 누르면 '앞 구역이 끝나면 열려요' 말풍선만
+  home.querySelectorAll('.isl-zone[data-lock]').forEach(z => {
+    const tell = () => {
+      home.querySelectorAll('.isl-lock-tip').forEach(t => t.remove());
+      const tip = document.createElement('span'); tip.className = 'isl-lock-tip'; tip.textContent = '🔒 ' + z.dataset.lock;
+      z.appendChild(tip); setTimeout(() => tip.remove(), 2500);
+    };
+    z.onclick = tell;
+    z.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tell(); } };
+  });
   home.querySelectorAll('.isl-zone[data-track]').forEach(z => {
     const enter = () => { state.islView = z.dataset.track; renderStones(home, z.dataset.track); };
     z.onclick = enter;

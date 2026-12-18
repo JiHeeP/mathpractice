@@ -543,10 +543,10 @@ body.num-wide .app-shell{max-width:64rem}
 .isl-me { width:46%; }
 .isl-zone.mine .isl-name { background:#f59e0b; color:#fff; }
 .isl-zone.fog .isl-name { background:rgba(30,41,59,.78); color:#f1f5f9; }
-/* 학생 섬(누를 수 있는 지도)에서는 안개를 옅게 — 진한 안개는 '잠김'으로 읽혀 기초 마을만 되는 줄 알았다(2026-12-18) */
-.isl-zone.fog.tap img { filter: grayscale(.55) brightness(1.08) drop-shadow(0 3px 3px rgba(0,0,0,.25)); opacity:.85; }
-.isl-zone.fog.tap .isl-name { background:rgba(255,255,255,.88); color:#334155; }
 .isl-zone.mine.fog .isl-name { background:#f59e0b; color:#fff; }
+/* 잠긴 구역을 눌렀을 때 뜨는 말풍선 — 'a 기초 마을이 끝나면 열려요' */
+.isl-lock-tip { position:absolute; left:50%; bottom:calc(100% - 10px); transform:translateX(-50%); z-index:6; white-space:nowrap; padding:6px 12px; border-radius:12px;
+  background:#1e293b; color:#fff; font-size:clamp(.7rem, 2.2vw, .95rem); font-weight:800; box-shadow:0 3px 10px rgba(0,0,0,.3); pointer-events:none; }
 .isl-open { font-style:normal; margin-left:4px; padding:0 6px; border-radius:999px; background:#16a34a; color:#fff; font-size:.85em; }
 .ih-links { display:flex; gap:8px; flex-wrap:wrap; justify-content:center; }
 .ih-links button { text-decoration:none; padding:4px 12px; border-radius:999px; background:rgba(255,255,255,.85); border:1.5px solid #7dd3fc; font-weight:800; }
