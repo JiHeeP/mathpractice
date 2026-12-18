@@ -17,6 +17,13 @@ const PASS_DMG = 1, CHIP_DMG = 0.3, CHIP_NEED = 10;
 const DEFAULT_COEFS = [1, 1.1, 1.3, 1.6, 2, 2.5, 3, 4];
 const BOSSES = [['🦑', '꼴뚜기 대장'], ['👾', '외계 대장'], ['🐢', '거북 대왕'], ['🦀', '집게 장군'],
                 ['🦈', '상어 선장'], ['🐊', '악어 대왕'], ['🦖', '공룡 대장'], ['🐲', '용 대왕']];
+/** 보스 그림이 생기면 단계 번호를 여기에 적는다 — img/boss/boss_N.webp(보통)·boss_N_hurt.webp(아파함).
+ *  적힌 번호가 없으면 위의 이모지 기호로 그린다(아파하는 장면은 흔들림·빨간 번쩍·숫자 튀기로). */
+const BOSS_ART = [];
+function bossArt(stage, hurt) {
+  const n = ((stage - 1) % BOSSES.length) + 1;
+  return BOSS_ART.includes(n) ? `img/boss/boss_${n}${hurt ? '_hurt' : ''}.webp` : '';
+}
 const r2 = v => Math.round(v * 100) / 100;
 
 /** i번째(0부터) 보스의 계수 — 표를 넘어가면 마지막 값에서 1씩 커진다 */
@@ -420,7 +427,7 @@ function backupCSV(backup) {
 }
    // 8등교일 넘게 버티면 '계수 낮추기', 2등교일 안에 쓰러지면 '계수 올리기' 안내
 
-window.Game = { PASS_DMG, CHIP_DMG, CHIP_NEED, DEFAULT_COEFS, BOSSES, STALL_DAYS, FAST_DAYS, coefAt, hpAt, isOn, isExcluded, damageOf, bossOf, resolveKills, fmt, parseExclude,
+window.Game = { PASS_DMG, CHIP_DMG, CHIP_NEED, DEFAULT_COEFS, BOSSES, BOSS_ART, bossArt, STALL_DAYS, FAST_DAYS, coefAt, hpAt, isOn, isExcluded, damageOf, bossOf, resolveKills, fmt, parseExclude,
                 parseCoefs, mergeCoefs, stageStartTs, schoolDaysSince,
                 COIN_PASS, COIN_PER_CORRECT, COIN_DAY_MAX, COIN_KILL, COIN_GIFT, coinsOf,
                 GRADES, MULT_CAP, COSTUMES, costumeOf, multOf, PETS, PET_BONUS, PET_ADULT_BONUS, PET_STAGE_DAYS, PET_STAGE_KO, petOf, itemOf, petStage, petSrc, petBonus, petDays, DECORS, DECOR_BONUS, decorOf, shopOf, balanceOf, buyCheck, afterBuy, CST_SET, costumeSrc,

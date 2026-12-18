@@ -256,13 +256,22 @@ function showBoss(r) {
     const shown = killed ? before : boss, hp = killed ? 0 : boss.hp;
     const why = ev.pass && ev.chip ? '통과 + 오늘 10문제' : ev.pass ? '레벨 통과' : '오늘 10문제 맞힘';
     const multTxt = ev.mult > 1 ? ` · 코스튬 ×${Game.fmt(ev.mult)}` : '';
+    const pct = v => Math.max(0, Math.min(100, (v / shown.max) * 100));
+    const art = Game.bossArt(shown.stage, true);
     box.innerHTML = `<div class="boss-hit">
+      <div class="boss-stage${killed ? ' ko' : ''}" aria-hidden="true">
+        <div class="boss-fig">${art ? `<img src="${art}" alt="" draggable="false">` : `<span class="boss-emo">${shown.icon}</span>`}<span class="boss-ouch">${killed ? '💫' : '💢'}</span></div>
+        <span class="boss-dmg">−${Game.fmt(ev.dmg)}</span>
+      </div>
       <div class="boss-hit-k"><span aria-hidden="true">${shown.icon}</span> ${shown.name}에게 <b>−${Game.fmt(ev.dmg)}</b> <span class="boss-hit-why">${why}${multTxt}</span></div>
-      <div class="boss-hp"><i style="width:${Math.max(0, Math.min(100, (hp / shown.max) * 100))}%"></i></div>
+      <div class="boss-hp"><i style="width:${pct(before.hp)}%"></i></div>
       <div class="boss-num">${killed ? `🎉 쓰러뜨렸어요! 다음 보스 ${boss.icon} ${boss.name} 등장` : `남은 체력 <b>${Math.ceil(hp)}</b> / ${shown.max}`}</div>
       ${lastHitHTML(b, r.ts)}
       ${cHTML}
     </div>`;
+    // 체력 막대는 깎이기 전에서 시작해 맞는 순간 줄어든다
+    const bar = box.querySelector('.boss-hp i');
+    if (bar) setTimeout(() => { bar.style.width = pct(hp) + '%'; }, 450);
   }).catch(e => console.warn('반 보스 표시 실패', e));
 }
 
