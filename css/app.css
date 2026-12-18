@@ -654,3 +654,11 @@ body.num-wide .app-shell{max-width:64rem}
 .wr-a { display:flex; flex-wrap:wrap; gap:.3rem .9rem; font-size:.95rem; }
 .wr-mine { color:#b91c1c; font-weight:700; }
 .wr-ans { color:#047857; font-weight:900; }
+/* 교사 '오늘' 탭 살펴볼 점(B안 ③) */
+.today-cards .tc-look { background:#fef3c7; } .today-cards .tc-look b { color:#b45309; }
+.td-look { display:inline-block; margin:0 .25rem .15rem 0; padding:.1rem .5rem; border-radius:999px; font-size:.75rem; font-weight:800; white-space:nowrap; }
+.td-look-quit { background:#fee2e2; color:#b91c1c; }
+.td-look-stuck { background:#fef3c7; color:#92400e; }
+.td-look-fix { background:#dcfce7; color:#047857; }
+tr.td-row-look { background:#fffbeb; }
+.td-looks { margin-top:.25rem; display:flex; flex-direction:column; align-items:center; gap:.15rem; } .td-looks .td-look { margin:0; }
