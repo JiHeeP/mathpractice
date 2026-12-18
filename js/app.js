@@ -852,12 +852,10 @@ function renderIslandHome(container) {
   home.innerHTML = `${islandTopHTML()}
     <div class="ih-map">${Island.mapHTML(killed, { meTrack: mine, meImg: figHTML({}, 'isl-fig'), tap: true, shop: shopOpen(), shopOpen: shopOpen() && canEditLook() })}</div>
     <div class="ih-bottom"><div class="ih-sum">🏝️ ${Island.summary(killed)}</div>${todayGoHTML()}
-      <div class="ih-links"><button type="button" data-act="review">📚 ${L.TRACKS.review.letter} ${L.TRACKS.review.label}</button><button type="button" data-act="list">📋 레벨 목록으로 보기</button><button type="button" onclick="App.backToStudents()">🔢 다른 번호</button></div></div>`;
+      <div class="ih-links"><button type="button" data-act="list">📋 레벨 목록으로 보기</button><button type="button" onclick="App.backToStudents()">🔢 다른 번호</button></div></div>`;
   document.body.appendChild(home);
   bindIslandCommon(home);
   home.querySelector('[data-act=list]').onclick = () => { state.islView = 'list'; renderLevelButtons(); window.scrollTo(0, 0); };
-  // 복습 줄은 섬 구역이 없다 — 아래 띠 버튼으로 같은 구불길 팝업을 연다
-  home.querySelector('[data-act=review]').onclick = () => { state.islView = 'review'; renderStones(home, 'review'); };
   home.querySelectorAll('.isl-zone[data-track]').forEach(z => {
     const enter = () => { state.islView = z.dataset.track; renderStones(home, z.dataset.track); };
     z.onclick = enter;

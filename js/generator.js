@@ -722,6 +722,15 @@ function generateChoiceSet(level, count) {
 
 /** 복습(R1·R2) 한 판 — blueprint 순서(단원 순서) 그대로. 문제마다 단원 이름(unit)을 붙인다.
  *  바로 앞 문제와 똑같은 문제가 나오면 다시 뽑는다(quiz.js 는 단원이 붙은 문제는 건너뛰지 않으므로 순서가 안 밀린다) */
+/** 복습 힌트 — 유형마다 한두 문장(답은 알려 주지 않고 푸는 순서만). 생성기가 q.hint 를 주면 그것을 쓴다 */
+const REVIEW_HINTS = {
+  'lcm': '큰 수의 배수를 차례로 써 봐요. 작은 수로도 나누어떨어지는 첫 수가 최소공배수예요.',
+  'common-denom': '두 분모의 최소공배수를 공통분모로 해요. 분모에 곱한 수만큼 분자에도 곱해요.',
+  'diff-add1': '통분 → 분자끼리 더하기 → 약분. 1보다 크면 대분수로 바꿔요.',
+  'diff-sub': '통분 → 분자끼리 빼기 → 기약분수로 약분해요.',
+  'mixed-add': '자연수끼리, 분수끼리 더해요. 분수는 먼저 통분해요.',
+  'mixed-sub': '분수끼리 뺄 수 없으면 자연수에서 1을 빌려 와요(받아내림).'
+};
 function blueprintSet(cfg) {
   let last = '';
   return cfg.blueprint.map(slot => {
@@ -730,7 +739,7 @@ function blueprintSet(cfg) {
     let q;
     for (let k = 0; k < 6; k++) { q = gen(); if (q.display !== last) break; }
     last = q.display;
-    return Object.assign(q, { unit: `${slot.u}단원 ${cfg.units[slot.u - 1]}`, u: slot.u, t: slot.t });
+    return Object.assign(q, { unit: `${slot.u}단원 ${cfg.units[slot.u - 1]}`, u: slot.u, t: slot.t, hint: q.hint || REVIEW_HINTS[slot.t] || '' });
   });
 }
 

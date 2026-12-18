@@ -11,13 +11,14 @@ const S = {
   justPassed: false,  // 이번 도전 중에 통과했는가
   passedEarly: false, // 통과 기준을 채워 20문제 전에 판을 끝냈는가 (점수 없이 통과만 기록)
   failedOut: false,   // 기초 레벨에서 틀린 개수가 한도를 넘어 판이 끝났는가 → '다시 하기'
-  runRule: false      // 기초 레벨: 앞 판과 이어 붙이지 않고 이 판 안에서만 판정
+  runRule: false,     // 기초 레벨: 앞 판과 이어 붙이지 않고 이 판 안에서만 판정
+  hints: 0            // 이 판에서 쓴 힌트 수(복습 레벨, 한 판에 cfg.hints 번까지)
 };
 
 function start(level, mode, cfg, engine, onExit) {
   S.level = level; S.mode = mode; S.cfg = cfg; S.engine = engine; S.onExit = onExit;
   S.solved = 0; S.correct = 0; S.incorrect = 0; S.overtime = false; S.saved = false;
-  S.seq = ''; S.justPassed = false; S.passedEarly = false; S.failedOut = false;
+  S.seq = ''; S.hints = 0; S.justPassed = false; S.passedEarly = false; S.failedOut = false;
   S.runRule = Levels.isRunRule(level);
   S.recent = mode === 'challenge' && !S.runRule ? App.recentOf(level).slice() : [];
   S.wasPassed = App.isPassed(level);
@@ -200,6 +201,7 @@ function buildPayload() {
   const m = isChallenge() && typeof App !== 'undefined' && Number(App.mult) > 1 ? { mult: Number(App.mult) } : {};
   const over = isChallenge() && (S.overtime || dur > S.timeLimit);
   const seq = isChallenge() && S.seq ? { seq: S.seq } : {};
+  if (S.hints) seq.hints = S.hints;   // 힌트를 쓴 판만 기록(교사 화면용). 통과 판정에는 쓰지 않는다
   return Object.assign(seq, m, {
     studentNo: App.studentNo,
     level: S.level,

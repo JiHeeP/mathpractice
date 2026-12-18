@@ -86,6 +86,7 @@ function genCalc(paren) {
       .filter(v => v !== null && v !== ans);
     if (!traps.length) continue;                                          // 실수하면 값이 달라지는 식만 (순서가 중요한 식)
     return {
+      hint: paren ? '( ) 안을 가장 먼저! 그다음 × ÷, 마지막에 + − 를 앞에서부터 계산해요.' : '× ÷ 를 먼저, + − 는 나중에 계산해요. 앞에서부터 차례로 하면 틀려요.',
       display: eqQ(showTokens(tokens)),
       choices: finalize(intC(ans, true), ints([...traps, ans + 10, ans - 10, ans + 1], ans), nearInt(ans, 9))
     };
@@ -100,6 +101,7 @@ function genGcd() {
   const a = g * m, b = g * n, small = [];
   for (let k = 1; k < g; k++) if (g % k === 0) small.push(k);           // 공약수지만 '가장 큰' 것이 아님
   return {
+    hint: '두 수를 모두 나누어떨어지게 하는 수(공약수) 중에서 가장 큰 수예요.',
     display: eqQ(`${num(a)}<span class="q-mid">${josa(a, '과', '와')}</span>${num(b)}<span class="q-mid">의 최대공약수</span>`),
     choices: finalize(intC(g, true), ints([pick(small), lcm(a, b) <= 999 ? lcm(a, b) : null, g * 2, Math.min(a, b)], g), nearInt(g, 3))
   };
@@ -112,6 +114,7 @@ function genFactorMultiple() {
     let x; do { x = randInt(3, Math.min(N - 1, 30)); } while (N % x === 0);
     const wrong = shuffle(divs).slice(0, 3);
     return {
+      hint: `${N}${josa(N, '을', '를')} 나누었을 때 나머지가 생기는 수를 찾아요.`,
       display: cap(`<b>${N}</b>의 <b>약수가 아닌</b> 것은?`),
       choices: finalize(intC(x, true), wrong.map(v => intC(v, false)), () => null)
     };
@@ -120,6 +123,7 @@ function genFactorMultiple() {
   const wrong = [pick([m + 1, m - 1])];                                    // 배수 바로 옆 수
   while (wrong.length < 3) { const v = randInt(10, 99); if (v % k && wrong.indexOf(v) === -1) wrong.push(v); }
   return {
+    hint: `${k}로 나누어떨어지는 수가 ${k}의 배수예요.`,
     display: cap(`<b>${k}</b>의 <b>배수</b>인 것은?`),
     choices: finalize(intC(m, true), ints(wrong, m), () => null)
   };
@@ -140,6 +144,7 @@ function genCorrTable() {
   const ans = r.f(N);
   const other = r.kind === '*' ? N + r.k : N * r.k;                       // 규칙을 반대로(× ↔ +) 쓴 값
   return {
+    hint: '△가 ○보다 몇 큰지, 또는 ○의 몇 배인지 표에서 먼저 찾아요.',
     display: `<div class="corr-q">${corrTable(r, xs)}</div>${cap(`○가 <b>${N}</b>일 때 △는?`)}`,
     choices: finalize(intC(ans, true), ints([other, r.f(N - 1), r.f(N + 1), ans + r.k], ans), nearInt(ans, 4))
   };
@@ -153,6 +158,7 @@ function genCorrRule() {
     ? [`△ = ○ + ${r.k - 1}`, `○ = △ × ${r.k}`, `△ = ○ × ${r.k + 1}`, `△ = ○ + ${r.k}`]
     : [`△ = ○ × ${r.k + 1}`, `○ = △ + ${r.k}`, `△ = ○ + ${r.k + 1}`, `△ = ○ × ${r.k}`];
   return {
+    hint: '표의 모든 칸에 맞아야 해요. 첫 칸만 보지 말고 ○에 2, 3, 4를 넣어 확인해요.',
     display: `<div class="corr-q">${corrTable(r, xs)}</div>${cap('○와 △의 대응 관계를 식으로 나타내면?')}`,
     choices: finalize(ruleC(right, true), traps.filter(t => !/[+×] 1$/.test(t) && t !== right).map(t => ruleC(t, false)), () => null)
   };
@@ -170,6 +176,7 @@ function genReduce() {
     n + 1 < d ? fracC(F(n + 1, d), false) : null
   ].filter(Boolean);
   return {
+    hint: '분자와 분모를 둘의 최대공약수로 나눠요. 더 나눌 수 없을 때까지!',
     display: `${cap('<b>기약분수</b>로 나타내면?')}${fracHTML(F(n * g, d * g))}`,
     choices: finalize(fracC(ans, true), cands, () => { const dd = randInt(2, 12), f = F(coprimeNumer(dd), dd); return eqValue(f, ans) ? null : fracC(f, false); })
   };
@@ -188,6 +195,7 @@ function genCmpFrac() {
     if (val(sorted[3]) - val(sorted[2]) < 0.03 || val(sorted[1]) - val(sorted[0]) < 0.03) continue;   // 너무 붙은 것은 빼기
     const ans = big ? sorted[3] : sorted[0];
     return {
+      hint: '분모를 같게(통분) 만든 뒤 분자를 비교해요. 분자가 같으면 분모가 작을수록 커요.',
       display: cap(`<b>가장 ${big ? '큰' : '작은'}</b> 분수는?`),
       choices: finalize(fracC(ans, true), fs.filter(f => f !== ans).map(f => fracC(f, false)), () => null)
     };
@@ -210,7 +218,8 @@ function genCmpFracDec() {
     if (s[3].v - s[2].v < 0.02) continue;
     const top = s[3];
     top.c = Object.assign({}, top.c, { correct: true });
-    return { display: cap('<b>가장 큰</b> 수는?'), choices: shuffle(items.map(x => x.c)) };
+    return { hint: '분수를 소수로 바꿔 비교해요. 분모를 10이나 100으로 만들어요(예: 3/4 = 75/100 = 0.75).',
+      display: cap('<b>가장 큰</b> 수는?'), choices: shuffle(items.map(x => x.c)) };
   }
 }
 
@@ -234,6 +243,7 @@ function genPerimeter() {
   }
   const withU = v => C(`<span class="qc-num">${v}</span> ${u}`, 'i' + v, v === ans);
   return {
+    hint: '둘레는 모든 변의 길이를 더한 것이에요. 정다각형은 (한 변) × (변의 수).',
     display: cap(`${text}는 몇 ${u}인가요?`),
     choices: finalize(withU(ans), traps.filter(v => v > 0 && v !== ans).map(withU), () => { const v = ans + pick([-1, 1]) * randInt(1, 6); return v > 0 && v !== ans ? withU(v) : null; })
   };
@@ -252,7 +262,10 @@ function genArea() {
     trap: () => [(d.a + d.b) * d.h, half((d.a + d.b) * d.side), d.a * d.b]
   }[q.shape]();
   const withU = v => C(`<span class="qc-num">${v}</span> ${unit}`, 'i' + v, v === ans);
+  const HINT = { rect: '(가로) × (세로)', square: '(한 변) × (한 변)', para: '(밑변) × (높이) — 높이는 점선이에요',
+    tri: '(밑변) × (높이) ÷ 2 — 높이는 점선이에요', rhom: '(한 대각선) × (다른 대각선) ÷ 2', trap: '(윗변 + 아랫변) × (높이) ÷ 2' };
   return {
+    hint: `${AREA_NAMES[q.shape]}의 넓이 = ${HINT[q.shape]}`,
     display: q.display,
     choices: finalize(withU(ans), traps.filter(v => Number.isInteger(v) && v > 0 && v !== ans).map(withU),
       () => { const v = ans + pick([-1, 1]) * randInt(2, 12); return v > 0 && v !== ans ? withU(v) : null; })

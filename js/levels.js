@@ -47,7 +47,7 @@ const TRACKS = Object.freeze({
   dmul:  { letter: 'd', label: '소수의 곱셈', levels: DMUL_ORDER, open: false },
   area:  { letter: 'e', label: '도형의 넓이', levels: AREA_ORDER, open: false },
   // extra: '지금 트랙 하나만 보임'(2026-11-20)의 예외 — 지금 트랙과 함께 늘 보인다
-  review: { letter: 'f', label: '5학년 복습', levels: REVIEW_ORDER, open: true, extra: true }
+  review: { letter: 'f', label: '1학기 복습', levels: REVIEW_ORDER, open: true, extra: true }
 });
 const TRACK_KEYS = ['basic', 'frac', 'fmul', 'dmul', 'area', 'review'];
 /** 모든 레벨 (트랙 순서대로) */
@@ -336,7 +336,7 @@ const R1_BP = bp([
 const RTHEME = {bg:'bg-amber-50', border:'border-amber-200', hbg:'hover:bg-amber-100', lbl:'text-amber-800', descCls:'text-amber-600'};
 const REVIEW_CONFIGS = {
   R1: { group:'r-1', engine:'choice', type:'review', blueprint:R1_BP, units:REVIEW_UNITS.R1, sem:1,
-        chalQ:R1_BP.length, chalTime:R1_BP.reduce((s, x) => s + REVIEW_SEC[x.t], 0), open:true, fullRun:true,
+        chalQ:R1_BP.length, chalTime:R1_BP.reduce((s, x) => s + REVIEW_SEC[x.t], 0), open:true, fullRun:true, hints:2,
         label:'1학기 종합', desc:'1학기 6단원을 차례로 — 단원마다 2~4문제, 4지선다', theme:RTHEME }
 };
 Object.assign(LEVEL_CONFIGS, BASIC_CONFIGS, DMUL_CONFIGS, AREA_CONFIGS, REVIEW_CONFIGS);

@@ -37,6 +37,7 @@ console.log('한 판');
 const set = G.generateChoiceSet('R1', 20);
 check('20문제, 단원 순서 1→6', set.length === 20 && set.every((q, i) => i === 0 || q.u >= set[i - 1].u) && set[0].u === 1 && set[19].u === 6);
 check('단원 이름 띠', set[0].unit === '1단원 자연수의 혼합 계산' && set[19].unit === '6단원 다각형의 둘레와 넓이');
+check('힌트: 한 판 2번, 문제마다 힌트 문장', cfg.hints === 2 && set.every(q => typeof q.hint === 'string' && q.hint.length > 5 && !/undefined|NaN/.test(q.hint)));
 check('단원마다 2~4문제, 6단원 모두', [1, 2, 3, 4, 5, 6].every(u => { const n = set.filter(q => q.u === u).length; return n >= 2 && n <= 4; }));
 
 console.log('유형별 2,000문제');
