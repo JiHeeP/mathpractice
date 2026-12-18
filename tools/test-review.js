@@ -19,8 +19,8 @@ const check = (name, cond) => { console.log((cond ? '  ✔ ' : '  ✘ ') + name)
 console.log('트랙 · 규칙');
 const cfg = L.LEVEL_CONFIGS.R1;
 const R1s = L.TRACKS.review.levels, R2s = L.TRACKS.review2.levels;
-check('f 줄 = 단원 6개(R11~R16) → f1~f6, 종합 돌 없음', R1s.join() === 'R11,R12,R13,R14,R15,R16' && L.levelName('R11') === 'f1' && L.levelName('R16') === 'f6');
-check('g 줄 = 단원 6개(R21~R26) → g1~g6', R2s.join() === 'R21,R22,R23,R24,R25,R26' && L.levelName('R21') === 'g1' && !L.LEVEL_CONFIGS.R2);
+check('f 줄 = 단원 6개(R11~R16) → 6-1~6-6, 종합 돌 없음', R1s.join() === 'R11,R12,R13,R14,R15,R16' && L.levelName('R11') === '6-1' && L.levelName('R16') === '6-6');
+check('g 줄 = 단원 6개(R21~R26) → 7-1~7-6', R2s.join() === 'R21,R22,R23,R24,R25,R26' && L.levelName('R21') === '7-1' && !L.LEVEL_CONFIGS.R2);
 check('예전 R1(1학기 종합) 기록은 읽히지만 화면 줄에는 없음', L.LEVEL_CONFIGS.R1.hidden && L.ALL_LEVELS.indexOf('R1') === -1 && L.trackOf('R1') === null);
 const REV = R1s.concat(R2s);
 check('속 이름 8자 이하', REV.every(lv => lv.length <= 8));

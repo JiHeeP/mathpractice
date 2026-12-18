@@ -37,21 +37,21 @@ const REVIEW_ORDER  = ['R11', 'R12', 'R13', 'R14', 'R15', 'R16'];
 const REVIEW2_ORDER = ['R21', 'R22', 'R23', 'R24', 'R25', 'R26'];
 
 /** 트랙 — 화면에 보이는 순서대로. open: true 면 레벨이 모두 항상 열려 있다 */
-/*  화면 이름(선생님 결정 2026-11-20): 트랙마다 글자 a~e, 트랙 안 순서대로 번호 — a1, b1, b2 …
+/*  화면 이름(선생님 결정 2026-11-20, 2026-12-18 숫자로): 트랙마다 번호 1~7, 트랙 안 순서대로 번호 — 1-1, 2-1, 2-2 …
  *  속 이름(B1 · L1 · D1 · A1)은 그대로 둔다. 기록 · 보안 규칙 · 기초 시작점 칸 · 학급 관리 사이트가 속 이름을 쓴다.
  *  분수 · 소수(L1~L36)는 화면에서 둘로 나눈다: b = L1~L22(분수 · 소수 기초), c = L23~L36(분수의 곱셈).
  *  잠금은 예전처럼 L 한 줄로 이어진다(L23 은 L22 를 통과해야 열림) — chainOf 참고. */
 const FRAC_BASE = LEVEL_ORDER.slice(0, LEVEL_ORDER.indexOf('L23'));
 const FRAC_MUL  = LEVEL_ORDER.slice(LEVEL_ORDER.indexOf('L23'));
 const TRACKS = Object.freeze({
-  basic: { letter: 'a', label: '기초 연산', levels: BASIC_ORDER, open: true },
-  frac:  { letter: 'b', label: '분수 · 소수 기초', levels: FRAC_BASE, open: false },
-  fmul:  { letter: 'c', label: '분수의 곱셈', levels: FRAC_MUL, open: false },
-  dmul:  { letter: 'd', label: '소수의 곱셈', levels: DMUL_ORDER, open: false },
-  area:  { letter: 'e', label: '도형의 넓이', levels: AREA_ORDER, open: false },
+  basic: { letter: '1', label: '기초 연산', levels: BASIC_ORDER, open: true },
+  frac:  { letter: '2', label: '분수 · 소수 기초', levels: FRAC_BASE, open: false },
+  fmul:  { letter: '3', label: '분수의 곱셈', levels: FRAC_MUL, open: false },
+  dmul:  { letter: '4', label: '소수의 곱셈', levels: DMUL_ORDER, open: false },
+  area:  { letter: '5', label: '도형의 넓이', levels: AREA_ORDER, open: false },
   // extra: '지금 트랙 하나만 보임'(2026-11-20)의 예외 — 지금 트랙과 함께 늘 보인다
-  review:  { letter: 'f', label: '1학기 복습', levels: REVIEW_ORDER, open: true, extra: true },
-  review2: { letter: 'g', label: '2학기 복습', levels: REVIEW2_ORDER, open: true, extra: true }
+  review:  { letter: '6', label: '1학기 복습', levels: REVIEW_ORDER, open: true, extra: true },
+  review2: { letter: '7', label: '2학기 복습', levels: REVIEW2_ORDER, open: true, extra: true }
 });
 const TRACK_KEYS = ['basic', 'frac', 'fmul', 'dmul', 'area', 'review', 'review2'];
 /** 모든 레벨 (트랙 순서대로) */
@@ -60,10 +60,10 @@ const ALL_LEVELS = [].concat(...TRACK_KEYS.map(k => TRACKS[k].levels));
 function trackOf(level) { return TRACK_KEYS.find(k => TRACKS[k].levels.indexOf(level) !== -1) || null; }
 /** 잠금 · '다음 레벨'이 따라가는 줄 — b · c 는 화면만 나뉘고 L1~L36 한 줄로 이어진다 */
 function chainOf(t) { return (t === 'frac' || t === 'fmul') ? LEVEL_ORDER : TRACKS[t].levels; }
-/** 화면에 보이는 레벨 이름 — B3 → a3, L23 → c1, D1 → d1, A1 → e1 (모르는 이름은 그대로) */
+/** 화면에 보이는 레벨 이름 — B3 → 1-3, L23 → 3-1, D1 → 4-1, A1 → 5-1 (모르는 이름은 그대로). 2026-12-18 선생님 요청으로 a1 → 1-1 */
 function levelName(lv) {
   const t = trackOf(lv); if (!t) return lv || '-';
-  return TRACKS[t].letter + (TRACKS[t].levels.indexOf(lv) + 1);
+  return TRACKS[t].letter + '-' + (TRACKS[t].levels.indexOf(lv) + 1);
 }
 /** 같은 줄에서 바로 앞 레벨 — 줄의 첫 레벨이면 null */
 function prevInTrack(level) {
