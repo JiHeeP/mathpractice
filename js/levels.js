@@ -30,8 +30,11 @@ const BASIC_ORDER = [].concat(BASIC_LINES.sub, BASIC_LINES.mul, BASIC_LINES.div,
 const DMUL_ORDER = ['D1', 'D2', 'D3', 'D4', 'D5', 'D6'];
 /** 도형의 넓이 트랙 (5-1 6단원 순서) */
 const AREA_ORDER = ['A1', 'A2', 'A3', 'A4', 'A5', 'A6'];
-/** 5학년 복습 (2022 개정 교과서 단원 순서로 한 판). R2(2학기 종합)는 다음 PR */
-const REVIEW_ORDER = ['R1'];
+/** 5학년 복습 — 단원마다 징검돌 하나(R11~R16 · R21~R26).
+ *  선생님 결정 2026-12-18: 단원 안을 주제로 나눠 주제마다 5문제 · 학기 종합 돌은 뺌
+ *  (R1 1학기 종합은 PR #56 으로 잠깐 운영에 나갔으므로 설정만 남겨 예전 기록을 읽는다 — 화면에는 안 보임) */
+const REVIEW_ORDER  = ['R11', 'R12', 'R13', 'R14', 'R15', 'R16'];
+const REVIEW2_ORDER = ['R21', 'R22', 'R23', 'R24', 'R25', 'R26'];
 
 /** 트랙 — 화면에 보이는 순서대로. open: true 면 레벨이 모두 항상 열려 있다 */
 /*  화면 이름(선생님 결정 2026-11-20): 트랙마다 글자 a~e, 트랙 안 순서대로 번호 — a1, b1, b2 …
@@ -47,9 +50,10 @@ const TRACKS = Object.freeze({
   dmul:  { letter: 'd', label: '소수의 곱셈', levels: DMUL_ORDER, open: false },
   area:  { letter: 'e', label: '도형의 넓이', levels: AREA_ORDER, open: false },
   // extra: '지금 트랙 하나만 보임'(2026-11-20)의 예외 — 지금 트랙과 함께 늘 보인다
-  review: { letter: 'f', label: '1학기 복습', levels: REVIEW_ORDER, open: true, extra: true }
+  review:  { letter: 'f', label: '1학기 복습', levels: REVIEW_ORDER, open: true, extra: true },
+  review2: { letter: 'g', label: '2학기 복습', levels: REVIEW2_ORDER, open: true, extra: true }
 });
-const TRACK_KEYS = ['basic', 'frac', 'fmul', 'dmul', 'area', 'review'];
+const TRACK_KEYS = ['basic', 'frac', 'fmul', 'dmul', 'area', 'review', 'review2'];
 /** 모든 레벨 (트랙 순서대로) */
 const ALL_LEVELS = [].concat(...TRACK_KEYS.map(k => TRACKS[k].levels));
 
@@ -95,7 +99,8 @@ const LEVEL_MAX = Object.freeze({
   // 도형의 넓이 — 같은 방식
   'A1': 100, 'A2': 100, 'A3': 100, 'A4': 100, 'A5': 100, 'A6': 100,
   // 5학년 복습 — 같은 방식(랭킹 합계에 넣지 않음)
-  'R1': 100
+  'R11': 100, 'R12': 100, 'R13': 100, 'R14': 100, 'R15': 100, 'R16': 100, 'R1': 100,
+  'R21': 100, 'R22': 100, 'R23': 100, 'R24': 100, 'R25': 100, 'R26': 100
 });
 
 /** 점수가 기록되지 않는 모드 — 'aborted' 는 도전을 끝까지 풀지 않고 그만둔 경우 */
@@ -119,7 +124,8 @@ const GROUP_LABELS = {
   'd-mix': '🎯 소수의 곱셈 — 빠르게 풀기',
   'a-area': '📐 도형의 넓이',
   'a-mix':  '🎯 도형의 넓이 — 섞어서',
-  'r-1':    '📚 1학기 종합'
+  'r-1':    '⛺ 1학기 복습',
+  'r-2':    '🎡 2학기 복습'
 };
 
 /* 제한시간 = 문제 수 × 유형별 단가(초)
@@ -319,12 +325,37 @@ const AREA_CONFIGS = {
  * 단원 이름은 2022 개정 교과서(2026 5-1 목차 확인 2026-12-18). 제한시간 = 유형별 단가 합.
  * fullRun: 일찍 통과로 판을 끝내지 않는다(단원별 정답률 때문에 20문제 끝까지) */
 const REVIEW_UNITS = {
-  R1: ['자연수의 혼합 계산', '약수와 배수', '대응 관계', '약분과 통분', '분수의 덧셈과 뺄셈', '다각형의 둘레와 넓이']
+  R1: ['자연수의 혼합 계산', '약수와 배수', '대응 관계', '약분과 통분', '분수의 덧셈과 뺄셈', '다각형의 둘레와 넓이'],
+  R2: ['수의 범위와 어림하기', '분수의 곱셈', '합동과 대칭', '소수의 곱셈', '직육면체', '평균과 가능성']
 };
+/** 단원 안 주제 — [유형, 주제 이름]. 단원 징검돌 한 판 = 주제마다 5문제씩 차례로 */
+const REVIEW_TOPICS = {
+  R1: [
+    [['r-calc', '괄호 없는 식'], ['r-calc-p', '괄호 있는 식']],
+    [['r-gcd', '최대공약수'], ['lcm', '최소공배수'], ['r-fm', '약수·배수 찾기']],
+    [['r-corr-table', '대응표 완성'], ['r-corr-rule', '대응 관계 식']],
+    [['r-reduce', '약분'], ['common-denom', '통분'], ['r-cmp-frac', '분수의 크기 비교'], ['r-cmp-fd', '분수와 소수 비교']],
+    [['diff-add1', '진분수의 덧셈'], ['diff-sub', '진분수의 뺄셈'], ['mixed-add', '대분수의 덧셈'], ['mixed-sub', '대분수의 뺄셈']],
+    [['r-perim', '둘레'], ['r-area', '넓이']]
+  ],
+  R2: [
+    [['r-range', '이상·이하·초과·미만'], ['r-round', '올림·버림·반올림']],
+    [['frac-mul-nat', '(분수) × (자연수)'], ['nat-mul-frac', '(자연수) × (분수)'], ['frac-mul-frac', '진분수의 곱셈'], ['mixed-mul-mixed', '대분수의 곱셈']],
+    [['r-congr', '합동인 도형'], ['r-line-sym', '선대칭도형'], ['r-point-sym', '점대칭도형']],
+    [['dec-mul', '소수의 곱셈'], ['r-dec-point', '곱의 소수점 위치']],
+    [['r-cuboid-count', '면·모서리·꼭짓점'], ['r-cuboid-view', '겨냥도'], ['r-cuboid-face', '평행한 면·수직인 면']],
+    [['r-mean', '평균'], ['r-chance', '일이 일어날 가능성']]
+  ]
+};
+const PER_TOPIC = 5;
 const REVIEW_SEC = { 'r-calc': 35, 'r-calc-p': 35, 'r-gcd': 25, 'lcm': 15, 'r-fm': 20, 'r-corr-table': 25, 'r-corr-rule': 25,
   'r-reduce': 20, 'common-denom': 18, 'r-cmp-frac': 30, 'r-cmp-fd': 30,
-  'diff-add1': 20, 'diff-sub': 19, 'mixed-add': 26, 'mixed-sub': 26, 'r-perim': 25, 'r-area': 35 };
+  'diff-add1': 20, 'diff-sub': 19, 'mixed-add': 26, 'mixed-sub': 26, 'r-perim': 25, 'r-area': 35,
+  'r-range': 25, 'r-round': 30, 'frac-mul-nat': 16, 'nat-mul-frac': 16, 'frac-mul-frac': 20, 'mixed-mul-mixed': 35,
+  'r-congr': 30, 'r-line-sym': 20, 'r-point-sym': 20, 'dec-mul': 25, 'r-dec-point': 20,
+  'r-cuboid-count': 20, 'r-cuboid-view': 20, 'r-cuboid-face': 30, 'r-mean': 40, 'r-chance': 20 };
 const bp = rows => [].concat(...rows.map((ts, i) => ts.map(t => ({ u: i + 1, t }))));
+/** 1학기 종합(R1, 화면에서 뺌 2026-12-18) 20문제 — 예전 기록용 */
 const R1_BP = bp([
   ['r-calc', 'r-calc', 'r-calc-p', 'r-calc-p'],
   ['r-gcd', 'lcm', 'r-fm'],
@@ -334,11 +365,20 @@ const R1_BP = bp([
   ['r-perim', 'r-area', 'r-area']
 ]);
 const RTHEME = {bg:'bg-amber-50', border:'border-amber-200', hbg:'hover:bg-amber-100', lbl:'text-amber-800', descCls:'text-amber-600'};
+const secOf = b => b.reduce((s, x) => s + REVIEW_SEC[x.t], 0);
 const REVIEW_CONFIGS = {
   R1: { group:'r-1', engine:'choice', type:'review', blueprint:R1_BP, units:REVIEW_UNITS.R1, sem:1,
-        chalQ:R1_BP.length, chalTime:R1_BP.reduce((s, x) => s + REVIEW_SEC[x.t], 0), open:true, fullRun:true, hints:2,
-        label:'1학기 종합', desc:'1학기 6단원을 차례로 — 단원마다 2~4문제, 4지선다', theme:RTHEME }
+        chalQ:R1_BP.length, chalTime:secOf(R1_BP), open:true, fullRun:true, hints:2,
+        label:'1학기 종합', desc:'1학기 6단원을 차례로 — 단원마다 2~4문제', theme:RTHEME, hidden:true }
 };
+/* 단원 징검돌 R11~R16 · R21~R26 — 주제마다 5문제. 문제 위 띠에 '단원 · 주제'가 보인다 */
+['R1', 'R2'].forEach(sem => REVIEW_TOPICS[sem].forEach((topics, i) => {
+  const blueprint = [].concat(...topics.map(([t, topic]) => Array.from({ length: PER_TOPIC }, () => ({ u: i + 1, t, topic }))));
+  REVIEW_CONFIGS[sem + (i + 1)] = { group: sem === 'R1' ? 'r-1' : 'r-2', engine:'choice', type:'review', blueprint,
+    units: REVIEW_UNITS[sem], sem: sem === 'R1' ? 1 : 2, unitOnly: i + 1,
+    chalQ: blueprint.length, chalTime: secOf(blueprint), open:true, fullRun:true, hints:2,
+    label: `${i + 1}단원 ${REVIEW_UNITS[sem][i]}`, desc: topics.map(x => x[1]).join(' · ') + ` — 주제마다 ${PER_TOPIC}문제`, theme:RTHEME };
+}));
 Object.assign(LEVEL_CONFIGS, BASIC_CONFIGS, DMUL_CONFIGS, AREA_CONFIGS, REVIEW_CONFIGS);
 
 /** 계산 연습장(js/scratch.js)을 붙이는 레벨 — 중간 계산을 종이에 적어야 하는데 화면이 대신 보여 주지 않는 레벨.
@@ -349,7 +389,7 @@ const SCRATCH_LEVELS = ['B1', 'B2', 'B3', 'B4', 'B6', 'B7', 'B8', 'B9', 'B10',
                         'D1', 'D2', 'D3', 'D4', 'D6',    // 소수의 곱셈(2026-11-18): D5 는 소수점만 옮기면 되어 뺐다
                         'A2', 'A3', 'A4', 'A5', 'A6',    // 도형의 넓이(2026-11-18): A1 은 곱셈 한 번이라 뺐다
                         'L15',   // 대분수의 덧셈 과정(b16) — 선생님 요청 2026-12-18. 과정형 중 처음으로 붙인다
-                        'R1'];   // 5학년 복습(2026-12-18): 혼합 계산·분수 계산이 섞여 있다
+                        'R1', 'R11', 'R12', 'R14', 'R15', 'R16', 'R21', 'R22', 'R24', 'R26'];   // 5학년 복습(2026-12-18): 계산이 있는 단원·종합
 SCRATCH_LEVELS.forEach(lv => { LEVEL_CONFIGS[lv].scratch = true; });
 
 /* ═══ 잠금 ═══
@@ -371,6 +411,8 @@ function allowedWrong(level) { return (LEVEL_CONFIGS[level].chalQ <= 10) ? 1 : 2
  *  기초 레벨(판 안 규칙)은 한 판의 문제 수 그대로: 20문제 중 18개, 10문제 중 9개 */
 function passWindow(level) {
   if (isRunRule(level)) { const size = LEVEL_CONFIGS[level].chalQ; return { size, need: size - allowedWrong(level) }; }
+  // 복습(R…)은 판 길이가 10·15·20 — 최근 한 판 길이만큼 보고 10문제마다 1개까지 틀려도 통과
+  if (LEVEL_CONFIGS[level].type === 'review') { const size = LEVEL_CONFIGS[level].chalQ; return { size, need: size - Math.floor(size / 10) }; }
   const size = (LEVEL_CONFIGS[level].chalQ <= 10) ? 10 : 20;
   return { size, need: size - allowedWrong(level) };
 }
@@ -651,7 +693,7 @@ function todayGoal(rows, start, today, scoreOf) {
 function getLevelLabel(lv) { return levelName(lv); }
 
 window.Levels = {
-  LEVEL_ORDER, BASIC_LINES, BASIC_ORDER, DMUL_ORDER, AREA_ORDER, REVIEW_ORDER, REVIEW_UNITS, REVIEW_SEC, TRACKS, TRACK_KEYS, ALL_LEVELS, SCRATCH_LEVELS,
+  LEVEL_ORDER, BASIC_LINES, BASIC_ORDER, DMUL_ORDER, AREA_ORDER, REVIEW_ORDER, REVIEW2_ORDER, REVIEW_UNITS, REVIEW_TOPICS, REVIEW_SEC, TRACKS, TRACK_KEYS, ALL_LEVELS, SCRATCH_LEVELS,
   trackOf, levelName, prevInTrack, nextInTrack, currentTrack, nextInTrackFor, isRunRule, shownSize, failAt, parseBasicStart, formatBasicStart, basicSkipped, nextBasicLevel, LEVEL_MAX, LEVEL_CONFIGS, GROUP_LABELS, PRACTICE_MODES, allowedWrong, unlockThreshold,
   passWindow, windowCorrect, windowPassed, computeProgress, todayGoal, goalText,
   isLevelUnlocked, getPrevLevelInfo, calculateScore, buildScoreOutcome, getLevelLabel,
