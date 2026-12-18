@@ -847,16 +847,27 @@ function dropIslandHome() {
 }
 function renderIslandHome(container) {
   const killed = state.boss.boss.killed, mine = currentTrack();
+  // 통과한 레벨이 있는 트랙 — 그 구역과 앞 구역은 섬에서 열림
+  const started = Island.ZONES.map(z => z.track).filter(t => L.TRACKS[t].levels.some(lv => state.progress.passed[lv]));
   const home = document.createElement('div');
   home.className = 'isl-home';
   home.style.setProperty("--isl-bg", `url("${new URL(Island.BG.src, location.href).href}")`);   // 변수의 url 은 css 파일 기준으로 풀리므로 절대 주소로
   home.innerHTML = `${islandTopHTML()}
-    <div class="ih-map">${Island.mapHTML(killed, { meTrack: mine, meImg: figHTML({}, 'isl-fig'), tap: true, shop: shopOpen(), shopOpen: shopOpen() && canEditLook() })}</div>
-    <div class="ih-bottom"><div class="ih-sum">🏝️ ${Island.summary(killed)}</div>${todayGoHTML()}
-      <div class="ih-links"><button type="button" data-act="list">📋 레벨 목록으로 보기</button><button type="button" onclick="App.backToStudents()">🔢 다른 번호</button></div></div>`;
+    <div class="ih-map">${Island.mapHTML(killed, { meTrack: mine, started, meImg: figHTML({}, 'isl-fig'), tap: true, shop: shopOpen(), shopOpen: shopOpen() && canEditLook() })}</div>
+    <div class="ih-bottom"><div class="ih-sum">🏝️ ${Island.reachSummary(mine, started)}</div>${todayGoHTML()}
+      <div class="ih-links"><button type="button" onclick="App.backToStudents()">🔢 다른 번호</button></div></div>`;
   document.body.appendChild(home);
   bindIslandCommon(home);
-  home.querySelector('[data-act=list]').onclick = () => { state.islView = 'list'; renderLevelButtons(); window.scrollTo(0, 0); };
+  // 아직 안 열린 구역(내 진도 기준) — 누르면 '앞 구역이 끝나면 열려요' 말풍선만
+  home.querySelectorAll('.isl-zone[data-lock]').forEach(z => {
+    const tell = () => {
+      home.querySelectorAll('.isl-lock-tip').forEach(t => t.remove());
+      const tip = document.createElement('span'); tip.className = 'isl-lock-tip'; tip.textContent = '🔒 ' + z.dataset.lock;
+      z.appendChild(tip); setTimeout(() => tip.remove(), 2500);
+    };
+    z.onclick = tell;
+    z.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tell(); } };
+  });
   home.querySelectorAll('.isl-zone[data-track]').forEach(z => {
     const enter = () => { state.islView = z.dataset.track; renderStones(home, z.dataset.track); };
     z.onclick = enter;
@@ -934,16 +945,25 @@ function renderStones(home, track) {
   page.className = 'stone-page road-page';
   pop.appendChild(page);
   const goal = here && next && L.trackOf(next) === track ? goalHTML(next) : '';
+  // 풀 수 있는 레벨이 없을 때: 다 건넜는지, 아니면 앞 구역을 먼저 통과해야 하는지(c1 은 b23 통과 뒤 열림) 구분한다
+  //   예전에는 둘 다 '다 건넜어요!'라고 떠서 c 구역이 고장 난 것처럼 보였다(2026-12-18)
+  const lockedHTML = () => {
+    const first = lvs.find(lv => !passed[lv] && !isSkippedByStart(lv));
+    const prev = first && L.getPrevLevelInfo(first, state.progress);
+    if (!first || !prev) return `<div class="road-name"><b>🏁 다 건넜어요!</b> 받침대를 누르면 다시 풀 수 있어요</div>`;
+    return `<div class="road-name"><b>🔒 아직 잠겨 있어요</b> ${L.levelName(prev.level)}까지 통과하면 ${L.levelName(first)}부터 열려요</div>
+      <button type="button" class="stone-start" data-act="gotoprev" data-lv="${prev.level}">👉 ${L.levelName(prev.level)} 보러 가기</button>`;
+  };
   page.innerHTML = `
     <div class="stone-head">
       <div class="stone-title">${zone ? `<img src="${Island.SRC[zone.id]}" alt="" draggable="false">` : ''}
-        <div><b>${tr.letter} ${zone ? zone.name : tr.label}</b><span>${lvs.length}개 중 ${doneN}개 건넜어요${doneN ? ' ★' : ''}</span></div></div>
+        <div><b>${zone ? zone.no + ' ' + zone.name : tr.label}</b><span>${lvs.length}개 중 ${doneN}개 건넜어요${doneN ? ' ★' : ''}</span></div></div>
       <button type="button" class="stone-x" data-act="island" aria-label="섬으로 돌아가기">✕</button></div>
-    <div class="road-board" aria-label="${tr.letter} 레벨 길"></div>
+    <div class="road-board" aria-label="${zone ? zone.name : tr.label} 레벨 길"></div>
     <div class="road-info">${here
       ? `<div class="road-name"><b>${L.levelName(here)}</b> ${escHTML(L.LEVEL_CONFIGS[here].label)}${goal ? `<div class="road-goal">${goal}</div>` : ''}</div>
          <button type="button" class="stone-start" data-act="start">🔥 시작</button>`
-      : `<div class="road-name"><b>🏁 다 건넜어요!</b> 받침대를 누르면 다시 풀 수 있어요</div>`}</div>`;
+      : lockedHTML()}</div>`;
   home.appendChild(pop);
   const board = page.querySelector('.road-board');
   const close = () => { state.islView = null; pop.remove(); document.removeEventListener('keydown', onEsc); window.removeEventListener('resize', draw); };
@@ -952,6 +972,8 @@ function renderStones(home, track) {
   page.querySelector('[data-act=island]').onclick = close;
   const st = page.querySelector('[data-act=start]');
   if (st) st.onclick = () => selectLevel(here);
+  const gp = page.querySelector('[data-act=gotoprev]');
+  if (gp) gp.onclick = () => { const t = L.trackOf(gp.dataset.lv); if (t && t !== track) { pop.remove(); state.islView = t; renderStones(home, t); } else selectLevel(gp.dataset.lv); };
   pop.onclick = e => { if (e.target === pop) close(); };   // 바깥(섬)을 누르면 닫힘
 
   function draw() {

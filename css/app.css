@@ -543,6 +543,10 @@ body.num-wide .app-shell{max-width:64rem}
 .isl-me { width:46%; }
 .isl-zone.mine .isl-name { background:#f59e0b; color:#fff; }
 .isl-zone.fog .isl-name { background:rgba(30,41,59,.78); color:#f1f5f9; }
+.isl-zone.mine.fog .isl-name { background:#f59e0b; color:#fff; }
+/* 잠긴 구역을 눌렀을 때 뜨는 말풍선 — 'a 기초 마을이 끝나면 열려요' */
+.isl-lock-tip { position:absolute; left:50%; bottom:calc(100% - 10px); transform:translateX(-50%); z-index:6; white-space:nowrap; padding:6px 12px; border-radius:12px;
+  background:#1e293b; color:#fff; font-size:clamp(.7rem, 2.2vw, .95rem); font-weight:800; box-shadow:0 3px 10px rgba(0,0,0,.3); pointer-events:none; }
 .isl-open { font-style:normal; margin-left:4px; padding:0 6px; border-radius:999px; background:#16a34a; color:#fff; font-size:.85em; }
 .ih-links { display:flex; gap:8px; flex-wrap:wrap; justify-content:center; }
 .ih-links button { text-decoration:none; padding:4px 12px; border-radius:999px; background:rgba(255,255,255,.85); border:1.5px solid #7dd3fc; font-weight:800; }
@@ -658,3 +662,7 @@ body.num-wide .app-shell{max-width:64rem}
 @keyframes bossKo { 0% { transform:none; } 15% { transform:translateX(-10px) rotate(-10deg); } 30% { transform:translateX(10px) rotate(10deg); }
   100% { transform:translateY(30px) rotate(200deg) scale(.3); opacity:0; } }
 @media (prefers-reduced-motion: reduce) { .boss-fig, .boss-stage::before, .boss-ouch, .boss-dmg, .boss-stage.ko .boss-fig { animation:none; opacity:1; } .boss-stage::before { opacity:0; } }
+
+/* 구역 번호 동그라미(1~7) — '6 1학기 복습'처럼 숫자가 붙어 읽히지 않게 */
+.isl-no { display:inline-grid; place-items:center; min-width:1.45em; height:1.45em; margin-right:4px; border-radius:999px; background:#2563eb; color:#fff; font-size:.9em; line-height:1; }
+.isl-zone.fog .isl-no { background:#64748b; }

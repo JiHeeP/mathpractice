@@ -12,15 +12,15 @@ const check = (name, cond) => { console.log((cond ? '  ✔ ' : '  ✘ ') + name)
 const nm = L.levelName;
 
 console.log('트랙과 글자');
-check('트랙 순서 a b c d e (+ 복습 f g)', L.TRACK_KEYS.map(t => L.TRACKS[t].letter).join('') === 'abcdefg');
+check('트랙 번호 1~5 (+ 복습 6 7)', L.TRACK_KEYS.map(t => L.TRACKS[t].letter).join('') === '1234567');
 check('b = L1~L22 (23레벨, L9-2 포함)', L.TRACKS.frac.levels.length === 23 && L.TRACKS.frac.levels[0] === 'L1' && L.TRACKS.frac.levels[22] === 'L22');
 check('c = L23~L36 (14레벨)', L.TRACKS.fmul.levels.length === 14 && L.TRACKS.fmul.levels[0] === 'L23' && L.TRACKS.fmul.levels[13] === 'L36');
 
 console.log('이름 바꾸기');
-check('B1 → a1, B10 → a10', nm('B1') === 'a1' && nm('B10') === 'a10');
-check('L1 → b1, L9 → b9, L9-2 → b10, L10 → b11, L22 → b23', nm('L1') === 'b1' && nm('L9') === 'b9' && nm('L9-2') === 'b10' && nm('L10') === 'b11' && nm('L22') === 'b23');
-check('L23 → c1, L36 → c14', nm('L23') === 'c1' && nm('L36') === 'c14');
-check('D1 → d1, D6 → d6, A1 → e1, A6 → e6', nm('D1') === 'd1' && nm('D6') === 'd6' && nm('A1') === 'e1' && nm('A6') === 'e6');
+check('B1 → 1-1, B10 → 1-10', nm('B1') === '1-1' && nm('B10') === '1-10');
+check('L1 → 2-1, L9 → 2-9, L9-2 → 2-10, L10 → 2-11, L22 → 2-23', nm('L1') === '2-1' && nm('L9') === '2-9' && nm('L9-2') === '2-10' && nm('L10') === '2-11' && nm('L22') === '2-23');
+check('L23 → 3-1, L36 → 3-14', nm('L23') === '3-1' && nm('L36') === '3-14');
+check('D1 → 4-1, D6 → 4-6, A1 → 5-1, A6 → 5-6', nm('D1') === '4-1' && nm('D6') === '4-6' && nm('A1') === '5-1' && nm('A6') === '5-6');
 check('모르는 이름은 그대로, 빈 값은 -', nm('X9') === 'X9' && nm('') === '-' && nm(null) === '-');
 check('모든 레벨 화면 이름이 서로 다름', new Set(L.ALL_LEVELS.map(nm)).size === L.ALL_LEVELS.length);
 
