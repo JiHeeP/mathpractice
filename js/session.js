@@ -14,13 +14,14 @@ const S = {
   runRule: false,     // 기초 레벨: 앞 판과 이어 붙이지 않고 이 판 안에서만 판정
   hints: 0,           // 이 판에서 쓴 힌트 수(복습 레벨, 한 판에 cfg.hints 번까지)
   fixes: 0,           // '다시 해 보기'(오답 뒤 비슷한 문제)에서 맞힌 수 — 통과·점수에 안 들어감(2026-12-18 B안 ①)
-  pauseAt: 0          // '다시 해 보기' 동안 시계를 멈춘 시각(0 = 안 멈춤)
+  pauseAt: 0,         // '다시 해 보기' 동안 시계를 멈춘 시각(0 = 안 멈춤)
+  wrongs: []          // 이 판에서 틀린 문제 { q, mine, ans } — 결과 화면 '틀린 문제 다시 보기'용, 저장 안 함(B안 ②)
 };
 
 function start(level, mode, cfg, engine, onExit) {
   S.level = level; S.mode = mode; S.cfg = cfg; S.engine = engine; S.onExit = onExit;
   S.solved = 0; S.correct = 0; S.incorrect = 0; S.overtime = false; S.saved = false;
-  S.seq = ''; S.hints = 0; S.fixes = 0; S.pauseAt = 0; S.justPassed = false; S.passedEarly = false; S.failedOut = false;
+  S.seq = ''; S.hints = 0; S.fixes = 0; S.pauseAt = 0; S.wrongs = []; S.justPassed = false; S.passedEarly = false; S.failedOut = false;
   S.runRule = Levels.isRunRule(level);
   S.recent = mode === 'challenge' && !S.runRule ? App.recentOf(level).slice() : [];
   S.wasPassed = App.isPassed(level);
@@ -41,6 +42,15 @@ function canFix(done) { return !done && !(S.cfg && (S.cfg.fullRun || S.cfg.hints
 function pauseClock() { if (isChallenge() && !S.pauseAt) S.pauseAt = Date.now(); }
 function resumeClock() { if (S.pauseAt) { S.startAt += Date.now() - S.pauseAt; S.pauseAt = 0; } }
 function fixDone(ok) { if (ok) S.fixes++; }
+/** 틀린 문제 적어 두기(본 판 문제만, '다시 해 보기' 문제는 빼고). 결과 화면에서 접힌 목록으로 보여 준다 */
+function noteWrong(q, mine, ans) { if (isChallenge() && S.wrongs.length < 30) S.wrongs.push({ q, mine, ans }); }
+function wrongsHTML() {
+  const w = S.wrongs;
+  if (!w.length) return '';
+  const rows = w.map((x, i) => `<li class="wr-item"><div class="wr-no">${i + 1}</div><div class="wr-q">${x.q}</div>
+    <div class="wr-a"><span class="wr-mine">내 답 ${x.mine || '—'}</span><span class="wr-ans">정답 ${x.ans}</span></div></li>`).join('');
+  return `<details class="wr-box"><summary>📝 틀린 문제 ${w.length}개 다시 보기</summary><ol class="wr-list">${rows}</ol></details>`;
+}
 const FIX_TAG = '<div class="fix-tag">✏️ 다시 해 보기 · 점수에 안 들어가요</div>';
 
 /** 화면 상단 — 진행 막대(몇 번째 문제) · 시간 막대 · 그만하기(✕). 글자 대신 막대로 보여 준다 */
@@ -171,6 +181,7 @@ function finishHTML() {
       <div class="mb-3 text-sm font-bold text-gray-600">이 레벨은 한 판에서 ${Levels.passWindow(S.level).need}개를 맞혀야 통과해요.<br>처음부터 다시 해 봐요!</div>
       <div class="res-row"><span class="t-ok">⭕ ${S.correct}</span><span class="t-no">❌ ${S.incorrect}</span></div>
       <div class="mb-4 text-sm text-gray-500"><span id="sessScoreNote">저장 중...</span><span id="sessScore" class="hidden"></span></div>
+      ${wrongsHTML()}
       <div id="sessGoal"></div>
       <div id="sessBoss"></div>
       <div class="flex flex-col gap-3"><button onclick="Session.exit('again')" class="big-btn big-go">🔁 다시 하기</button>
@@ -199,6 +210,7 @@ function finishHTML() {
     ${S.passedEarly
       ? '<div class="mb-4 text-sm text-gray-500"><span id="sessScoreNote">저장 중...</span><span id="sessScore" class="hidden"></span></div>'
       : `<div class="mb-4 text-sm text-gray-500">${S.correct + S.incorrect}문제 중 <b class="t-main">${S.correct}개</b> 맞혔어요 · <span id="sessScoreNote">저장 중...</span><span id="sessScore" class="hidden"></span></div>`}
+    ${wrongsHTML()}
     <div id="sessGoal"></div>
     <div id="sessBoss"></div>
     <div class="flex flex-col gap-3">${buttons}
@@ -362,7 +374,7 @@ function exit(after) {
 window.Session = {
   state: S, start, isChallenge, elapsed,
   headerHTML, updateSolved, startTimer, stopTimer, penalize, waitNext,
-  canFix, pauseClock, resumeClock, fixDone, FIX_TAG,
+  canFix, pauseClock, resumeClock, fixDone, FIX_TAG, noteWrong,
   problemDone, finishHTML, saveResult, exit, windowHTML
 };
 })();

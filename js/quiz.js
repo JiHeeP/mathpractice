@@ -96,6 +96,7 @@ function pick(i, btn) {
   }
 
   if (fixing) return fixAnswered(ok, fb);
+  if (!ok) Session.noteWrong(cur.display, chosen.html, (cur.choices.find(c => c.correct) || {}).html || '');
   const done = Session.problemDone(ok);
   const go = () => {
     if (done) {

@@ -260,6 +260,14 @@ function fieldOK(fi) {
   const want = f.ans.slice().sort((a, b) => a - b), g = got.slice().sort((a, b) => a - b);
   return g.length === want.length && g.every((x, i) => x === want[i]);
 }
+/** 학생이 쓴 답(틀린 문제 다시 보기용) — 자릿수 칸은 이어 붙이고, 칸이 여럿이면 쉼표로 */
+function mineText() {
+  return prob.fields.map((f, i) => {
+    const bx = boxes.filter(x => x.f === i && x.k !== 'opt' && x.v);
+    const v = f.vert ? bx.map(x => x.v).join('') : bx.map(x => x.v).join(', ');
+    return (f.label ? f.label + ' ' : '') + v;
+  }).join(' · ');
+}
 const ansText = f => (f.list ? f.ans.join(', ') : String(f.ans)) + (f.unit ? ' ' + f.unit : '');
 
 function submit() {
@@ -289,6 +297,8 @@ function submit() {
         prob.fields.map(f => (f.label ? f.label + ' ' : '') + `<b>${ansText(f)}</b>`).join(' · ')}</div>`;
   paint();
   if (fixing) return fixAnswered(ok, fb, tail);
+  if (!ok) Session.noteWrong(prob.display, mineText(), (hasOpt ? optText() + ' · 답 ' : '') +
+    prob.fields.map(f => (f.label ? f.label + ' ' : '') + `<b>${ansText(f)}</b>`).join(' · '));
   const done = Session.problemDone(ok);
   const go = () => {
     if (!done) return next();

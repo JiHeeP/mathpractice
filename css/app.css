@@ -642,3 +642,15 @@ body.num-wide .app-shell{max-width:64rem}
 /* 구역 번호 동그라미(1~7) — '6 1학기 복습'처럼 숫자가 붙어 읽히지 않게 */
 .isl-no { display:inline-grid; place-items:center; min-width:1.45em; height:1.45em; margin-right:4px; border-radius:999px; background:#2563eb; color:#fff; font-size:.9em; line-height:1; }
 .isl-zone.fog .isl-no { background:#64748b; }
+/* 결과 화면 '틀린 문제 다시 보기'(수학 앱 조사 B안 ②) — 접혀 있다가 누르면 펼친다 */
+.wr-box { margin:0 0 1rem; text-align:left; border:1px solid #fde68a; background:#fffbeb; border-radius:14px; }
+.wr-box > summary { cursor:pointer; padding:.6rem .9rem; font-weight:900; color:#92400e; list-style:none; text-align:center; }
+.wr-box > summary::-webkit-details-marker { display:none; }
+.wr-list { list-style:none; margin:0; padding:0 .75rem .75rem; display:grid; gap:.5rem; }
+.wr-item { display:grid; grid-template-columns:1.6rem 1fr; gap:.25rem .5rem; align-items:center; background:#fff; border-radius:10px; padding:.5rem .6rem; }
+.wr-no { grid-row:span 2; font-weight:900; color:#b45309; text-align:center; }
+.wr-q { font-weight:800; font-size:1.05rem; overflow:hidden; }
+.wr-q svg, .wr-q img { max-height:90px; width:auto; }
+.wr-a { display:flex; flex-wrap:wrap; gap:.3rem .9rem; font-size:.95rem; }
+.wr-mine { color:#b91c1c; font-weight:700; }
+.wr-ans { color:#047857; font-weight:900; }
