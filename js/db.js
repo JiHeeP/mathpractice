@@ -1030,10 +1030,19 @@ async function getToday(code, basicStart, force) {
   const nos = [...new Set([...students.map(s => String(s.number)), ...Object.keys(by)])].sort((a, b) => Number(a) - Number(b));
   return nos.map(no => {
     const mine = by[no] || [];
+    const dk = r => r.dateKey || dateKey(new Date(r.ts));
+    const todays = mine.filter(r => dk(r) === today);
+    const goal = Levels.todayGoal(mine, (basicStart || {})[no] || null, today, scoreOf);
     return {
-      no,
-      goal: Levels.todayGoal(mine, (basicStart || {})[no] || null, today, scoreOf),
-      today: mine.filter(r => (r.dateKey || dateKey(new Date(r.ts))) === today).length
+      no, goal,
+      today: todays.length,
+      // 살펴볼 점(수학 앱 조사 B안 ③) — 새 저장 칸 없이 기록에서 센다
+      //  quit: 오늘 '틀린 직후 그만둔 판'(중도 포기 판 중 마지막 문제가 오답). 일찍 통과·3개 틀리면 다시는 빼고
+      //  fixes: 오늘 '다시 해 보기'에서 고친 문제 수
+      //  days: 지금 레벨(아직 통과 전)을 푼 날 수 — 3일 이상이면 표시
+      quit: todays.filter(r => r.mode === 'aborted' && (!r.resultStatus || r.resultStatus === 'aborted') && /0$/.test(r.seq || '')).length,
+      fixes: todays.reduce((a, r) => a + (Number(r.fixes) || 0), 0),
+      days: goal && !goal.passed ? new Set(mine.filter(r => r.level === goal.level).map(dk)).size : 0
     };
   });
 }
