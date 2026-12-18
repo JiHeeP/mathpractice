@@ -610,3 +610,20 @@ body.num-wide .app-shell{max-width:64rem}
 .hint-btn { padding:.3rem .9rem; border-radius:999px; border:2px solid #fbbf24; background:#fffbeb; color:#92400e; font-weight:900; font-size:.9rem; }
 .hint-btn:disabled { border-color:#e5e7eb; background:#f9fafb; color:#9ca3af; }
 .hint-box { margin:.5rem auto 0; max-width:34rem; padding:.5rem .9rem; border-radius:12px; background:#fef9c3; color:#713f12; font-weight:800; font-size:1rem; text-align:left; }
+/* 크롬북 넓은 화면 정리 (D2, 2026-12-18 디자인 점검) — 폰·태블릿 세로(1024px 미만)는 그대로 */
+.ih-coin { display:inline-block; margin-top:2px; padding:0 .55em; border-radius:999px; background:#fef3c7; font-size:1rem; font-weight:900; color:#92400e; }
+@media (min-width:1024px) {
+  body[data-screen=shopScreen] .app-shell { max-width:72rem; }
+  body[data-screen=levelSelection] .app-shell, body[data-screen=modeSelection] .app-shell { max-width:56rem; }
+  body[data-screen=shopScreen] .app-hd, body[data-screen=levelSelection] .app-hd, body[data-screen=modeSelection] .app-hd { padding-top:.8rem; padding-bottom:.8rem; }
+  body[data-screen=shopScreen] .sh-grid { grid-template-columns:repeat(6,1fr); }
+  body[data-screen=shopScreen] .sh-bigfig { width:12rem; }
+  body[data-screen=shopScreen] .sh-top { gap:1.5rem; }
+  body[data-screen=shopScreen] .sh-pname { font-size:1.4rem; }
+  body[data-screen=shopScreen] .sh-now, body[data-screen=shopScreen] .sh-rule { font-size:.95rem; }
+  body[data-screen=modeSelection] .ex-box .quiz-q { font-size:2.6rem; }
+  body[data-screen=modeSelection] .ex-box { padding-top:1.2rem; padding-bottom:1.2rem; }
+}
+@media (min-width:1024px) {
+  .isl-home.wide .ih-sum, .isl-home.wide .ih-links button { font-size:.95rem; }
+}

@@ -26,6 +26,7 @@ const SCREENS = ['classEntry','studentSelection','studentPinScreen','levelSelect
 /** 화면 하나만 보이기. 문제를 푸는 동안에는 위쪽 제목줄도 숨겨 문제가 화면 위로 올라오게 한다 */
 function only(...ids) {
   SCREENS.forEach(hide); ids.forEach(show);
+  document.body.dataset.screen = ids[0] || '';   // 크롬북 넓은 화면에서 화면마다 폭을 다르게(css/app.css 'D2')
   if (!ids.includes('levelSelection')) dropIslandHome();
   if (!ids.includes('shopScreen')) { dropShopBar(); document.querySelectorAll('body > .bx-reveal').forEach(e => e.remove()); }   // 섬 입구는 body 에 붙어 있으므로 다른 화면으로 가면 치운다
   $('appHeader').classList.toggle('hidden', ids.includes('practiceArea'));
