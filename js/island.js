@@ -9,13 +9,13 @@
 (() => {
 const IMG = 'img/island/';
 const BG = { id: 'v54_bg_spring', src: IMG + 'v54_bg_spring.webp' };
-// x·y: 섬 그림 위 가운데 자리(%) · w: 너비(%)
+// x·y: 섬 그림 위 가운데 자리(%) · w: 너비(%) · no: 화면에 보이는 구역 번호(선생님 요청 2026-12-18, 글자 a~g 대신) · letter: 속 이름(CSS용)
 const ZONES = [
-  { track: 'basic', letter: 'a', name: '기초 마을',   id: 'v64_cabin',        x: 22, y: 50, w: 17 },
-  { track: 'frac',  letter: 'b', name: '분수 정원',   id: 'isl_proj_garden',  x: 48, y: 42, w: 19 },
-  { track: 'fmul',  letter: 'c', name: '무지개 다리', id: 'isl_proj_bridge',  x: 77, y: 60, w: 19 },
-  { track: 'dmul',  letter: 'd', name: '소수 등대',   id: 'isl_prop_beacon',  x: 30, y: 75, w: 16 },
-  { track: 'area',  letter: 'e', name: '넓이 성',     id: 'isl_proj_castle',  x: 58, y: 75, w: 17 }
+  { track: 'basic', letter: 'a', no: 1, name: '기초 마을',   id: 'v64_cabin',        x: 22, y: 50, w: 17 },
+  { track: 'frac',  letter: 'b', no: 2, name: '분수 정원',   id: 'isl_proj_garden',  x: 48, y: 42, w: 19 },
+  { track: 'fmul',  letter: 'c', no: 3, name: '무지개 다리', id: 'isl_proj_bridge',  x: 77, y: 60, w: 19 },
+  { track: 'dmul',  letter: 'd', no: 4, name: '소수 등대',   id: 'isl_prop_beacon',  x: 30, y: 75, w: 16 },
+  { track: 'area',  letter: 'e', no: 5, name: '넓이 성',     id: 'isl_proj_castle',  x: 58, y: 75, w: 17 }
 ];
 // 구역이 다 열린 뒤 보스를 쓰러뜨릴 때마다 하나씩
 const EXTRAS = [
@@ -29,8 +29,8 @@ const EXTRAS = [
 // 복습 구역(선생님 요청 2026-12-18 "섬 아래 1학기·2학기 복습 테마, 다른 구역과 똑같이") — 보스와 상관없이 늘 열려 있다.
 // 아직 레벨이 없는 트랙(2학기 복습 R2)은 '준비 중'으로 그린다. 관람차·텐트는 장식(EXTRAS)에서 빼서 여기 쓴다
 const REVIEW_ZONES = [
-  { track: 'review',  letter: 'f', name: '1학기 복습 캠프',   id: 'isl_prop_tent',  x: 44, y: 67, w: 11 },
-  { track: 'review2', letter: 'g', name: '2학기 복습 관람차', id: 'isl_proj_wheel', x: 86, y: 76, w: 11 }
+  { track: 'review',  letter: 'f', no: 6, name: '1학기 복습 캠프',   id: 'isl_prop_tent',  x: 44, y: 67, w: 11 },
+  { track: 'review2', letter: 'g', no: 7, name: '2학기 복습 관람차', id: 'isl_proj_wheel', x: 86, y: 76, w: 11 }
 ];
 // 코스튬 상점(G4) — 섬 위 건물 하나. 게임이 켜지고 코인이 있는 학생에게만 보인다(선생님 요청 2026-12-18: 상점도 섬 그림 안에)
 const SHOP = { id: 'v50_shop', name: '코스튬 상점', x: 65, y: 45, w: 12 };
@@ -64,7 +64,7 @@ function summary(killed) {
 function reachSummary(track, started) {
   const r = reachOf(track, started), now = ZONES[r - 1], next = ZONES[r];
   if (!next) return `구역 ${ZONES.length}/${ZONES.length} 모두 열림`;
-  return `구역 ${r}/${ZONES.length} 열림 · ${now.letter} ${now.name}${iGa(now.name)} 끝나면 '${next.name}'${iGa(next.name)} 열려요`;
+  return `구역 ${r}/${ZONES.length} 열림 · ${now.no} ${now.name}${iGa(now.name)} 끝나면 '${next.name}'${iGa(next.name)} 열려요`;
 }
 
 /** 섬 지도 HTML. opts: { meTrack: 내 트랙 키(열린 구역도 이걸로 정함 — 없으면 모두 열림), started: 푼 기록이 있는 트랙 키 목록, meImg: 내 캐릭터 <img> HTML, big: 교사 TV용, tap: 구역을 눌러 들어가기, shop: 상점 건물, shopOpen: 오늘 목표 달성(열림 표시) } */
@@ -74,20 +74,20 @@ function mapHTML(killed, opts) {
   const zones = ZONES.map((z, i) => {
     const lit = i < open, me = o.meTrack === z.track;   // 안개 낀 구역이어도 내가 거기서 풀고 있으면 선다
     const prev = ZONES[i - 1];
-    const tap = !o.tap ? '' : lit ? ` role="button" tabindex="0" aria-label="${z.letter} ${z.name} 들어가기" data-track="${z.track}"`
-      : ` role="button" tabindex="0" aria-label="${z.letter} ${z.name} 잠김" data-lock="${prev ? `${prev.letter} ${prev.name}${iGa(prev.name)} 끝나면 열려요` : ''}"`;
+    const tap = !o.tap ? '' : lit ? ` role="button" tabindex="0" aria-label="${z.no} ${z.name} 들어가기" data-track="${z.track}"`
+      : ` role="button" tabindex="0" aria-label="${z.no} ${z.name} 잠김" data-lock="${prev ? `${prev.no} ${prev.name}${iGa(prev.name)} 끝나면 열려요` : ''}"`;
     return `<div class="isl-zone${lit ? '' : ' fog'}${o.tap ? ' tap' : ''}${me && o.meImg ? ' mine' : ''}" style="${pos(z)}" data-zone="${z.letter}"${tap}>
       <img src="${src(z.id)}" alt="" draggable="false">
-      <span class="isl-name">${me && o.meImg ? '📍 ' : ''}${z.letter} ${z.name}${lit ? '' : ' 🔒'}</span>
+      <span class="isl-name">${me && o.meImg ? '📍 ' : ''}<b class="isl-no">${z.no}</b>${z.name}${lit ? '' : ' 🔒'}</span>
       ${me && o.meImg ? `<span class="isl-me">${o.meImg}<i>나</i></span>` : ''}
     </div>`;
   }).join('');
   const ready = z => !!(window.Levels && window.Levels.TRACKS[z.track]);
   const reviews = REVIEW_ZONES.map(z => {
-    const ok = ready(z), tap = o.tap && ok ? ` role="button" tabindex="0" aria-label="${z.letter} ${z.name} 들어가기" data-track="${z.track}"` : '';
+    const ok = ready(z), tap = o.tap && ok ? ` role="button" tabindex="0" aria-label="${z.no} ${z.name} 들어가기" data-track="${z.track}"` : '';
     return `<div class="isl-zone isl-review${ok ? '' : ' soon'}${o.tap && ok ? ' tap' : ''}" style="${pos(z)}" data-zone="${z.letter}"${tap}>
       <img src="${src(z.id)}" alt="" draggable="false">
-      <span class="isl-name">${z.letter} ${z.name}${ok ? '' : ' · 준비 중'}</span></div>`;
+      <span class="isl-name"><b class="isl-no">${z.no}</b>${z.name}${ok ? '' : ' · 준비 중'}</span></div>`;
   }).join('');
   const shop = o.shop ? `<div class="isl-zone tap isl-shop" style="${pos(SHOP)}" role="button" tabindex="0" aria-label="${SHOP.name} 들어가기" data-act="shop">
       <img src="${src(SHOP.id)}" alt="" draggable="false"><span class="isl-name">🛍️ ${SHOP.name}${o.shopOpen ? ' <em class="isl-open">열림</em>' : ''}</span></div>` : '';

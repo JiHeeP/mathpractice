@@ -637,3 +637,7 @@ body.num-wide .app-shell{max-width:64rem}
 .rv-mean { font-size:1.15rem; }
 .rv-mean th, .rv-mean td { padding:.25rem .55rem; min-width:2.2rem; }
 .rv-svg { max-width:100%; height:auto; }
+
+/* 구역 번호 동그라미(1~7) — '6 1학기 복습'처럼 숫자가 붙어 읽히지 않게 */
+.isl-no { display:inline-grid; place-items:center; min-width:1.45em; height:1.45em; margin-right:4px; border-radius:999px; background:#2563eb; color:#fff; font-size:.9em; line-height:1; }
+.isl-zone.fog .isl-no { background:#64748b; }

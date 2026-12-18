@@ -855,10 +855,9 @@ function renderIslandHome(container) {
   home.innerHTML = `${islandTopHTML()}
     <div class="ih-map">${Island.mapHTML(killed, { meTrack: mine, started, meImg: figHTML({}, 'isl-fig'), tap: true, shop: shopOpen(), shopOpen: shopOpen() && canEditLook() })}</div>
     <div class="ih-bottom"><div class="ih-sum">🏝️ ${Island.reachSummary(mine, started)}</div>${todayGoHTML()}
-      <div class="ih-links"><button type="button" data-act="list">📋 레벨 목록으로 보기</button><button type="button" onclick="App.backToStudents()">🔢 다른 번호</button></div></div>`;
+      <div class="ih-links"><button type="button" onclick="App.backToStudents()">🔢 다른 번호</button></div></div>`;
   document.body.appendChild(home);
   bindIslandCommon(home);
-  home.querySelector('[data-act=list]').onclick = () => { state.islView = 'list'; renderLevelButtons(); window.scrollTo(0, 0); };
   // 아직 안 열린 구역(내 진도 기준) — 누르면 '앞 구역이 끝나면 열려요' 말풍선만
   home.querySelectorAll('.isl-zone[data-lock]').forEach(z => {
     const tell = () => {
@@ -958,9 +957,9 @@ function renderStones(home, track) {
   page.innerHTML = `
     <div class="stone-head">
       <div class="stone-title">${zone ? `<img src="${Island.SRC[zone.id]}" alt="" draggable="false">` : ''}
-        <div><b>${tr.letter} ${zone ? zone.name : tr.label}</b><span>${lvs.length}개 중 ${doneN}개 건넜어요${doneN ? ' ★' : ''}</span></div></div>
+        <div><b>${zone ? zone.no + ' ' + zone.name : tr.label}</b><span>${lvs.length}개 중 ${doneN}개 건넜어요${doneN ? ' ★' : ''}</span></div></div>
       <button type="button" class="stone-x" data-act="island" aria-label="섬으로 돌아가기">✕</button></div>
-    <div class="road-board" aria-label="${tr.letter} 레벨 길"></div>
+    <div class="road-board" aria-label="${zone ? zone.name : tr.label} 레벨 길"></div>
     <div class="road-info">${here
       ? `<div class="road-name"><b>${L.levelName(here)}</b> ${escHTML(L.LEVEL_CONFIGS[here].label)}${goal ? `<div class="road-goal">${goal}</div>` : ''}</div>
          <button type="button" class="stone-start" data-act="start">🔥 시작</button>`
