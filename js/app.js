@@ -847,12 +847,14 @@ function dropIslandHome() {
 }
 function renderIslandHome(container) {
   const killed = state.boss.boss.killed, mine = currentTrack();
+  // 통과한 레벨이 있는 트랙 — 그 구역과 앞 구역은 섬에서 열림
+  const started = Island.ZONES.map(z => z.track).filter(t => L.TRACKS[t].levels.some(lv => state.progress.passed[lv]));
   const home = document.createElement('div');
   home.className = 'isl-home';
   home.style.setProperty("--isl-bg", `url("${new URL(Island.BG.src, location.href).href}")`);   // 변수의 url 은 css 파일 기준으로 풀리므로 절대 주소로
   home.innerHTML = `${islandTopHTML()}
-    <div class="ih-map">${Island.mapHTML(killed, { meTrack: mine, meImg: figHTML({}, 'isl-fig'), tap: true, shop: shopOpen(), shopOpen: shopOpen() && canEditLook() })}</div>
-    <div class="ih-bottom"><div class="ih-sum">🏝️ ${Island.reachSummary(mine)}</div>${todayGoHTML()}
+    <div class="ih-map">${Island.mapHTML(killed, { meTrack: mine, started, meImg: figHTML({}, 'isl-fig'), tap: true, shop: shopOpen(), shopOpen: shopOpen() && canEditLook() })}</div>
+    <div class="ih-bottom"><div class="ih-sum">🏝️ ${Island.reachSummary(mine, started)}</div>${todayGoHTML()}
       <div class="ih-links"><button type="button" data-act="list">📋 레벨 목록으로 보기</button><button type="button" onclick="App.backToStudents()">🔢 다른 번호</button></div></div>`;
   document.body.appendChild(home);
   bindIslandCommon(home);

@@ -42,7 +42,13 @@ const src = id => SRC[id];
  *   지금 푸는 트랙(levels.js currentTrack, a→b→c→d→e 순서와 같음)까지 열림. 다 끝낸 학생은 모두 열림.
  * 반 보스는 섬 장식 담당 — 쓰러뜨릴 때마다 장식이 하나씩 생긴다(구역과는 상관없음). */
 /** 학생이 지금 푸는 트랙 → 열린 구역 수(1~5). 트랙이 없으면(다 끝냄) 5 */
-const reachOf = track => { const i = ZONES.findIndex(z => z.track === track); return i === -1 ? ZONES.length : i + 1; };
+/*   이미 뒤 구역(d·e 등)에서 푼 기록이 있으면 그 구역과 앞 구역도 모두 열림(선생님 요청 2026-12-18) — started: 푼 기록이 있는 트랙 키 목록 */
+const reachOf = (track, started) => {
+  const i = ZONES.findIndex(z => z.track === track);
+  if (i === -1) return ZONES.length;
+  const far = ZONES.reduce((m, z, k) => ((started || []).indexOf(z.track) !== -1 ? k : m), -1);
+  return Math.max(i, far) + 1;
+};
 /** 생긴 장식 수 = 쓰러뜨린 보스 수 */
 const extraCount = killed => Math.max(0, Math.min(EXTRAS.length, Number(killed) || 0));
 /** 다음 장식까지 남은 보스 수 — 더 생길 것이 없으면 0 */
@@ -55,15 +61,15 @@ function summary(killed) {
   return ex < EXTRAS.length ? `장식 ${ex}/${EXTRAS.length} · 보스를 쓰러뜨릴 때마다 섬에 장식이 하나씩 생겨요` : '장식이 모두 생겼어요';
 }
 /** 한 줄 설명(내 진도 → 구역) — 학생 섬 아래 띠 */
-function reachSummary(track) {
-  const r = reachOf(track), now = ZONES[r - 1], next = ZONES[r];
+function reachSummary(track, started) {
+  const r = reachOf(track, started), now = ZONES[r - 1], next = ZONES[r];
   if (!next) return `구역 ${ZONES.length}/${ZONES.length} 모두 열림`;
   return `구역 ${r}/${ZONES.length} 열림 · ${now.letter} ${now.name}${iGa(now.name)} 끝나면 '${next.name}'${iGa(next.name)} 열려요`;
 }
 
-/** 섬 지도 HTML. opts: { meTrack: 내 트랙 키(열린 구역도 이걸로 정함 — 없으면 모두 열림), meImg: 내 캐릭터 <img> HTML, big: 교사 TV용, tap: 구역을 눌러 들어가기, shop: 상점 건물, shopOpen: 오늘 목표 달성(열림 표시) } */
+/** 섬 지도 HTML. opts: { meTrack: 내 트랙 키(열린 구역도 이걸로 정함 — 없으면 모두 열림), started: 푼 기록이 있는 트랙 키 목록, meImg: 내 캐릭터 <img> HTML, big: 교사 TV용, tap: 구역을 눌러 들어가기, shop: 상점 건물, shopOpen: 오늘 목표 달성(열림 표시) } */
 function mapHTML(killed, opts) {
-  const o = opts || {}, open = o.meTrack !== undefined ? reachOf(o.meTrack) : ZONES.length, ex = extraCount(killed);
+  const o = opts || {}, open = o.meTrack !== undefined ? reachOf(o.meTrack, o.started) : ZONES.length, ex = extraCount(killed);
   const pos = z => `left:${z.x}%;top:${z.y}%;width:${z.w}%`;
   const zones = ZONES.map((z, i) => {
     const lit = i < open, me = o.meTrack === z.track;   // 안개 낀 구역이어도 내가 거기서 풀고 있으면 선다

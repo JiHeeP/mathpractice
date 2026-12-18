@@ -11,6 +11,7 @@ const count = (s, re) => (s.match(re) || []).length;
 check('구역 5개, 트랙 a~e 순서', I.ZONES.map(z => z.letter).join('') === 'abcde');
 check('기초(a) 푸는 학생은 a만 열림', I.reachOf('basic') === 1 && count(I.mapHTML(0, { meTrack: 'basic' }), /class="isl-zone fog"/g) === 4);
 check('b 푸는 학생은 a·b 열림, c 푸는 학생은 3개', I.reachOf('frac') === 2 && I.reachOf('fmul') === 3);
+check('b를 풀어도 e에 통과 기록이 있으면 a~e 모두 열림', I.reachOf('frac', ['basic', 'area']) === 5 && I.reachOf('frac', ['dmul']) === 4 && count(I.mapHTML(0, { meTrack: 'frac', started: ['dmul'] }), /isl-zone fog/g) === 1);
 check('다 끝낸 학생(트랙 없음)은 모두 열림', I.reachOf(null) === 5 && count(I.mapHTML(0, { meTrack: null }), /isl-zone fog/g) === 0);
 check('교사 TV(학생 없음)는 모두 밝게', count(I.mapHTML(0, { big: true }), /isl-zone fog/g) === 0);
 check('보스 1마리마다 장식 하나 (2마리 → 2개)', I.extraCount(2) === 2 && count(I.mapHTML(2), /isl-extra/g) === 2);
