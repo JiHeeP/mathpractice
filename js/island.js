@@ -1,7 +1,7 @@
 /* island.js — 반 공동 섬 (M1, 선생님 결정 2026-12-17 'A 반 공동 섬')
  *
  * 섬 하나에 구역 5개(a 기초 · b 분수·소수 기초 · c 분수의 곱셈 · d 소수의 곱셈 · e 넓이).
- * 반 보스를 쓰러뜨릴 때마다 다음 구역의 안개가 걷힌다(처음엔 a만). 다 열린 뒤에는 보스마다 장식이 하나씩 생긴다.
+ * 반 보스를 쓰러뜨릴 때마다 다음 구역의 안개가 걷힌다(처음엔 a만). 안개는 그림만 — 학생은 안개 구역도 눌러 들어가 푼다. 다 열린 뒤에는 보스마다 장식이 하나씩 생긴다.
  * 새로 저장하는 것은 없다 — 쓰러뜨린 보스 수(Game.bossOf().killed)로만 그린다.
  * 학생 화면에는 내 캐릭터 하나만, 지금 푸는 트랙 구역에 선다(다른 학생 캐릭터·번호는 그리지 않음).
  * 그림은 선생님이 만든 v70 그림(img/island/*.webp).
@@ -53,8 +53,9 @@ const iGa = w => { const c = String(w).charCodeAt(String(w).length - 1) - 0xac00
 /** 한 줄 설명 — 학생 띠·교사 화면 공통 */
 function summary(killed) {
   const open = openCount(killed), nextZone = ZONES[open];
-  if (nextZone) return `구역 ${open}/${ZONES.length} 열림 · 보스를 쓰러뜨리면 '${nextZone.name}'${iGa(nextZone.name)} 열려요`;
-  return extraCount(killed) < EXTRAS.length ? `모든 구역 열림 · 보스를 쓰러뜨리면 새 장식이 생겨요` : '모든 구역과 장식이 열렸어요';
+  // 안개는 '반 보상' 그림일 뿐 — 안개 낀 구역도 눌러서 풀 수 있다(학생들이 '잠겼다'고 읽어 2026-12-18 문구를 바꿈)
+  if (nextZone) return `구역 ${open}/${ZONES.length} 밝음 · 보스를 쓰러뜨리면 '${nextZone.name}'의 안개가 걷혀요`;
+  return extraCount(killed) < EXTRAS.length ? `모든 구역 밝음 · 보스를 쓰러뜨리면 새 장식이 생겨요` : '모든 구역과 장식이 열렸어요';
 }
 
 /** 섬 지도 HTML. opts: { meTrack: 내 트랙 키, meImg: 내 캐릭터 <img> HTML, big: 교사 TV용, tap: 구역을 눌러 들어가기, shop: 상점 건물, shopOpen: 오늘 목표 달성(열림 표시) } */
@@ -66,7 +67,7 @@ function mapHTML(killed, opts) {
     const tap = o.tap ? ` role="button" tabindex="0" aria-label="${z.letter} ${z.name} 들어가기" data-track="${z.track}"` : '';
     return `<div class="isl-zone${lit ? '' : ' fog'}${o.tap ? ' tap' : ''}${me && o.meImg ? ' mine' : ''}" style="${pos(z)}" data-zone="${z.letter}"${tap}>
       <img src="${src(z.id)}" alt="" draggable="false">
-      <span class="isl-name">${me && o.meImg ? '📍 ' : ''}${z.letter} ${z.name}${lit ? '' : ' 🌫️'}</span>
+      <span class="isl-name">${me && o.meImg ? '📍 ' : ''}${z.letter} ${z.name}${lit || o.tap ? '' : ' 🌫️'}</span>
       ${me && o.meImg ? `<span class="isl-me">${o.meImg}<i>나</i></span>` : ''}
     </div>`;
   }).join('');

@@ -934,6 +934,15 @@ function renderStones(home, track) {
   page.className = 'stone-page road-page';
   pop.appendChild(page);
   const goal = here && next && L.trackOf(next) === track ? goalHTML(next) : '';
+  // 풀 수 있는 레벨이 없을 때: 다 건넜는지, 아니면 앞 구역을 먼저 통과해야 하는지(c1 은 b23 통과 뒤 열림) 구분한다
+  //   예전에는 둘 다 '다 건넜어요!'라고 떠서 c 구역이 고장 난 것처럼 보였다(2026-12-18)
+  const lockedHTML = () => {
+    const first = lvs.find(lv => !passed[lv] && !isSkippedByStart(lv));
+    const prev = first && L.getPrevLevelInfo(first, state.progress);
+    if (!first || !prev) return `<div class="road-name"><b>🏁 다 건넜어요!</b> 받침대를 누르면 다시 풀 수 있어요</div>`;
+    return `<div class="road-name"><b>🔒 아직 잠겨 있어요</b> ${L.levelName(prev.level)}까지 통과하면 ${L.levelName(first)}부터 열려요</div>
+      <button type="button" class="stone-start" data-act="gotoprev" data-lv="${prev.level}">👉 ${L.levelName(prev.level)} 보러 가기</button>`;
+  };
   page.innerHTML = `
     <div class="stone-head">
       <div class="stone-title">${zone ? `<img src="${Island.SRC[zone.id]}" alt="" draggable="false">` : ''}
@@ -943,7 +952,7 @@ function renderStones(home, track) {
     <div class="road-info">${here
       ? `<div class="road-name"><b>${L.levelName(here)}</b> ${escHTML(L.LEVEL_CONFIGS[here].label)}${goal ? `<div class="road-goal">${goal}</div>` : ''}</div>
          <button type="button" class="stone-start" data-act="start">🔥 시작</button>`
-      : `<div class="road-name"><b>🏁 다 건넜어요!</b> 받침대를 누르면 다시 풀 수 있어요</div>`}</div>`;
+      : lockedHTML()}</div>`;
   home.appendChild(pop);
   const board = page.querySelector('.road-board');
   const close = () => { state.islView = null; pop.remove(); document.removeEventListener('keydown', onEsc); window.removeEventListener('resize', draw); };
@@ -952,6 +961,8 @@ function renderStones(home, track) {
   page.querySelector('[data-act=island]').onclick = close;
   const st = page.querySelector('[data-act=start]');
   if (st) st.onclick = () => selectLevel(here);
+  const gp = page.querySelector('[data-act=gotoprev]');
+  if (gp) gp.onclick = () => { const t = L.trackOf(gp.dataset.lv); if (t && t !== track) { pop.remove(); state.islView = t; renderStones(home, t); } else selectLevel(gp.dataset.lv); };
   pop.onclick = e => { if (e.target === pop) close(); };   // 바깥(섬)을 누르면 닫힘
 
   function draw() {
