@@ -729,7 +729,12 @@ const REVIEW_HINTS = {
   'diff-add1': '통분 → 분자끼리 더하기 → 약분. 1보다 크면 대분수로 바꿔요.',
   'diff-sub': '통분 → 분자끼리 빼기 → 기약분수로 약분해요.',
   'mixed-add': '자연수끼리, 분수끼리 더해요. 분수는 먼저 통분해요.',
-  'mixed-sub': '분수끼리 뺄 수 없으면 자연수에서 1을 빌려 와요(받아내림).'
+  'mixed-sub': '분수끼리 뺄 수 없으면 자연수에서 1을 빌려 와요(받아내림).',
+  'frac-mul-nat': '분자와 자연수를 곱해요. 분모는 그대로! 약분할 수 있으면 먼저 약분해요.',
+  'nat-mul-frac': '자연수와 분자를 곱해요. 분모는 그대로! 약분할 수 있으면 먼저 약분해요.',
+  'frac-mul-frac': '분자는 분자끼리, 분모는 분모끼리 곱해요. 곱하기 전에 약분하면 쉬워요.',
+  'mixed-mul-mixed': '대분수를 가분수로 바꾼 다음, 분자끼리·분모끼리 곱해요.',
+  'dec-mul': '자연수처럼 곱한 다음, 두 수의 소수점 아래 자리 수를 더한 만큼 소수점을 찍어요.'
 };
 function blueprintSet(cfg) {
   let last = '';
@@ -739,7 +744,7 @@ function blueprintSet(cfg) {
     let q;
     for (let k = 0; k < 6; k++) { q = gen(); if (q.display !== last) break; }
     last = q.display;
-    return Object.assign(q, { unit: `${slot.u}단원 ${cfg.units[slot.u - 1]}`, u: slot.u, t: slot.t, hint: q.hint || REVIEW_HINTS[slot.t] || '' });
+    return Object.assign(q, { unit: `${slot.u}단원 ${cfg.units[slot.u - 1]}` + (slot.topic ? ` · ${slot.topic}` : ''), topic: slot.topic || '', u: slot.u, t: slot.t, hint: q.hint || REVIEW_HINTS[slot.t] || '' });
   });
 }
 
