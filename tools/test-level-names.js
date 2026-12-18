@@ -12,7 +12,7 @@ const check = (name, cond) => { console.log((cond ? '  ✔ ' : '  ✘ ') + name)
 const nm = L.levelName;
 
 console.log('트랙과 글자');
-check('트랙 순서 a b c d e (+ 복습 f)', L.TRACK_KEYS.map(t => L.TRACKS[t].letter).join('') === 'abcdef');
+check('트랙 순서 a b c d e (+ 복습 f g)', L.TRACK_KEYS.map(t => L.TRACKS[t].letter).join('') === 'abcdefg');
 check('b = L1~L22 (23레벨, L9-2 포함)', L.TRACKS.frac.levels.length === 23 && L.TRACKS.frac.levels[0] === 'L1' && L.TRACKS.frac.levels[22] === 'L22');
 check('c = L23~L36 (14레벨)', L.TRACKS.fmul.levels.length === 14 && L.TRACKS.fmul.levels[0] === 'L23' && L.TRACKS.fmul.levels[13] === 'L36');
 

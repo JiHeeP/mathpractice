@@ -627,3 +627,9 @@ body.num-wide .app-shell{max-width:64rem}
 @media (min-width:1024px) {
   .isl-home.wide .ih-sum, .isl-home.wide .ih-links button { font-size:.95rem; }
 }
+/* 2학기 복습(R2) — 대칭 도형 보기 · 낱말 보기 · 평균 표 */
+.rv-pick { display:block; margin:0 auto; }
+.qc-word { font-size:1.15rem; font-weight:900; }
+.rv-mean { font-size:1.15rem; }
+.rv-mean th, .rv-mean td { padding:.25rem .55rem; min-width:2.2rem; }
+.rv-svg { max-width:100%; height:auto; }
