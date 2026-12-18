@@ -20,12 +20,12 @@ const check = (name, cond) => { console.log((cond ? '  ✔ ' : '  ✘ ') + name)
 console.log('트랙');
 check('분수·소수 37레벨 그대로 — 화면에서 b(L1~L22) · c(L23~L36)로 나뉨', L.LEVEL_ORDER.length === 37 && L.TRACKS.frac.levels.concat(L.TRACKS.fmul.levels).join() === L.LEVEL_ORDER.join());
 check('기초 트랙 B1~B10', L.BASIC_ORDER.join() === 'B1,B2,B3,B4,B5,B6,B7,B8,B9,B10');
-check('모든 레벨 73개(기초 10 + 분수·소수 37 + 소수의 곱셈 6 + 도형의 넓이 6 + 복습 7+7), 겹침 없음', L.ALL_LEVELS.length === 73 && new Set(L.ALL_LEVELS).size === 73);
+check('모든 레벨 71개(기초 10 + 분수·소수 37 + 소수의 곱셈 6 + 도형의 넓이 6 + 복습 6+6), 겹침 없음', L.ALL_LEVELS.length === 71 && new Set(L.ALL_LEVELS).size === 71);
 check('레벨 이름 8자 이하 (보안 규칙)', L.ALL_LEVELS.every(lv => lv.length <= 8));
 check('모든 만점 ≤ 300 (보안 규칙)', L.ALL_LEVELS.every(lv => L.LEVEL_MAX[lv] <= 300));
 check('기존 레벨 문제 수 그대로 (L1 20 · L11 10 · L15 8)', L.LEVEL_CONFIGS.L1.chalQ === 20 && L.LEVEL_CONFIGS.L11.chalQ === 10 && L.LEVEL_CONFIGS.L15.chalQ === 8);
 
-check('계산 연습장 42레벨(소수의 곱셈 5개 · 넓이 5개 · 과정형 L15 · 복습 11개 포함)', L.SCRATCH_LEVELS.length === 42 && L.SCRATCH_LEVELS.every(lv => L.LEVEL_CONFIGS[lv].scratch));
+check('계산 연습장 41레벨(소수의 곱셈 5개 · 넓이 5개 · 과정형 L15 · 복습 10개 포함)', L.SCRATCH_LEVELS.length === 41 && L.SCRATCH_LEVELS.every(lv => L.LEVEL_CONFIGS[lv].scratch));
 check('과정형 중 연습장은 L15(b16) 하나뿐', L.SCRATCH_LEVELS.filter(lv => L.LEVEL_CONFIGS[lv].engine === 'frac').join() === 'L15' && L.levelName('L15') === 'b16');
 check('B5·L1·L11 에는 연습장 없음', !L.LEVEL_CONFIGS.B5.scratch && !L.LEVEL_CONFIGS.L1.scratch && !L.LEVEL_CONFIGS.L11.scratch);
 

@@ -30,10 +30,11 @@ const BASIC_ORDER = [].concat(BASIC_LINES.sub, BASIC_LINES.mul, BASIC_LINES.div,
 const DMUL_ORDER = ['D1', 'D2', 'D3', 'D4', 'D5', 'D6'];
 /** 도형의 넓이 트랙 (5-1 6단원 순서) */
 const AREA_ORDER = ['A1', 'A2', 'A3', 'A4', 'A5', 'A6'];
-/** 5학년 복습 — 단원마다 징검돌 하나(R11~R16 · R21~R26), 마지막 돌이 학기 종합(R1 · R2).
- *  선생님 결정 2026-12-18: 단원 안을 주제로 나눠 주제마다 5문제 */
-const REVIEW_ORDER  = ['R11', 'R12', 'R13', 'R14', 'R15', 'R16', 'R1'];
-const REVIEW2_ORDER = ['R21', 'R22', 'R23', 'R24', 'R25', 'R26', 'R2'];
+/** 5학년 복습 — 단원마다 징검돌 하나(R11~R16 · R21~R26).
+ *  선생님 결정 2026-12-18: 단원 안을 주제로 나눠 주제마다 5문제 · 학기 종합 돌은 뺌
+ *  (R1 1학기 종합은 PR #56 으로 잠깐 운영에 나갔으므로 설정만 남겨 예전 기록을 읽는다 — 화면에는 안 보임) */
+const REVIEW_ORDER  = ['R11', 'R12', 'R13', 'R14', 'R15', 'R16'];
+const REVIEW2_ORDER = ['R21', 'R22', 'R23', 'R24', 'R25', 'R26'];
 
 /** 트랙 — 화면에 보이는 순서대로. open: true 면 레벨이 모두 항상 열려 있다 */
 /*  화면 이름(선생님 결정 2026-11-20): 트랙마다 글자 a~e, 트랙 안 순서대로 번호 — a1, b1, b2 …
@@ -99,7 +100,7 @@ const LEVEL_MAX = Object.freeze({
   'A1': 100, 'A2': 100, 'A3': 100, 'A4': 100, 'A5': 100, 'A6': 100,
   // 5학년 복습 — 같은 방식(랭킹 합계에 넣지 않음)
   'R11': 100, 'R12': 100, 'R13': 100, 'R14': 100, 'R15': 100, 'R16': 100, 'R1': 100,
-  'R21': 100, 'R22': 100, 'R23': 100, 'R24': 100, 'R25': 100, 'R26': 100, 'R2': 100
+  'R21': 100, 'R22': 100, 'R23': 100, 'R24': 100, 'R25': 100, 'R26': 100
 });
 
 /** 점수가 기록되지 않는 모드 — 'aborted' 는 도전을 끝까지 풀지 않고 그만둔 경우 */
@@ -354,7 +355,7 @@ const REVIEW_SEC = { 'r-calc': 35, 'r-calc-p': 35, 'r-gcd': 25, 'lcm': 15, 'r-fm
   'r-congr': 30, 'r-line-sym': 20, 'r-point-sym': 20, 'dec-mul': 25, 'r-dec-point': 20,
   'r-cuboid-count': 20, 'r-cuboid-view': 20, 'r-cuboid-face': 30, 'r-mean': 40, 'r-chance': 20 };
 const bp = rows => [].concat(...rows.map((ts, i) => ts.map(t => ({ u: i + 1, t }))));
-/** 학기 종합(R1 · R2) 20문제 — 단원 순서대로 단원마다 2~4문제 */
+/** 1학기 종합(R1, 화면에서 뺌 2026-12-18) 20문제 — 예전 기록용 */
 const R1_BP = bp([
   ['r-calc', 'r-calc', 'r-calc-p', 'r-calc-p'],
   ['r-gcd', 'lcm', 'r-fm'],
@@ -363,23 +364,12 @@ const R1_BP = bp([
   ['diff-add1', 'diff-sub', 'mixed-add', 'mixed-sub'],
   ['r-perim', 'r-area', 'r-area']
 ]);
-const R2_BP = bp([
-  ['r-range', 'r-round', 'r-round'],
-  ['frac-mul-nat', 'nat-mul-frac', 'frac-mul-frac', 'mixed-mul-mixed'],
-  ['r-congr', 'r-line-sym', 'r-point-sym'],
-  ['dec-mul', 'dec-mul', 'dec-mul', 'r-dec-point'],
-  ['r-cuboid-count', 'r-cuboid-view', 'r-cuboid-face'],
-  ['r-mean', 'r-mean', 'r-chance']
-]);
 const RTHEME = {bg:'bg-amber-50', border:'border-amber-200', hbg:'hover:bg-amber-100', lbl:'text-amber-800', descCls:'text-amber-600'};
 const secOf = b => b.reduce((s, x) => s + REVIEW_SEC[x.t], 0);
 const REVIEW_CONFIGS = {
   R1: { group:'r-1', engine:'choice', type:'review', blueprint:R1_BP, units:REVIEW_UNITS.R1, sem:1,
         chalQ:R1_BP.length, chalTime:secOf(R1_BP), open:true, fullRun:true, hints:2,
-        label:'1학기 종합', desc:'1학기 6단원을 차례로 — 단원마다 2~4문제', theme:RTHEME },
-  R2: { group:'r-2', engine:'choice', type:'review', blueprint:R2_BP, units:REVIEW_UNITS.R2, sem:2,
-        chalQ:R2_BP.length, chalTime:secOf(R2_BP), open:true, fullRun:true, hints:2,
-        label:'2학기 종합', desc:'2학기 6단원을 차례로 — 단원마다 2~4문제', theme:RTHEME }
+        label:'1학기 종합', desc:'1학기 6단원을 차례로 — 단원마다 2~4문제', theme:RTHEME, hidden:true }
 };
 /* 단원 징검돌 R11~R16 · R21~R26 — 주제마다 5문제. 문제 위 띠에 '단원 · 주제'가 보인다 */
 ['R1', 'R2'].forEach(sem => REVIEW_TOPICS[sem].forEach((topics, i) => {
@@ -399,7 +389,7 @@ const SCRATCH_LEVELS = ['B1', 'B2', 'B3', 'B4', 'B6', 'B7', 'B8', 'B9', 'B10',
                         'D1', 'D2', 'D3', 'D4', 'D6',    // 소수의 곱셈(2026-11-18): D5 는 소수점만 옮기면 되어 뺐다
                         'A2', 'A3', 'A4', 'A5', 'A6',    // 도형의 넓이(2026-11-18): A1 은 곱셈 한 번이라 뺐다
                         'L15',   // 대분수의 덧셈 과정(b16) — 선생님 요청 2026-12-18. 과정형 중 처음으로 붙인다
-                        'R1', 'R2', 'R11', 'R12', 'R14', 'R15', 'R16', 'R21', 'R22', 'R24', 'R26'];   // 5학년 복습(2026-12-18): 계산이 있는 단원·종합
+                        'R1', 'R11', 'R12', 'R14', 'R15', 'R16', 'R21', 'R22', 'R24', 'R26'];   // 5학년 복습(2026-12-18): 계산이 있는 단원·종합
 SCRATCH_LEVELS.forEach(lv => { LEVEL_CONFIGS[lv].scratch = true; });
 
 /* ═══ 잠금 ═══
