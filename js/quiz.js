@@ -4,10 +4,10 @@
  * (오답은 이미 통과 판정에 들어가고, 시간 압박은 부진·다문화 학생에게 부담 — 뮤즈 M-05).
  */
 const Quiz = (() => {
-let level, cfg, queue, cur, waiting, lastQ = '';
+let level, cfg, queue, cur, waiting, lastQ = '', fixing = false;
 
 function init(lv, mode, config, onExit) {
-  level = lv; cfg = config;
+  level = lv; cfg = config; fixing = false;
   Session.start(lv, mode, config, 'choice', onExit);
   queue = [];
   render();
@@ -39,6 +39,7 @@ function nextQuestion() {
   waiting = false;
   Scratch.clear();
   document.getElementById('quizBody').innerHTML = `
+    ${fixing ? Session.FIX_TAG : ''}
     ${cur.unit ? `<div class="q-unit">${cur.unit}</div>` : ''}
     <div class="text-center mb-6"><div class="quiz-q">${cur.display}</div></div>
     ${hintHTML()}
@@ -94,6 +95,7 @@ function pick(i, btn) {
     fb.innerHTML = msg + '<div class="text-sm text-gray-600 mt-1">초록 테두리가 정답이에요</div>';
   }
 
+  if (fixing) return fixAnswered(ok, fb);
   const done = Session.problemDone(ok);
   const go = () => {
     if (done) {
@@ -102,7 +104,17 @@ function pick(i, btn) {
     } else nextQuestion();
   };
   if (ok) setTimeout(go, 700);
+  else if (Session.canFix(done)) Session.waitNext(fb, startFix, '✏️ 비슷한 문제 한 번 더');
   else Session.waitNext(fb, go, done ? '결과 보기 ▶' : '다음 ▶');
+}
+
+/* 오답 뒤 '다시 해 보기' — 비슷한 문제 하나(채점 안 함, 시계 멈춤). session.js canFix 설명 참고 */
+function startFix() { fixing = true; Session.pauseClock(); nextQuestion(); }
+function fixAnswered(ok, fb) {
+  Session.fixDone(ok);
+  const back = () => { fixing = false; Session.resumeClock(); nextQuestion(); };
+  if (ok) { fb.innerHTML = '<span class="t-ok">고쳤어요! ✓</span>'; setTimeout(back, 900); }
+  else { fb.innerHTML += '<div class="text-sm text-gray-500 mt-1">괜찮아요. 정답을 보고 다음 문제로 가요</div>'; Session.waitNext(fb, back, '다음 ▶'); }
 }
 
 /* 키보드 1~4 — 보기 순서대로(왼쪽 위 1, 오른쪽 위 2, 왼쪽 아래 3, 오른쪽 아래 4). 풀이 화면이 보일 때만 */

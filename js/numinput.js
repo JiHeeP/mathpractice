@@ -20,12 +20,12 @@
  * 4지선다와 달리 찍을 수 없으므로 오답 시간 페널티는 두지 않는다.
  */
 const NumInput = (() => {
-let level, cfg, prob, boxes, cur, waiting, marks, helpOn = false, lastKey = '';
+let level, cfg, prob, boxes, cur, waiting, marks, helpOn = false, lastKey = '', fixing = false;
 /* 도움 칸이 있는 레벨 — 기본은 꺼 두고 학생이 켠다(선생님 결정 2026-11-17 B1). 켜 두면 그 판 동안 유지 */
 const HELP = { B4: '중간 계산 칸', B9: '짝 찾기 칸', D1: '자릿수 도움 칸', D2: '자릿수 도움 칸', D3: '자릿수 도움 칸', D4: '자릿수 도움 칸' };
 
 function init(lv, mode, config, onExit) {
-  level = lv; cfg = config; helpOn = false;
+  level = lv; cfg = config; helpOn = false; fixing = false;
   Session.start(lv, mode, config, 'num', onExit);
   const area = document.getElementById('practiceArea');
   area.classList.remove('hidden');
@@ -80,6 +80,7 @@ function next() {
   cur = firstCur(); waiting = false; marks = null;
   Scratch.clear();
   document.getElementById('numBody').innerHTML = `
+    ${fixing ? Session.FIX_TAG : ''}
     ${HELP[level] ? `<div class="text-center mb-2"><button type="button" id="numHelp" class="num-help">${helpOn ? '✓ ' : ''}${HELP[level]} ${helpOn ? '끄기' : '켜기'}</button><div class="text-xs text-gray-500 mt-1">켜면 이 칸도 채점해요</div></div>` : ''}
     <div id="numStage"></div>
     <div id="numFb" class="min-h-8 mt-2 text-center font-bold text-lg"></div>
@@ -287,15 +288,26 @@ function submit() {
         (hasOpt ? optText() + ' · 답 ' : '') +
         prob.fields.map(f => (f.label ? f.label + ' ' : '') + `<b>${ansText(f)}</b>`).join(' · ')}</div>`;
   paint();
+  if (fixing) return fixAnswered(ok, fb, tail);
   const done = Session.problemDone(ok);
   const go = () => {
     if (!done) return next();
     document.getElementById('numBody').innerHTML = Session.finishHTML();
     Session.saveResult();
   };
-  // 오답이면 정답을 보고 '다음'을 눌러야 넘어간다(뮤즈 M-01)
+  // 오답이면 정답을 보고 '다음'을 눌러야 넘어간다(뮤즈 M-01). 판이 안 끝났으면 비슷한 문제를 한 번 더(B안 ①)
   if (ok) setTimeout(go, tail ? 1800 : 700);
+  else if (Session.canFix(done)) Session.waitNext(fb, startFix, '✏️ 비슷한 문제 한 번 더');
   else Session.waitNext(fb, go, done ? '결과 보기 ▶' : '다음 ▶');
+}
+
+/* 오답 뒤 '다시 해 보기' — 비슷한 문제 하나(채점 안 함, 시계 멈춤). session.js canFix 설명 참고 */
+function startFix() { fixing = true; Session.pauseClock(); next(); }
+function fixAnswered(ok, fb, tail) {
+  Session.fixDone(ok);
+  const back = () => { fixing = false; Session.resumeClock(); next(); };
+  if (ok) { fb.innerHTML = '<span class="t-ok">고쳤어요! ✓</span>'; setTimeout(back, tail ? 1500 : 900); }
+  else { fb.innerHTML += '<div class="text-sm text-gray-500 mt-1">괜찮아요. 정답을 보고 다음 문제로 가요</div>'; Session.waitNext(fb, back, '다음 ▶'); }
 }
 
 /* 키보드 입력 — 풀이 화면이 보일 때만. 쉼표·스페이스·Enter·Tab 은 '다음 칸' */
