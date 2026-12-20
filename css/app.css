@@ -851,3 +851,4 @@ body.on-isl .app-shell { position:relative; z-index:1; background:rgba(255,255,2
 @media (min-width:1024px) { .bt-full .bt-pod-score { font-size:2.6rem; } .bt-full .bt-table td { font-size:1.15rem; padding:.5rem .8rem; } }
 .bt-face { position:relative; } .bt-face img.av-face { position:absolute; inset:0; left:0; top:0; width:100%; height:100%; max-width:none; transform:none; object-fit:cover; object-position:50% 12%; }
 @media (min-width:1024px) { body[data-screen=teacherClass][data-ttab=battle] .app-shell { max-width:72rem; } }
+.bt-err { margin-bottom:.6rem; padding:.5rem .8rem; border-radius:12px; background:#fff1f2; border:1px solid #fecdd3; color:#9f1239; font-weight:800; font-size:.9rem; }

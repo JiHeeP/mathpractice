@@ -16,7 +16,11 @@ function studentWatch(code, no) {
   if (st.code === code && st.no === String(no) && st.unwatch) return;
   stop();
   st.code = code; st.no = String(no);
-  st.unwatch = DB.watchBattle(code, b => { st.battle = b; studentPaint(); });
+  // 듣기가 끊기면(규칙 배포 전에 연 화면·인터넷 끊김) 5초 뒤 다시 듣는다 — 끊긴 채로 두면 배틀이 열려도 학생 화면에 안 뜬다
+  st.unwatch = DB.watchBattle(code, b => { st.battle = b; studentPaint(); }, () => {
+    st.unwatch = null;
+    setTimeout(() => { if (st.code === code && st.no === String(no) && !st.unwatch) studentWatch(code, no); }, 5000);
+  });
 }
 function stop() {
   if (st.unwatch) { try { st.unwatch(); } catch (e) {} }
@@ -164,21 +168,31 @@ function teacherOpen(code) {
     (ws || []).forEach(w => { tc.who[String(w.studentNo)] = { nick: Avatar.cleanNick(w.nick), look: Avatar.normalize(w.look) }; });
     teacherPaint();
   }).catch(() => {});
-  tc.unB = DB.watchBattle(code, b => {
-    tc.battle = b;
-    if (b && b.id !== tc.eid) {
-      if (tc.unE) tc.unE();
-      tc.eid = b.id; tc.entries = [];
-      tc.unE = DB.watchBattleEntries(code, b.id, l => { tc.entries = l; teacherPaint(); });
-    }
-    teacherPaint();
-  });
+  watchTeacher(code);
   tc.tick = setInterval(() => { if (tc.battle && tc.battle.state === 'running') { teacherPaint(); maybeFinish(); } }, 1000);
+}
+/** 교사 듣기 — 끊기면 화면에 알리고 4초 뒤 다시 듣는다(2026-12-20 '배틀 열기를 눌러도 대기실이 안 뜸' 수정) */
+function watchTeacher(code) {
+  tc.unB = DB.watchBattle(code, b => { tc.err = ''; setBattle(b); }, e => {
+    tc.unB = null; tc.err = '배틀 정보를 못 받고 있어요 (' + ((e && (e.code || e.message)) || '연결 끊김') + ') · 다시 연결하는 중…';
+    teacherPaint();
+    setTimeout(() => { if (tc.code === code && !tc.unB) watchTeacher(code); }, 4000);
+  });
+}
+function setBattle(b) {
+  tc.battle = b;
+  if (b && b.id !== tc.eid) {
+    if (tc.unE) tc.unE();
+    tc.eid = b.id; tc.entries = [];
+    const code = tc.code;
+    tc.unE = DB.watchBattleEntries(code, b.id, l => { tc.entries = l; teacherPaint(); }, () => { tc.eid = ''; tc.unE = null; setTimeout(() => { if (tc.code === code && tc.battle) setBattle(tc.battle); }, 4000); });
+  }
+  teacherPaint();
 }
 function teacherClose() {
   const tv = $('btTV'); if (tv) tv.remove(); tc.full = false;
   if (tc.unB) tc.unB(); if (tc.unE) tc.unE(); clearInterval(tc.tick);
-  Object.assign(tc, { code: null, battle: null, entries: [], unB: null, unE: null, eid: '', tick: null, finishing: false });
+  Object.assign(tc, { code: null, battle: null, entries: [], unB: null, unE: null, eid: '', tick: null, finishing: false, err: '' });
 }
 /** 시간이 끝나고 FINAL_WAIT_MS 가 지나면 정리(순위·보상·코인) */
 function maybeFinish() {
@@ -218,7 +232,8 @@ function teacherPaint() {
   const el = $('tBattle');
   if (!el || !tc.code) return;
   const b = tc.battle;
-  const form = `<div class="bt-form"><label>레벨 <select id="btLevel" onchange="BattleUI.pick(this.value, null)">${levelOptions(pickLv || (b && b.level) || 'L3')}</select></label>
+  const errBox = tc.err ? `<div class="bt-err">⚠️ ${esc(tc.err)}</div>` : '';
+  const form = errBox + `<div class="bt-form"><label>레벨 <select id="btLevel" onchange="BattleUI.pick(this.value, null)">${levelOptions(pickLv || (b && b.level) || 'L3')}</select></label>
       <label>시간 <select id="btMin" onchange="BattleUI.pick(null, this.value)">${Battle.MINUTES.map(m => `<option value="${m}"${m === pickMin ? ' selected' : ''}>${m}분</option>`).join('')}</select></label>
       <button type="button" class="bt-btn bt-go" onclick="BattleUI.open()">⚔️ 배틀 열기</button></div>
     <p class="bt-help">열면 학생 화면에 '참가하기'가 떠요. 모두 들어오면 '시작'을 누르세요. 코인: 끝까지 ${Battle.JOIN_COIN} · 1·2·3위 ${Battle.RANK_COINS.join('/')} · 지난번보다 순위 오르면 +${Battle.RANKUP_COIN}. 배틀 판은 통과·오늘 목표에 들어가지 않아요.</p>`;
@@ -254,10 +269,14 @@ function teacherPaint() {
 function pick(lv, m) { if (lv) pickLv = lv; if (m) pickMin = Battle.cleanMinutes(m); }
 function open() {
   const lv = ($('btLevel') || {}).value || pickLv, m = Battle.cleanMinutes(($('btMin') || {}).value || pickMin);
-  DB.openBattle(tc.code, lv, m).catch(e => alert('배틀을 열지 못했어요: ' + (e.message || e)));
+  // 알림창은 일부 브라우저(자동화·차단 설정)에서 안 뜰 수 있어 화면에도 적는다. 연 결과는 듣기를 기다리지 않고 바로 그린다
+  tc.err = '';
+  DB.openBattle(tc.code, lv, m).then(b => { if (b) setBattle(b); })
+    .catch(e => { tc.err = '배틀을 열지 못했어요: ' + ((e && (e.code || e.message)) || e); teacherPaint(); });
 }
-function start() { DB.startBattle(tc.code).catch(e => alert(e.message || e)); }
-function cancel() { DB.cancelBattle(tc.code).catch(e => alert(e.message || e)); }
+const failed = what => e => { tc.err = what + ': ' + ((e && (e.code || e.message)) || e); teacherPaint(); };
+function start() { tc.err = ''; DB.startBattle(tc.code).then(b => { if (b) setBattle(b); }).catch(failed('시작하지 못했어요')); }
+function cancel() { tc.err = ''; DB.cancelBattle(tc.code).then(b => { if (b) setBattle(b); }).catch(failed('취소하지 못했어요')); }
 function endNow() { if (confirm('지금 배틀을 끝낼까요?')) DB.endBattleNow(tc.code).catch(e => alert(e.message || e)); }
 function full() { tc.full = !tc.full; teacherPaint(); }
 
