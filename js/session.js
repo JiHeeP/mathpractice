@@ -191,8 +191,7 @@ function finishHTML() {
   const dur = elapsed();
   const over = S.overtime || dur > S.timeLimit;
   const next = App.levelAfter(S.level), nextName = next ? Levels.levelName(next) : '';
-  const head = S.passedEarly ? `<div class="res-big t-ok">통과! 🎉</div><div class="mb-3 text-sm font-bold t-ok">${S.runRule ? `이번 판에서 ${S.correct}개를 맞혀서 바로 통과했어요` : '최근 문제를 거의 다 맞혀서 바로 통과했어요'}</div>`
-             : S.justPassed ? '<div class="res-big t-ok">통과! 🎉</div>'
+  const head = S.passedEarly || S.justPassed ? '<div class="res-big t-ok">통과! 🎉</div>'
              : S.wasPassed ? '<div class="res-big t-main">잘했어요!</div>'
              : '<div class="res-big t-main">다 풀었어요!</div>';
   const openLv = S.cfg && S.cfg.open;   // 기초 트랙은 원래 열려 있으므로 '열렸어요' 대신 다음 레벨만 알려 준다
@@ -263,7 +262,7 @@ function showGoal(payload, r) {
   const box = document.getElementById('sessGoal');
   if (!box || !r || r.isError || !isChallenge() || typeof App === 'undefined' || !App.goalJustDone) return;
   if (!App.goalJustDone(Object.assign({}, payload, { ts: r.ts || Date.now() }))) return;
-  box.innerHTML = `<div class="goal-hit">🎯 <b>오늘 목표 달성!</b>${App.gameOn ? ' 상점과 캐릭터 바꾸기가 열렸어요.' : ''}</div>`;
+  box.innerHTML = `<div class="goal-hit">🎯 <b>오늘 목표 달성!</b></div>`;
 }
 
 /** 결과 화면의 반 보스 칸 — 이번 판으로 보스를 깎았을 때만 보여 준다(통과 1, 그날 맞힌 문제 10개째 0.3).
@@ -330,7 +329,7 @@ function showScore(r) {
   n.textContent = r ? (r.scoreRecorded ? '기록이 저장되었어요.' : (r.message || '')) : '저장 실패';
   // 일찍 통과한 판: 저장이 정상이면 '통과 기록됨'. 점수는 20문제를 다 푼 판에만 매겨진다
   if (S.failedOut && r && !r.isError && !r.pending) n.textContent = '푼 문제는 기록되었어요.';
-  else if (S.passedEarly && r && !r.isError && !r.pending) n.textContent = '통과가 기록되었어요.';
+  else if ((S.passedEarly || S.justPassed) && r && !r.isError && !r.pending) n.textContent = '';   // 통과 화면은 정보를 줄인다(선생님 2026-12-20) — 저장 실패·대기만 보인다
   n.className = r && r.isError ? 'font-bold t-no'
               : r && r.pending ? 'font-bold text-amber-600'
               : r && r.scoreRecorded ? 'font-bold t-ok'

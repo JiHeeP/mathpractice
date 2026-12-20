@@ -256,10 +256,8 @@ const avatarLater = {
   get() { try { return sessionStorage.getItem(avatarLater.key()) === '1'; } catch (e) { return false; } },
   set() { try { sessionStorage.setItem(avatarLater.key(), '1'); } catch (e) {} }
 };
-function canEditLook() {
-  const g = state.myRows ? L.todayGoal(state.myRows, myStart(), DB.dateKey(new Date()), DB.scoreOf) : null;
-  return Avatar.canEdit(!!state.look, g, !!state.myRows);
-}
+/** 캐릭터 바꾸기·상점 사기 — 게임이 켜져 있으면 언제나(선생님 결정 2026-12-20: 오늘 목표로 막지 않음) */
+function canEditLook() { return true; }
 let draftLook = null, draftNick = '', avatarFirst = false;
 function openAvatar(first) {
   avatarFirst = !!first;
@@ -575,7 +573,7 @@ function meRowHTML() {
   return `<div class="me-face">${myImg('av-face')}</div>
     <div class="me-main">
       <div class="me-k">${state.nick ? `${escHTML(state.nick)} <small>· ${state.studentNo}번</small>` : `${state.studentNo}번의 캐릭터`}</div>
-      <div class="me-hint">${state.look ? (can ? '오늘 목표 달성! 바꿀 수 있어요' : '오늘 목표를 달성하면 바꿀 수 있어요') : '아직 안 골랐어요'}</div>
+      <div class="me-hint">${state.look ? '눌러서 바꿀 수 있어요' : '아직 안 골랐어요'}</div>
     </div>
     <button class="me-btn" data-act="avatar" ${can ? '' : 'disabled'}>${state.look ? '바꾸기' : '고르기'}</button>
     ${shopOpen() ? `<button class="me-btn me-shop" data-act="shop">🛍️ 상점</button>` : ''}`;

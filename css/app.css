@@ -755,3 +755,25 @@ body.on-isl .app-shell { position:relative; z-index:1; background:rgba(255,255,2
 }
 @keyframes isl-glow { 50% { filter: drop-shadow(0 0 4px rgba(253,224,71,.7)) drop-shadow(0 0 12px rgba(253,224,71,.35)); } }
 @media (prefers-reduced-motion: reduce) { .isl-home.wide .isl-zone.mine img { animation:none; } }
+/* 결과 화면 정리 (선생님 2026-12-20) — 다 풀고 나면 위쪽 시계·최근 문제 점은 숨긴다(결과와 겹침) */
+#practiceArea:has(.res-card) .sx-top, #practiceArea:has(.res-card) .sx-clock, #practiceArea:has(.res-card) #sessWindow { display:none; }
+/* 보스 데미지 크게 (선생님 2026-12-20) */
+.boss-stage { height:160px; }
+.boss-fig { width:146px; height:146px; }
+.boss-dmg { left:calc(50% + 62px); top:6px; font-size:2.6rem; -webkit-text-stroke:2px #fff; }
+.boss-hit-k { font-size:1.15rem; }
+.boss-hit-k b { font-size:1.45rem; }
+@media (min-width:1024px) {
+  .res-card .boss-stage { height:210px; }
+  .res-card .boss-fig { width:196px; height:196px; }
+  .res-card .boss-dmg { left:calc(50% + 86px); top:4px; font-size:3.6rem; }
+  .res-card .boss-hit-k { font-size:1.3rem; }
+  .res-card .boss-hit-k b { font-size:1.8rem; }
+  .res-card .boss-hit .boss-hp { height:1.1rem; }
+}
+.boss-emo { font-size:6.4rem; }
+.res-card .boss-emo { font-size:8.5rem; }
+/* 데미지 숫자는 튀어나온 뒤 사라지지 않고 남는다 */
+.boss-dmg { animation-name: bossDmgStay; }
+@keyframes bossDmgStay { 0% { opacity:0; transform:translateY(16px) scale(.6); } 25% { opacity:1; transform:translateY(0) scale(1.35); } 60% { opacity:1; transform:translateY(-6px) scale(1); } 100% { opacity:1; transform:translateY(-6px) scale(1); } }
+@media (max-width:1023px) { .boss-dmg { left:auto; right:4px; top:0; font-size:2.3rem; } }
