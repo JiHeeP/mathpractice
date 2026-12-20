@@ -243,7 +243,7 @@ const LEVEL_CONFIGS = {
   L23: { group:'mul',     engine:'frac',   op:'frac-mul-nat',        chalQ:10, chalTime:T(10,45),
          label:'진분수 × 자연수 (과정)', desc:'분모는 그대로, 분자 × 자연수 → 약분 → 대분수',
          theme:{bg:'bg-lime-50',   border:'border-lime-200',   hbg:'hover:bg-lime-100',   lbl:'text-lime-800',   descCls:'text-lime-600'} },
-  L24: { group:'mul',     engine:'choice', type:'frac-mul-nat',      chalQ:20, chalTime:T(20,16),
+  L24: { group:'mul',     engine:'choice', type:'frac-mul-nat',      chalQ:10, chalTime:T(10,16), wasQ:20,
          label:'진분수 × 자연수 계산하기', desc:'4지선다로 빠르게 풀기 — 보기가 서로 비슷하니 꼼꼼히',
          theme:{bg:'bg-lime-50',   border:'border-lime-300',   hbg:'hover:bg-lime-100',   lbl:'text-lime-900',   descCls:'text-lime-700'} },
   L25: { group:'mul',     engine:'frac',   op:'mixed-mul-nat-split', chalQ:8,  chalTime:T(8,65),
@@ -259,7 +259,7 @@ const LEVEL_CONFIGS = {
   L28: { group:'mul2',    engine:'frac',   op:'nat-mul-frac',           chalQ:10, chalTime:T(10,45),
          label:'자연수 × 진분수 (과정)', desc:'분모는 그대로, 자연수 × 분자 → 약분 → 대분수',
          theme:{bg:'bg-yellow-50', border:'border-yellow-200', hbg:'hover:bg-yellow-100', lbl:'text-yellow-800', descCls:'text-yellow-700'} },
-  L29: { group:'mul2',    engine:'choice', type:'nat-mul-frac',         chalQ:20, chalTime:T(20,16),
+  L29: { group:'mul2',    engine:'choice', type:'nat-mul-frac',         chalQ:10, chalTime:T(10,16), wasQ:20,
          label:'자연수 × 진분수 계산하기', desc:'4지선다로 빠르게 풀기 — 보기가 서로 비슷하니 꼼꼼히',
          theme:{bg:'bg-yellow-50', border:'border-yellow-300', hbg:'hover:bg-yellow-100', lbl:'text-yellow-900', descCls:'text-yellow-800'} },
   L30: { group:'mul2',    engine:'frac',   op:'nat-mul-mixed-split',    chalQ:8,  chalTime:T(8,65),
@@ -274,7 +274,7 @@ const LEVEL_CONFIGS = {
   L33: { group:'mul2',    engine:'frac',   op:'frac-mul-frac',          chalQ:10, chalTime:T(10,50),
          label:'진분수 × 진분수 (과정)', desc:'분자끼리 · 분모끼리 곱하기 → 약분',
          theme:{bg:'bg-red-50',    border:'border-red-200',    hbg:'hover:bg-red-100',    lbl:'text-red-800',    descCls:'text-red-600'} },
-  L34: { group:'mul2',    engine:'choice', type:'frac-mul-frac',        chalQ:20, chalTime:T(20,20),
+  L34: { group:'mul2',    engine:'choice', type:'frac-mul-frac',        chalQ:10, chalTime:T(10,20), wasQ:20,
          label:'진분수 × 진분수 계산하기', desc:'4지선다로 빠르게 풀기',
          theme:{bg:'bg-red-50',    border:'border-red-300',    hbg:'hover:bg-red-100',    lbl:'text-red-900',    descCls:'text-red-700'} },
   L35: { group:'mul2',    engine:'frac',   op:'mixed-mul-mixed',        chalQ:8,  chalTime:T(8,90),
@@ -287,20 +287,21 @@ const LEVEL_CONFIGS = {
 
 /* 소수의 곱셈 — D1~D5 는 숫자 직접 입력(소수점 키), D6 는 4지선다(소수점 위치를 잘못 찍은 보기).
  * 제한시간 단가: 소수 × 자연수 25초 · 소수 × 소수 35초 · 자릿수 다른 소수 × 소수 50초 · 소수점 옮기기 15초 · 4지선다 20초
- * 통과는 분수·소수 트랙과 같은 '최근 문제 창'(20문제 중 18개 · 10문제 레벨은 10문제 중 9개) */
+ * 통과는 분수·소수 트랙과 같은 '최근 문제 창'(10문제 레벨은 10문제 중 9개).
+ * 2026-12-20 선생님 결정: D1·D2·D5·D6 도 20 → 10문제(4구역 모두 10문제) — 예전 20문제 판은 wasQ 로 20문제 중 18개 */
 const DTHEME = {bg:'bg-sky-50', border:'border-sky-200', hbg:'hover:bg-sky-100', lbl:'text-sky-800', descCls:'text-sky-600'};
 const DMUL_CONFIGS = {
-  D1: { group:'d-mul', engine:'num', type:'d-mul-dn', chalQ:20, chalTime:T(20,25),
+  D1: { group:'d-mul', engine:'num', type:'d-mul-dn', chalQ:10, chalTime:T(10,25), wasQ:20,
         label:'(소수) × (자연수)', desc:'자연수처럼 곱하고, 곱하는 소수의 자릿수만큼 소수점을 찍어요', theme:DTHEME },
-  D2: { group:'d-mul', engine:'num', type:'d-mul-nd', chalQ:20, chalTime:T(20,25),
+  D2: { group:'d-mul', engine:'num', type:'d-mul-nd', chalQ:10, chalTime:T(10,25), wasQ:20,
         label:'(자연수) × (소수)', desc:'자연수처럼 곱하고, 소수의 자릿수만큼 소수점을 찍어요', theme:DTHEME },
   D3: { group:'d-mul', engine:'num', type:'d-mul-11', chalQ:10, chalTime:T(10,35), wasQ:20,
         label:'(소수) × (소수)', desc:'소수 한 자리 × 소수 한 자리 = 소수 두 자리 — 자리가 모자라면 앞에 0을 채워요', theme:DTHEME },
   D4: { group:'d-mul', engine:'num', type:'d-mul-21', chalQ:10, chalTime:T(10,50),
         label:'자릿수가 다른 소수의 곱셈', desc:'두 소수의 소수점 아래 자릿수를 더한 만큼 소수점을 찍어요', theme:DTHEME },
-  D5: { group:'d-mul', engine:'num', type:'d-mul-shift', chalQ:20, chalTime:T(20,15),
+  D5: { group:'d-mul', engine:'num', type:'d-mul-shift', chalQ:10, chalTime:T(10,15), wasQ:20,
         label:'곱의 소수점 위치', desc:'× 10 · 100 · 1000 은 오른쪽으로, × 0.1 · 0.01 · 0.001 은 왼쪽으로', theme:DTHEME },
-  D6: { group:'d-mix', engine:'choice', type:'dec-mul', chalQ:20, chalTime:T(20,20),
+  D6: { group:'d-mix', engine:'choice', type:'dec-mul', chalQ:10, chalTime:T(10,20), wasQ:20,
         label:'소수의 곱셈 계산하기', desc:'4지선다로 빠르게 풀기 — 소수점 위치가 다른 보기를 조심해요', theme:DTHEME }
 };
 
@@ -441,7 +442,12 @@ function shownSize(level, run) {
 }
 
 /** 예전 규칙의 통과 점수 — 문제별 정오(seq)가 없는 예전 기록에만 쓴다 */
-function unlockThreshold(level) { return LEVEL_MAX[level] - allowedWrong(level) * 2; }
+/* 점수만 있는 예전 기록(seq 없음)의 통과 점수. 20문제였다가 10문제로 줄인 레벨(wasQ)은 예전 기록이 20문제 판이므로
+ * 그때 기준(오답 2개까지 = 만점 − 4)을 그대로 쓴다 — 안 그러면 예전에 통과한 기록이 문제 수를 줄였다고 통과가 아니게 된다 */
+function unlockThreshold(level) {
+  const cfg = LEVEL_CONFIGS[level], q = (cfg && cfg.wasQ) || (cfg && cfg.chalQ) || 20;
+  return LEVEL_MAX[level] - (q <= 10 ? 1 : 2) * 2;
+}
 
 const SEQ_RE = /^[01]{1,400}$/;
 
@@ -462,7 +468,7 @@ function computeProgress(rows, scoreOf) {
       const run = recent[lv] = [...r.seq].map(c => (c === '1' ? 1 : 0));
       if (!passed[lv] && runPassed(lv, run)) passed[lv] = true;
     } else if (typeof r.seq === 'string' && SEQ_RE.test(r.seq)) {
-      // wasQ: 20문제였다가 10문제로 줄인 레벨(2026-11-19 D3·A2~A6). 예전 20문제 판은 그때 규칙(최근 20문제 중 18개)으로 본다 —
+      // wasQ: 20문제였다가 10문제로 줄인 레벨(2026-11-19 D3·A2~A6, 2026-12-20 L24·L29·L34·D1·D2·D5·D6). 예전 20문제 판은 그때 규칙(최근 20문제 중 18개)으로 본다 —
       // 안 그러면 예전 판의 마지막 10문제만 보고 지난 기록이 새로 통과가 돼 버린다. 화면 막대는 맨 끝에서 지금 창 크기로 자른다
       const cfg = LEVEL_CONFIGS[lv], old = !!(cfg.wasQ && r.seq.length > cfg.chalQ);
       const w = old ? { size: 20, need: 18 } : passWindow(lv);
