@@ -191,27 +191,22 @@ function finishHTML() {
   const dur = elapsed();
   const over = S.overtime || dur > S.timeLimit;
   const next = App.levelAfter(S.level), nextName = next ? Levels.levelName(next) : '';
-  const head = S.passedEarly || S.justPassed ? '<div class="res-big t-ok">통과! 🎉</div>'
-             : S.wasPassed ? '<div class="res-big t-main">잘했어요!</div>'
-             : '<div class="res-big t-main">다 풀었어요!</div>';
+  // 결과 화면 순서(선생님 2026-12-20): 얇은 한 줄(통과·⭕❌⏱·다음 레벨) → 오늘 목표 → 보스 데미지(가운데, 가장 크게) → 틀린 문제 → 버튼. 2단 나누지 않음
+  const passed = S.passedEarly || S.justPassed;
+  const head = passed ? '<b class="t-ok">통과! 🎉</b>' : S.wasPassed ? '<b class="t-main">잘했어요!</b>' : '<b class="t-main">다 풀었어요!</b>';
   const openLv = S.cfg && S.cfg.open;   // 기초 트랙은 원래 열려 있으므로 '열렸어요' 대신 다음 레벨만 알려 준다
-  const passNote = S.justPassed && next
-    ? `<div class="mb-3 rounded-xl box-ok px-4 py-2 text-sm font-black">${openLv ? `다음은 ${nextName}` : `${nextName} 도전이 열렸어요`}</div>` : '';
+  const passNote = S.justPassed && next ? `<span class="res-next">${openLv ? `다음은 ${nextName}` : `${nextName} 열림`}</span>` : '';
   const buttons = S.justPassed && next
     ? `<button onclick="Session.exit('next')" class="big-btn big-go">${nextName}(으)로 가기 👉</button>
        <button onclick="Session.exit('again')" class="big-btn big-alt">한 번 더</button>`
     : `<button onclick="Session.exit('again')" class="big-btn big-go">🔥 한 번 더</button>`;
-  return `<div class="res-card bg-white p-6 rounded-2xl border border-gray-200 text-center"><div class="res-l">
-    ${head}
-    <div class="res-row"><span class="t-ok">⭕ ${S.correct}</span><span class="t-no">❌ ${S.incorrect}</span><span class="${over ? 't-no' : 't-main'}">⏱ ${mmss(dur)}</span></div>
-    ${over ? '<div class="mb-3 text-sm font-bold t-no">시간이 지났어요</div>' : ''}
-    ${passNote}
-    ${S.passedEarly
-      ? '<div class="mb-4 text-sm text-gray-500"><span id="sessScoreNote">저장 중...</span><span id="sessScore" class="hidden"></span></div>'
-      : `<div class="mb-4 text-sm text-gray-500">${S.correct + S.incorrect}문제 중 <b class="t-main">${S.correct}개</b> 맞혔어요 · <span id="sessScoreNote">저장 중...</span><span id="sessScore" class="hidden"></span></div>`}
-    </div><div class="res-r">${wrongsHTML()}
+  return `<div class="res-card bg-white p-4 rounded-2xl border border-gray-200 text-center">
+    <div class="res-line">${head}<span class="t-ok">⭕ ${S.correct}</span><span class="t-no">❌ ${S.incorrect}</span><span class="${over ? 't-no' : 't-main'}">⏱ ${mmss(dur)}</span>${passNote}</div>
+    ${over ? '<div class="mb-2 text-sm font-bold t-no">시간이 지났어요</div>' : ''}
+    <div class="res-note text-sm text-gray-500"><span id="sessScoreNote">저장 중...</span><span id="sessScore" class="hidden"></span></div>
     <div id="sessGoal"></div>
-    <div id="sessBoss"></div></div>
+    <div id="sessBoss"></div>
+    ${wrongsHTML()}
     <div class="res-btns flex flex-col gap-3">${buttons}
       <button onclick="Session.exit()" class="text-sm font-bold text-gray-500 underline mt-1">목록으로</button></div>
   </div>`;

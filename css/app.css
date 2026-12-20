@@ -705,14 +705,31 @@ body.on-isl .app-shell { position:relative; z-index:1; background:rgba(255,255,2
   body[data-screen=practiceArea] .pw-dot.pw-ok::after { content:'✓'; }
   body[data-screen=practiceArea] .pw-dot.pw-no::after { content:'×'; font-size:14px; }
 }
-/* 화면 ② 결과 2단 (크롬북) — 왼쪽: 통과·맞힌 수·시간 / 오른쪽: 틀린 문제·오늘 목표·보스·코인 / 아래: 버튼 */
+/* 결과 화면 한 줄 + 세로 순서 (선생님 2026-12-20) — 2단 나누지 않음 */
+.res-line { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:.35rem 1rem; padding:.45rem .9rem; margin-bottom:.6rem;
+  border-radius:999px; background:var(--c-ok-soft); border:1px solid var(--c-ok-line); font-size:1.05rem; font-weight:900; }
+.res-line b { font-size:1.15rem; }
+.res-next { padding:.05rem .6rem; border-radius:999px; background:#fff; color:var(--c-ok); font-size:.9rem; }
+.res-note:empty, .res-note:has(#sessScoreNote:empty) { display:none; }
+.res-note { margin-bottom:.5rem; }
+.res-card .boss-hit { text-align:center; padding:.8rem 1rem 1rem; }
+.res-card .boss-stage { height:220px; }
+.res-card .boss-fig { width:206px; height:206px; }
+.res-card .boss-emo { font-size:9rem; }
+.res-card .boss-dmg { left:calc(50% + 92px); top:0; font-size:3.4rem; }
+.res-card .boss-hit-k { font-size:1.25rem; }
+.res-card .boss-hit-k b { font-size:1.7rem; }
+.res-card .boss-hit .boss-hp { height:1rem; }
+.res-card .res-btns { margin-top:.75rem; }
 @media (min-width:1024px) {
-  .res-card { display:grid; grid-template-columns: minmax(0,1fr) minmax(0,1.25fr); gap:0 1.5rem; align-items:start; }
-  .res-card .res-l { position:sticky; top:1rem; padding-top:.5rem; }
-  .res-card .res-l .res-big { font-size:3rem; }
-  .res-card .res-btns { grid-column:1 / -1; flex-direction:row; flex-wrap:wrap; justify-content:center; align-items:center; margin-top:1rem; }
+  .res-card .res-btns { flex-direction:row; flex-wrap:wrap; justify-content:center; align-items:center; }
   .res-card .res-btns .big-btn { width:auto; min-width:16rem; }
+  .res-card .boss-stage { height:260px; }
+  .res-card .boss-fig { width:250px; height:250px; }
+  .res-card .boss-emo { font-size:11rem; }
+  .res-card .boss-dmg { left:calc(50% + 110px); font-size:4.2rem; }
 }
+@media (max-width:1023px) { .res-card .boss-dmg { left:auto; right:4px; font-size:2.6rem; } .res-card .boss-stage { height:190px; } .res-card .boss-fig { width:170px; height:170px; } .res-card .boss-emo { font-size:7.5rem; } }
 /* 화면 ③ 상점 2패널 (크롬북) — 왼쪽: 입어 보기·사기 버튼 고정 / 오른쪽: 종류 탭·랜덤 상자 한 줄·카드 격자. 폰은 그대로 */
 .sh-cats { display:none; }
 .sh-dock:empty { display:none; }
@@ -763,16 +780,7 @@ body.on-isl .app-shell { position:relative; z-index:1; background:rgba(255,255,2
 .boss-dmg { left:calc(50% + 62px); top:6px; font-size:2.6rem; -webkit-text-stroke:2px #fff; }
 .boss-hit-k { font-size:1.15rem; }
 .boss-hit-k b { font-size:1.45rem; }
-@media (min-width:1024px) {
-  .res-card .boss-stage { height:210px; }
-  .res-card .boss-fig { width:196px; height:196px; }
-  .res-card .boss-dmg { left:calc(50% + 86px); top:4px; font-size:3.6rem; }
-  .res-card .boss-hit-k { font-size:1.3rem; }
-  .res-card .boss-hit-k b { font-size:1.8rem; }
-  .res-card .boss-hit .boss-hp { height:1.1rem; }
-}
 .boss-emo { font-size:6.4rem; }
-.res-card .boss-emo { font-size:8.5rem; }
 /* 데미지 숫자는 튀어나온 뒤 사라지지 않고 남는다 */
 .boss-dmg { animation-name: bossDmgStay; }
 @keyframes bossDmgStay { 0% { opacity:0; transform:translateY(16px) scale(.6); } 25% { opacity:1; transform:translateY(0) scale(1.35); } 60% { opacity:1; transform:translateY(-6px) scale(1); } 100% { opacity:1; transform:translateY(-6px) scale(1); } }
