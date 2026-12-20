@@ -861,14 +861,14 @@ async function finishBattle(code) {
   return putBattle(code, Object.assign({}, cur, { state: 'done', ranks, rewards: rw, coins, doneTs: Date.now() }));
 }
 /** 배틀 문서 듣기 — cb(battle|null). 돌려주는 함수를 부르면 그만 듣는다 */
-function watchBattle(code, cb) {
+function watchBattle(code, cb, onErr) {
   if (isLocal()) {
     let last = '';
     const tick = () => { const v = LS.get(`cls.${code}.battle`, null), s = JSON.stringify(v); if (s !== last) { last = s; cb(cleanBattle(v)); } };
     tick(); const t = setInterval(tick, 700);
     return () => clearInterval(t);
   }
-  return battleRef(code).onSnapshot(d => cb(d.exists ? cleanBattle(d.data()) : null), e => { console.warn('배틀 듣기 실패', e); cb(null); });
+  return battleRef(code).onSnapshot(d => cb(d.exists ? cleanBattle(d.data()) : null), e => { console.warn('배틀 듣기 실패', e); if (onErr) onErr(e); else cb(null); });
 }
 const entryId = (bid, no) => `${bid}_${no}`;
 function cleanEntry(d) {
@@ -881,14 +881,14 @@ async function loadBattleEntries(code, bid) {
   return snap.docs.map(d => cleanEntry(d.data()));
 }
 /** 참가자 듣기(교사 TV) — cb([entry]) */
-function watchBattleEntries(code, bid, cb) {
+function watchBattleEntries(code, bid, cb, onErr) {
   if (isLocal()) {
     let last = '';
     const tick = () => loadBattleEntries(code, bid).then(l => { const s = JSON.stringify(l); if (s !== last) { last = s; cb(l); } });
     tick(); const t = setInterval(tick, 700);
     return () => clearInterval(t);
   }
-  return bentriesCol(code).where('bid', '==', String(bid)).onSnapshot(s => cb(s.docs.map(d => cleanEntry(d.data()))), e => console.warn('참가자 듣기 실패', e));
+  return bentriesCol(code).where('bid', '==', String(bid)).onSnapshot(s => cb(s.docs.map(d => cleanEntry(d.data()))), e => { console.warn('참가자 듣기 실패', e); if (onErr) onErr(e); });
 }
 /** 참가(학생) — 이미 참가했으면(새로고침 등) 점수를 그대로 둔다 */
 async function joinBattle(code, bid, studentNo) {
