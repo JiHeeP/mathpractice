@@ -81,6 +81,23 @@ service cloud.firestore {
         && (!d.keys().hasAny(['nick']) || (d.nick is string && d.nick.size() <= 12));
     }
 
+    function validBattle() {
+      let d = request.resource.data;
+      return d.keys().hasAll(['id', 'level', 'minutes', 'state'])
+        && d.keys().size() <= 16
+        && d.id is string && d.level is string && d.minutes is number
+        && d.state in ['open', 'running', 'done'];
+    }
+    function validEntry(code, id) {
+      let d = request.resource.data;
+      let b = get(/databases/$(database)/documents/classes/$(code)/battle/now).data;
+      return d.keys().hasAll(['bid', 'studentNo', 'score'])
+        && d.keys().size() <= 10
+        && d.bid is string && d.studentNo is string && id == d.bid + '_' + d.studentNo
+        && d.score is number && d.score >= 0 && d.score <= 50000
+        && b.id == d.bid && b.state in ['open', 'running'];
+    }
+
     function validStudent() {
       let d = request.resource.data;
       return d.keys().hasAll(['number', 'name'])
@@ -145,6 +162,20 @@ service cloud.firestore {
       match /wallet/{id} {
         allow read: if true;
         allow create, update: if validWallet(id);
+        allow delete: if isOwner(code);
+      }
+
+      // 반 배틀(2026-12-20) — 배틀 문서는 담당 교사만 쓴다(문서 ID 'now' 하나)
+      match /battle/{id} {
+        allow read: if true;
+        allow create, update: if isOwner(code) && id == 'now' && validBattle();
+        allow delete: if isOwner(code);
+      }
+
+      // 반 배틀 참가자 점수 — 학생 기기가 쓴다. 지금 배틀이 열림·진행 중이고 문서 ID 가 '배틀id_번호'일 때만
+      match /bentries/{id} {
+        allow read: if true;
+        allow create, update: if validEntry(code, id);
         allow delete: if isOwner(code);
       }
 

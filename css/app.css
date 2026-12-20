@@ -687,3 +687,70 @@ body.num-wide .app-shell{max-width:64rem}
 .td-look-fix { background:#dcfce7; color:#047857; }
 tr.td-row-look { background:#fffbeb; }
 .td-looks { margin-top:.25rem; display:flex; flex-direction:column; align-items:center; gap:.15rem; } .td-looks .td-look { margin:0; }
+
+/* ── 반 배틀 (경쟁 모드, 2026-12-20 — js/battle-ui.js) ── */
+.bt-pop { position:fixed; inset:0; z-index:90; background:rgba(15,23,42,.55); display:flex; align-items:center; justify-content:center; padding:1rem; }
+.bt-pop-box { width:min(28rem,100%); background:#fff; border-radius:1.5rem; padding:1.4rem 1.3rem; text-align:center; box-shadow:0 20px 50px rgba(0,0,0,.35); display:flex; flex-direction:column; gap:.7rem; }
+.bt-pop-title { font-size:1.5rem; font-weight:900; color:#1e293b; }
+.bt-pop-lv { font-size:1rem; color:#334155; word-break:keep-all; }
+.bt-pop-sub { font-size:.92rem; color:#475569; word-break:keep-all; margin:0; }
+.bt-pop-later { font-size:.85rem; color:#64748b; text-decoration:underline; }
+.bt-pop-wait, .bt-end-wait { display:flex; align-items:center; justify-content:center; gap:.5rem; font-weight:800; color:#1d4ed8; }
+.bt-dot { width:.7rem; height:.7rem; border-radius:50%; background:#3b82f6; animation:btBlink 1s infinite; }
+@keyframes btBlink { 50% { opacity:.25; } }
+.bt-pop-rule { text-align:left; font-size:.85rem; color:#475569; background:#f8fafc; border-radius:.8rem; padding:.6rem .9rem .6rem 1.6rem; list-style:disc; margin:0; }
+.bt-final-rank { font-size:2.6rem; font-weight:900; color:#1d4ed8; }
+.bt-final-up { font-weight:900; color:#047857; background:#dcfce7; border-radius:.8rem; padding:.4rem .6rem; }
+.bt-final-coin { font-size:1.3rem; font-weight:900; color:#92400e; background:#fef3c7; border-radius:.8rem; padding:.5rem; display:flex; flex-direction:column; }
+.bt-final-coin small { font-size:.8rem; font-weight:700; }
+.bt-final-sub { font-size:.85rem; color:#64748b; }
+.bt-top { align-items:center; gap:.6rem; }
+.bt-tag { font-weight:900; color:#fff; background:#1e3a8a; border-radius:999px; padding:.2rem .7rem; font-size:.85rem; }
+.bt-score { font-weight:900; font-size:1.25rem; color:#1e293b; }
+.bt-combo { font-weight:900; color:#ea580c; font-size:.95rem; }
+.bt-end { background:#fff; border-radius:1.25rem; padding:2rem 1rem; text-align:center; display:flex; flex-direction:column; gap:.6rem; }
+.bt-end-title { font-size:2rem; font-weight:900; }
+.bt-end-score { font-size:2.4rem; font-weight:900; color:#1d4ed8; }
+.bt-end-sub { color:#475569; font-weight:700; }
+/* 교사 */
+.bt-form { display:flex; flex-wrap:wrap; gap:.6rem; align-items:center; }
+.bt-form label { font-weight:800; font-size:.9rem; color:#334155; display:flex; gap:.35rem; align-items:center; }
+.bt-form select { border:1px solid #cbd5e1; border-radius:.6rem; padding:.4rem .5rem; max-width:20rem; }
+.bt-help { font-size:.8rem; color:#64748b; margin:.5rem 0 1rem; word-break:keep-all; }
+.bt-btn { border-radius:.7rem; padding:.55rem 1rem; font-weight:900; font-size:.95rem; }
+.bt-go { background:#1d4ed8; color:#fff; } .bt-go:hover { background:#1e40af; }
+.bt-ghost { background:#e2e8f0; color:#334155; } .bt-ghost:hover { background:#cbd5e1; }
+.bt-h { font-weight:900; color:#1e293b; margin-bottom:.5rem; }
+.bt-big-n { font-size:3rem; font-weight:900; color:#1d4ed8; } .bt-big-n small { font-size:1rem; color:#475569; margin-left:.3rem; }
+.bt-chips { display:flex; flex-wrap:wrap; gap:.4rem; margin:.6rem 0 1rem; }
+.bt-chip { display:flex; align-items:center; gap:.3rem; background:#eff6ff; border-radius:999px; padding:.2rem .6rem .2rem .2rem; font-size:.9rem; }
+.bt-actions { display:flex; gap:.6rem; }
+.bt-empty { color:#94a3b8; font-size:.9rem; padding:.5rem 0; }
+.bt-face { display:inline-flex; width:1.9rem; height:1.9rem; border-radius:50%; overflow:hidden; background:#e0e7ff; align-items:center; justify-content:center; flex:0 0 auto; }
+.bt-face img { width:100%; height:100%; object-fit:cover; object-position:50% 12%; }
+.bt-no { font-weight:900; color:#1e293b; } .bt-nick { font-size:.85em; color:#475569; margin-left:.25rem; }
+.bt-tv { background:#0f172a; color:#e2e8f0; border-radius:1.2rem; padding:1rem; }
+.bt-tv.bt-full { position:fixed; inset:0; z-index:85; border-radius:0; overflow:auto; padding:1.5rem 3vw; }
+.bt-tv-head { display:flex; align-items:center; gap:.8rem; flex-wrap:wrap; margin-bottom:.8rem; }
+.bt-tv-head b { font-size:1.2rem; }
+.bt-tv-clock { font-size:2rem; font-weight:900; font-variant-numeric:tabular-nums; color:#fff; background:#1e3a8a; border-radius:.8rem; padding:.1rem .8rem; }
+.bt-tv-clock.bt-hurry { background:#b45309; }
+.bt-podium { display:grid; grid-template-columns:1fr 1.15fr 1fr; gap:.8rem; align-items:end; margin:.5rem 0 1rem; }
+.bt-pod { background:#fff; color:#1e293b; border-radius:1rem; text-align:center; padding:.8rem .5rem; display:flex; flex-direction:column; align-items:center; gap:.3rem; }
+.bt-pod-1 { order:2; background:#fef3c7; min-height:11rem; } .bt-pod-2 { order:1; min-height:9rem; } .bt-pod-3 { order:3; min-height:8rem; }
+.bt-pod-medal { font-size:2.2rem; line-height:1; }
+.bt-pod-who { display:flex; align-items:center; gap:.3rem; flex-wrap:wrap; justify-content:center; }
+.bt-pod-1 .bt-face { width:3rem; height:3rem; }
+.bt-pod-score { font-size:1.8rem; font-weight:900; color:#1d4ed8; } .bt-pod-score small { font-size:.9rem; }
+.bt-pod-coin { font-weight:900; color:#92400e; }
+.bt-table { width:100%; border-collapse:separate; border-spacing:0 .3rem; }
+.bt-table th { font-size:.8rem; color:#94a3b8; text-align:left; padding:0 .6rem; }
+.bt-table td { background:#fff; color:#1e293b; padding:.35rem .6rem; }
+.bt-table td:first-child { border-radius:.6rem 0 0 .6rem; } .bt-table td:last-child { border-radius:0 .6rem .6rem 0; }
+.bt-who { display:flex; align-items:center; gap:.35rem; }
+.bt-rk { font-weight:900; width:3rem; text-align:center; } .bt-sc { font-weight:900; color:#1d4ed8; } .bt-cr, .bt-rw { color:#475569; font-weight:700; }
+.bt-row-top td { background:#fefce8; }
+.bt-last .bt-podium .bt-pod, .bt-last .bt-table td { border:1px solid #e2e8f0; }
+@media (min-width:1024px) { .bt-full .bt-pod-score { font-size:2.6rem; } .bt-full .bt-table td { font-size:1.15rem; padding:.5rem .8rem; } }
+.bt-face { position:relative; } .bt-face img.av-face { position:absolute; inset:0; left:0; top:0; width:100%; height:100%; max-width:none; transform:none; object-fit:cover; object-position:50% 12%; }
+@media (min-width:1024px) { body[data-screen=teacherClass][data-ttab=battle] .app-shell { max-width:72rem; } }

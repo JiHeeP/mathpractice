@@ -588,7 +588,7 @@ function cleanAdj(a) {
   if (!a || typeof a !== 'object') return out;
   Object.keys(a).slice(0, 60).forEach(no => {
     const l = (Array.isArray(a[no]) ? a[no] : []).filter(x => x && Number.isFinite(Number(x.v)) && Number(x.ts) > 0)
-      .map(x => ({ v: Math.round(Number(x.v)), ts: Number(x.ts), k: x.k === 'fix' ? 'fix' : 'praise' })).slice(-100);
+      .map(x => ({ v: Math.round(Number(x.v)), ts: Number(x.ts), k: x.k === 'fix' || x.k === 'battle' ? x.k : 'praise' })).slice(-100);
     if (l.length) out[String(no)] = l;
   });
   return out;
@@ -793,6 +793,126 @@ function wearCostume(code, studentNo, game, id) {
   });
 }
 
+/* ═══ 반 배틀 (경쟁 모드, 선생님 결정 2026-12-20 — 계산은 battle.js) ═══
+ *   classes/{code}/battle/now        : { id, level, minutes, state:'open'|'running'|'done', openTs, startTs, endTs, prevRanks, ranks, rewards, coins }
+ *                                      — 교사만 쓴다. 한 반에 배틀은 하나씩. 끝난 배틀의 ranks 가 다음 배틀의 prevRanks(지난번 순위)가 된다.
+ *   classes/{code}/bentries/{id_번호} : { bid, studentNo, score, correct, wrong, joinedTs, lastTs, done } — 학생 기기가 쓴다(열림·진행 중일 때만)
+ * 실시간: 학생은 battle/now 한 문서만 듣고(바뀔 때만 읽기), 교사 TV 는 이번 배틀 참가자 문서를 듣는다.
+ * 학생 점수는 2초에 한 번만 보낸다 → 17명 × 4분이면 쓰기·읽기 각 2천 건 안팎(무료 하루 5만 건 안). */
+const battleRef = code => db.collection('classes').doc(code).collection('battle').doc('now');
+const bentriesCol = code => db.collection('classes').doc(code).collection('bentries');
+function cleanBattle(b) {
+  if (!b || typeof b !== 'object' || !b.id) return null;
+  return Object.assign({}, b, { id: String(b.id), minutes: Battle.cleanMinutes(b.minutes), state: ['open', 'running', 'done'].includes(b.state) ? b.state : 'done',
+    prevRanks: b.prevRanks && typeof b.prevRanks === 'object' ? b.prevRanks : {}, ranks: b.ranks && typeof b.ranks === 'object' ? b.ranks : {} });
+}
+async function getBattle(code) {
+  if (isLocal()) return cleanBattle(LS.get(`cls.${code}.battle`, null));
+  try { const d = await battleRef(code).get(); return d.exists ? cleanBattle(d.data()) : null; }
+  catch (e) { console.warn('배틀 읽기 실패', e); return null; }
+}
+async function putBattle(code, b) {
+  if (isLocal()) { LS.set(`cls.${code}.battle`, b); return cleanBattle(b); }
+  await battleRef(code).set(b);
+  return cleanBattle(b);
+}
+/** 배틀 열기(교사) — 학생 화면에 '참가' 버튼이 뜬다 */
+async function openBattle(code, level, minutes) {
+  const cur = await getBattle(code);
+  const prevRanks = cur ? (cur.state === 'done' ? cur.ranks : cur.prevRanks) : {};
+  return putBattle(code, { id: String(Date.now()), level: String(level), minutes: Battle.cleanMinutes(minutes), state: 'open',
+                           openTs: Date.now(), startTs: 0, endTs: 0, prevRanks: prevRanks || {}, ranks: {}, rewards: {}, coins: false });
+}
+/** 시작(교사) — 지금부터 minutes 분 */
+async function startBattle(code) {
+  const cur = await getBattle(code);
+  if (!cur || cur.state !== 'open') throw new Error('열린 배틀이 없어요.');
+  const now = Date.now();
+  return putBattle(code, Object.assign({}, cur, { state: 'running', startTs: now, endTs: now + cur.minutes * 60000 }));
+}
+/** 지금 끝내기(교사) — 끝 시각을 지금으로 당긴다(정리는 finishBattle) */
+async function endBattleNow(code) {
+  const cur = await getBattle(code);
+  if (!cur || cur.state !== 'running') return cur;
+  return putBattle(code, Object.assign({}, cur, { endTs: Math.min(cur.endTs, Date.now()) }));
+}
+/** 열기 취소(교사) — 시작 전 배틀을 지운다(지난번 순위는 그대로 남김) */
+async function cancelBattle(code) {
+  const cur = await getBattle(code);
+  if (!cur || cur.state !== 'open') return cur;
+  return putBattle(code, Object.assign({}, cur, { state: 'done', ranks: cur.prevRanks || {}, rewards: {}, coins: false, canceled: true }));
+}
+/** 배틀 정리(교사) — 순위·보상을 적고, 게임이 켜져 있으면 코인을 칭찬·조정 목록(k:'battle')에 더한다 */
+async function finishBattle(code) {
+  const cur = await getBattle(code);
+  if (!cur || cur.state !== 'running') return cur;
+  const entries = await loadBattleEntries(code, cur.id);
+  const rw = Battle.rewards(entries, cur, cur.prevRanks), ranks = Battle.ranksOf(entries);
+  let coins = false;
+  const game = await getGame(code, true);
+  if (Game.isOn(game)) {
+    const by = {};
+    Object.keys(rw).forEach(no => { const v = rw[no].total; if (v > 0) (by[v] = by[v] || []).push(no); });
+    let adj = game.adj, ts = Date.now();
+    Object.keys(by).forEach(v => { adj = Game.addAdj(adj, by[v], Number(v), 'battle', ts++); });
+    if (Object.keys(by).length) await setGame(code, Object.assign({}, game, { adj }));
+    coins = true;
+  }
+  return putBattle(code, Object.assign({}, cur, { state: 'done', ranks, rewards: rw, coins, doneTs: Date.now() }));
+}
+/** 배틀 문서 듣기 — cb(battle|null). 돌려주는 함수를 부르면 그만 듣는다 */
+function watchBattle(code, cb) {
+  if (isLocal()) {
+    let last = '';
+    const tick = () => { const v = LS.get(`cls.${code}.battle`, null), s = JSON.stringify(v); if (s !== last) { last = s; cb(cleanBattle(v)); } };
+    tick(); const t = setInterval(tick, 700);
+    return () => clearInterval(t);
+  }
+  return battleRef(code).onSnapshot(d => cb(d.exists ? cleanBattle(d.data()) : null), e => { console.warn('배틀 듣기 실패', e); cb(null); });
+}
+const entryId = (bid, no) => `${bid}_${no}`;
+function cleanEntry(d) {
+  return { bid: String(d.bid), studentNo: String(d.studentNo), score: Number(d.score) || 0, correct: Number(d.correct) || 0, wrong: Number(d.wrong) || 0,
+           joinedTs: Number(d.joinedTs) || 0, lastTs: Number(d.lastTs) || 0, done: !!d.done };
+}
+async function loadBattleEntries(code, bid) {
+  if (isLocal()) return Object.values(LS.get(`cls.${code}.bentries`, {})).filter(e => e && String(e.bid) === String(bid)).map(cleanEntry);
+  const snap = await bentriesCol(code).where('bid', '==', String(bid)).get();
+  return snap.docs.map(d => cleanEntry(d.data()));
+}
+/** 참가자 듣기(교사 TV) — cb([entry]) */
+function watchBattleEntries(code, bid, cb) {
+  if (isLocal()) {
+    let last = '';
+    const tick = () => loadBattleEntries(code, bid).then(l => { const s = JSON.stringify(l); if (s !== last) { last = s; cb(l); } });
+    tick(); const t = setInterval(tick, 700);
+    return () => clearInterval(t);
+  }
+  return bentriesCol(code).where('bid', '==', String(bid)).onSnapshot(s => cb(s.docs.map(d => cleanEntry(d.data()))), e => console.warn('참가자 듣기 실패', e));
+}
+/** 참가(학생) — 이미 참가했으면(새로고침 등) 점수를 그대로 둔다 */
+async function joinBattle(code, bid, studentNo) {
+  const no = String(studentNo), id = entryId(bid, no), now = Date.now();
+  const first = { bid: String(bid), studentNo: no, score: 0, correct: 0, wrong: 0, joinedTs: now, lastTs: now, done: false };
+  if (isLocal()) {
+    const all = LS.get(`cls.${code}.bentries`, {}); if (!all[id]) { all[id] = first; LS.set(`cls.${code}.bentries`, all); }
+    return cleanEntry(all[id]);
+  }
+  const ref = bentriesCol(code).doc(id), d = await ref.get();
+  if (d.exists) return cleanEntry(d.data());
+  await ref.set(first);
+  return first;
+}
+/** 내 점수 보내기(학생) — st = { score, correct, wrong }, done = 시간이 끝날 때까지 남아 있었음 */
+async function sendBattleEntry(code, bid, studentNo, st, done) {
+  const no = String(studentNo), id = entryId(bid, no);
+  const v = { bid: String(bid), studentNo: no, score: Math.max(0, Math.min(Battle.MAX_SCORE, Math.round(Number(st.score) || 0))),
+              correct: Math.max(0, Math.round(Number(st.correct) || 0)), wrong: Math.max(0, Math.round(Number(st.wrong) || 0)), lastTs: Date.now() };
+  if (done) v.done = true;
+  if (isLocal()) { const all = LS.get(`cls.${code}.bentries`, {}); all[id] = Object.assign({ joinedTs: Date.now(), done: false }, all[id] || {}, v); LS.set(`cls.${code}.bentries`, all); return; }
+  await bentriesCol(code).doc(id).set(v, { merge: true });
+}
+
 /* ═══ 교사: 칭찬 코인·코인 조정·코인 표·학년 말 백업·게임 초기화 (G6) ═══ */
 /** 칭찬·조정 더하기 — 서버의 지금 설정을 새로 읽어 덧붙인다(다른 탭에서 바꾼 것을 덮지 않게) */
 async function addCoinAdj(code, nos, v, kind) {
@@ -810,7 +930,7 @@ async function loadWalletDocs(code) {
   if (isLocal()) {
     const shop = LS.get(`cls.${code}.shop`, {}), looks = LS.get(`cls.${code}.looks`, {});
     const nos = [...new Set([...Object.keys(shop), ...Object.keys(looks)])];
-    return nos.map(no => Object.assign({ studentNo: no }, shop[no] || {}, looks[no] ? { look: { char: looks[no].char } } : {}));
+    return nos.map(no => Object.assign({ studentNo: no }, shop[no] || {}, looks[no] ? { look: { char: looks[no].char }, nick: looks[no].nick } : {}));
   }
   const snap = await walletCol(code).get();
   return snap.docs.map(d => Object.assign({ studentNo: d.id }, d.data()));
@@ -1140,6 +1260,7 @@ return {
   verifyStudentPin, logAccess,
   getShop, buyCostume, wearCostume, wearPet, wearDecor, openBox,
   addCoinAdj, removeCoinAdj, getCoinTable, makeBackup, resetGame,
+  loadWalletDocs, getBattle, openBattle, startBattle, endBattleNow, cancelBattle, finishBattle, watchBattle, loadBattleEntries, watchBattleEntries, joinBattle, sendBattleEntry,
   saveResult, saveDraft: draft.save, clearDraft: draft.clear, startBackgroundSync, flushOutbox,
   getGame, setGame, getBoss, getLook, saveLook, loadNicks, clearNick,
   getBestScores, getProgress, scoreOf, getHistory, getRanking, getComparison, getToday, getBasicProgress, getAccessAlerts, clearRecords
