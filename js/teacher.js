@@ -106,7 +106,7 @@ function openClass(c) {
   $('tCopyMsg').textContent = '';
   switchTab('comparison');
 }
-function backHome() { currentClass = null; showHome(); }
+function backHome() { BattleUI.teacherClose(); currentClass = null; showHome(); }
 
 function studentLink(no) {
   const base = location.origin + location.pathname;
@@ -122,7 +122,8 @@ function copyLink() {
 
 function switchTab(tab) {
   currentTab = tab;
-  ['today','comparison','basic','ranking','settings'].forEach(t => {
+  document.body.dataset.ttab = tab;   // 배틀 탭은 크롬북에서 넓게(css '반 배틀')
+  ['today','comparison','basic','battle','ranking','settings'].forEach(t => {
     $(`tpanel-${t}`).classList.toggle('hidden', t !== tab);
     $(`ttab-${t}`).classList.toggle('ttab-on', t === tab);
   });
@@ -131,6 +132,7 @@ function switchTab(tab) {
   if (tab === 'basic') loadBasic();
   if (tab === 'today') loadToday();
   if (tab === 'comparison') { initCompareDates(); loadComparison(); }
+  if (tab === 'battle') BattleUI.teacherOpen(currentClass.code); else BattleUI.teacherClose();   // 반 배틀(2026-12-20) — 탭을 떠나면 실시간 듣기를 멈춘다
 }
 
 /* ═══ 학생 관리 ═══ */
@@ -550,7 +552,7 @@ function renderCoins(code) {
       ${log.length ? `<details class="mt-2"><summary class="text-sm font-bold text-slate-700 cursor-pointer">칭찬·조정 기록 (${log.length}건)</summary>
         <table class="w-full text-sm mt-1 bg-white rounded-lg overflow-hidden"><tbody>
         ${log.slice(0, 60).map(a => `<tr class="border-t"><td class="px-2 py-1 w-16 text-center font-bold">${esc(a.no)}번</td>
-          <td class="px-2 py-1">${a.k === 'fix' ? '조정' : '칭찬'} <b>${a.v > 0 ? '+' : ''}${a.v}</b></td>
+          <td class="px-2 py-1">${a.k === 'fix' ? '조정' : a.k === 'battle' ? '⚔️ 배틀' : '칭찬'} <b>${a.v > 0 ? '+' : ''}${a.v}</b></td>
           <td class="px-2 py-1 text-xs text-slate-500">${new Date(a.ts).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</td>
           <td class="px-2 py-1 w-20 text-right"><button class="px-2 py-1 text-xs font-bold text-red-600 border border-red-200 rounded-lg hover:bg-red-50" data-undo="${esc(a.no)}:${a.ts}">취소</button></td></tr>`).join('')}
         </tbody></table></details>` : ''}`;
