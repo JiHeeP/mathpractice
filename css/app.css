@@ -713,3 +713,26 @@ body.on-isl .app-shell { position:relative; z-index:1; background:rgba(255,255,2
   .res-card .res-btns { grid-column:1 / -1; flex-direction:row; flex-wrap:wrap; justify-content:center; align-items:center; margin-top:1rem; }
   .res-card .res-btns .big-btn { width:auto; min-width:16rem; }
 }
+/* 화면 ③ 상점 2패널 (크롬북) — 왼쪽: 입어 보기·사기 버튼 고정 / 오른쪽: 종류 탭·랜덤 상자 한 줄·카드 격자. 폰은 그대로 */
+.sh-cats { display:none; }
+.sh-dock:empty { display:none; }
+@media (min-width:1024px) {
+  .sh-body { display:grid; grid-template-columns: 22rem minmax(0,1fr); gap:1.5rem; align-items:start; }
+  .sh-left { position:sticky; top:1rem; display:flex; flex-direction:column; gap:.75rem; }
+  body[data-screen=shopScreen] .sh-left .sh-top { flex-direction:column; align-items:center; text-align:center; gap:.75rem; margin:0; }
+  .sh-left .sh-top .sh-info { padding-left:0; }
+  .sh-dock .sh-bar { width:100%; }
+  .sh-dock .sh-act { font-size:1.05rem; }
+  .sh-cats { display:flex; gap:.4rem; flex-wrap:wrap; position:sticky; top:0; z-index:3; padding:.5rem 0; background:rgba(255,255,255,.97); }
+  .sh-cats button { padding:.4rem 1rem; border-radius:999px; border:2px solid var(--c-main-line); background:var(--c-main-soft); color:var(--c-main-dark); font-weight:900; }
+  .sh-cats button:hover { background:#dbe7ff; }
+  .sh-right .sh-h3, .sh-right #shCatCos { scroll-margin-top:3.5rem; }
+  .sh-right .bx-card { margin-top:0; display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:.25rem 1rem; }
+  .sh-right .bx-card > * { grid-column:1; }
+  .sh-right .bx-card > :last-child { grid-column:2; grid-row:1 / span 4; }
+  body[data-screen=shopScreen] .sh-right .sh-grid { grid-template-columns:repeat(5,1fr); }
+}
+@media (min-width:1024px) {
+  /* 앱 카드의 overflow:hidden 은 sticky 를 막으므로 상점에서는 clip(스크롤 칸을 만들지 않음)으로 */
+  body[data-screen=shopScreen] .app-shell { overflow:clip; }
+}

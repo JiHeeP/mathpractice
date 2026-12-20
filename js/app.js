@@ -30,7 +30,7 @@ function only(...ids) {
   if (!ids.includes('levelSelection')) dropIslandHome();
   if (!ids.includes('shopScreen')) { dropShopBar(); document.querySelectorAll('body > .bx-reveal').forEach(e => e.remove()); }   // 섬 입구는 body 에 붙어 있으므로 다른 화면으로 가면 치운다
   $('appHeader').classList.toggle('hidden', ids.includes('practiceArea'));
-  islBackdrop(ids.includes('practiceArea') || ids.includes('modeSelection'));
+  islBackdrop(ids.includes('practiceArea') || ids.includes('modeSelection') || ids.includes('shopScreen'));
   if (ids.includes('levelSelection') && state.studentNo) Update.check();
 }
 
@@ -449,7 +449,7 @@ function renderShop() {
     return `<button class="sh-card g-${c.grade}${shopPick === c.id ? ' sh-pick' : ''}" type="button" data-c="${c.id}" aria-pressed="${shopPick === c.id}">
       ${petImg(c.id, on && pet ? pet.stage : 1, 'sh-img sh-petimg')}<span class="sh-name">${c.emoji} ${c.name}</span>${tag}</button>`;
   };
-  const petSections = `<h3 class="sh-h3">🐾 펫 <small>오늘 목표를 달성한 날마다 자라요 · 어른이 되면 보스 공격 +${Math.round(Game.PET_ADULT_BONUS * 100)}% 더</small></h3>` +
+  const petSections = `<h3 class="sh-h3" id="shCatPet">🐾 펫 <small>오늘 목표를 달성한 날마다 자라요 · 어른이 되면 보스 공격 +${Math.round(Game.PET_ADULT_BONUS * 100)}% 더</small></h3>` +
     Object.keys(Game.GRADES).map(g => {
       const G = Game.GRADES[g], list = Game.PETS.filter(c => c.grade === g);
       return `<div class="sh-sec g-${g}"><div class="sh-sh"><b>${G.ko}</b> 🪙 ${G.price} · 보스 공격 +${Math.round(Game.PET_BONUS[g] * 100)}%
@@ -465,7 +465,7 @@ function renderShop() {
       ${figHTML({ [c.decor]: c.id, pet: '' }, 'sh-fig')}<span class="sh-name">${c.emoji} ${c.name}</span>${tag}</button>`;
   };
   const decSections = [['aura', '✨ 빛', '내 뒤에 퍼지는 빛'], ['stand', '🟢 받침대', '내 발밑 받침대']].map(([kind, title, sub]) =>
-    `<h3 class="sh-h3">${title} <small>${sub} · 하나씩 쓸 수 있어요</small></h3>` + Object.keys(Game.GRADES).map(g => {
+    `<h3 class="sh-h3" id="shCat-${kind}">${title} <small>${sub} · 하나씩 쓸 수 있어요</small></h3>` + Object.keys(Game.GRADES).map(g => {
       const G = Game.GRADES[g], list = Game.DECORS.filter(c => c.decor === kind && c.grade === g);
       return `<div class="sh-sec g-${g}"><div class="sh-sh"><b>${G.ko}</b> 🪙 ${G.price} · 보스 공격 +${Math.round(Game.DECOR_BONUS[g] * 100)}%
         <span>${list.filter(c => sh.items[c.id]).length}/${list.length}</span></div>
@@ -502,7 +502,7 @@ function renderShop() {
       <div class="sh-coin">🪙 남은 코인 <b>${left}</b></div>
     </div>
     ${!can ? `<div class="sh-lock"><span>🔒 오늘 목표를 하면 사고 입을 수 있어요. 구경은 지금 해도 돼요.</span>${todayLevels()[0] ? '<button type="button" class="sh-lock-go" data-act="today">🔥 오늘 할 것 하러 가기</button>' : ''}</div>` : ''}
-    <div class="sh-top">
+    <div class="sh-body"><div class="sh-left"><div class="sh-top">
       <div class="sh-preview">${figHTML(!pick ? {} : pick.pet ? { pet: pick.id, stage: sh.pet === pick.id && pet ? pet.stage : 1 }
         : pick.decor ? { [pick.decor]: pick.id } : { equip: pick.id }, 'sh-bigfig')}</div>
       <div class="sh-info">
@@ -514,11 +514,14 @@ function renderShop() {
         ${pet && pet.stage < 3 ? `<div class="sh-rule">🐾 ${petNext(pet)}</div>` : ''}
         <div class="sh-rule">코스튬·펫·빛·받침대를 하나씩 함께할 수 있어요. 산 것은 언제든 다시 고를 수 있어요.</div>
       </div>
-    </div>
-    ${boxHTML(sh, left, can)}
-    ${sections}
+    </div><div class="sh-dock"></div></div>
+    <div class="sh-right">
+    <div class="sh-cats"><button type="button" data-cat="shCatCos">👕 코스튬</button><button type="button" data-cat="shCatPet">🐾 펫</button><button type="button" data-cat="shCat-aura">✨ 빛</button><button type="button" data-cat="shCat-stand">🟢 받침대</button></div>
+    <div id="shCatBox">${boxHTML(sh, left, can)}</div>
+    <div id="shCatCos"></div>${sections}
     ${petSections}
     ${decSections}
+    </div></div>
     <button class="av-later" data-act="back">돌아가기</button>
     <div class="sh-space"></div>`;
   // 사기·입기 버튼은 화면 아래에 떠 있게(카드를 아래쪽에서 골라도 보이도록). 앱 카드에 backdrop-filter 가 있어 body 에 붙인다
@@ -527,11 +530,14 @@ function renderShop() {
     const bar = document.createElement('div');
     bar.className = 'sh-float';
     bar.innerHTML = `<div class="sh-bar">${shopMsg ? `<div id="shopMsg" class="sh-msg">${escHTML(shopMsg)}</div>` : ''}${act}</div>`;
-    document.body.appendChild(bar);
+    // 크롬북(넓은 화면)은 왼쪽 미리보기 아래에 고정 — 미리보기와 사기 버튼이 함께 보인다
+    const dock = window.innerWidth >= 1024 && box.querySelector('.sh-dock');
+    if (dock) dock.innerHTML = bar.innerHTML; else document.body.appendChild(bar);
   }
   const root = [box, document.querySelector('body > .sh-float')].filter(Boolean);
   const q = sel => root.map(r => r.querySelector(sel)).find(Boolean);
-  box.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { shopPick = b.dataset.c; shopMsg = ''; renderShop(); });
+  box.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { shopPick = b.dataset.c; shopMsg = ''; const y = window.scrollY; renderShop(); window.scrollTo(0, y); });
+  box.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => { const t = $(b.dataset.cat); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   box.querySelectorAll('[data-act=back]').forEach(b => b.onclick = () => { renderLevelButtons(); only('levelSelection'); window.scrollTo(0, 0); });
   const goToday = box.querySelector('[data-act=today]');
   if (goToday) goToday.onclick = () => { dropShopBar(); selectLevel(todayLevels()[0]); };
