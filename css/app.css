@@ -705,3 +705,11 @@ body.on-isl .app-shell { position:relative; z-index:1; background:rgba(255,255,2
   body[data-screen=practiceArea] .pw-dot.pw-ok::after { content:'✓'; }
   body[data-screen=practiceArea] .pw-dot.pw-no::after { content:'×'; font-size:14px; }
 }
+/* 화면 ② 결과 2단 (크롬북) — 왼쪽: 통과·맞힌 수·시간 / 오른쪽: 틀린 문제·오늘 목표·보스·코인 / 아래: 버튼 */
+@media (min-width:1024px) {
+  .res-card { display:grid; grid-template-columns: minmax(0,1fr) minmax(0,1.25fr); gap:0 1.5rem; align-items:start; }
+  .res-card .res-l { position:sticky; top:1rem; padding-top:.5rem; }
+  .res-card .res-l .res-big { font-size:3rem; }
+  .res-card .res-btns { grid-column:1 / -1; flex-direction:row; flex-wrap:wrap; justify-content:center; align-items:center; margin-top:1rem; }
+  .res-card .res-btns .big-btn { width:auto; min-width:16rem; }
+}

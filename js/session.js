@@ -202,7 +202,7 @@ function finishHTML() {
     ? `<button onclick="Session.exit('next')" class="big-btn big-go">${nextName}(으)로 가기 👉</button>
        <button onclick="Session.exit('again')" class="big-btn big-alt">한 번 더</button>`
     : `<button onclick="Session.exit('again')" class="big-btn big-go">🔥 한 번 더</button>`;
-  return `<div class="bg-white p-6 rounded-2xl border border-gray-200 text-center">
+  return `<div class="res-card bg-white p-6 rounded-2xl border border-gray-200 text-center"><div class="res-l">
     ${head}
     <div class="res-row"><span class="t-ok">⭕ ${S.correct}</span><span class="t-no">❌ ${S.incorrect}</span><span class="${over ? 't-no' : 't-main'}">⏱ ${mmss(dur)}</span></div>
     ${over ? '<div class="mb-3 text-sm font-bold t-no">시간이 지났어요</div>' : ''}
@@ -210,10 +210,10 @@ function finishHTML() {
     ${S.passedEarly
       ? '<div class="mb-4 text-sm text-gray-500"><span id="sessScoreNote">저장 중...</span><span id="sessScore" class="hidden"></span></div>'
       : `<div class="mb-4 text-sm text-gray-500">${S.correct + S.incorrect}문제 중 <b class="t-main">${S.correct}개</b> 맞혔어요 · <span id="sessScoreNote">저장 중...</span><span id="sessScore" class="hidden"></span></div>`}
-    ${wrongsHTML()}
+    </div><div class="res-r">${wrongsHTML()}
     <div id="sessGoal"></div>
-    <div id="sessBoss"></div>
-    <div class="flex flex-col gap-3">${buttons}
+    <div id="sessBoss"></div></div>
+    <div class="res-btns flex flex-col gap-3">${buttons}
       <button onclick="Session.exit()" class="text-sm font-bold text-gray-500 underline mt-1">목록으로</button></div>
   </div>`;
 }
