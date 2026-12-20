@@ -27,18 +27,24 @@ function start(level, mode, cfg, engine, onExit) {
   S.wasPassed = App.isPassed(level);
   guardNavigation();
   S.startAt = Date.now();
+  S.battle = null;
   if (mode === 'challenge') { S.total = cfg.chalQ; S.timeLimit = cfg.chalTime; }
+  else if (mode === 'battle') {   // 반 배틀 — 끝은 문제 수가 아니라 교사가 정한 끝 시각. 기록(results)에 저장하지 않는다
+    S.total = 0; S.timeLimit = window.BattleUI ? BattleUI.secondsLeft() : 0; S.saved = true;
+    S.battle = { score: 0, correct: 0, wrong: 0, streak: 0 };
+  }
   else { S.total = 0; S.timeLimit = 0; }
 }
 
 const isChallenge = () => S.mode === 'challenge';
+const isBattle = () => S.mode === 'battle';
 const elapsed = () => Math.floor(((S.pauseAt || Date.now()) - S.startAt) / 1000);
 
 /* ── 오답 뒤 '다시 해 보기' (수학 앱 조사 B안 ①, 선생님 선택 2026-12-18) ──
  * 틀리면 정답을 보여 준 뒤, 같은 레벨의 비슷한 문제(숫자만 바뀜)를 한 번 더 푼다.
  * 이 문제는 채점·통과·점수·코인에 안 들어가고(seq 그대로), 그동안 시계도 멈춘다. 맞히면 fixes 만 하나 늘린다.
  * 판이 끝나는 오답(다 풀었음·3개 틀리면 다시)과 복습 레벨(순서가 정해진 판)에는 붙이지 않는다. */
-function canFix(done) { return !done && !(S.cfg && (S.cfg.fullRun || S.cfg.hints)); }
+function canFix(done) { return !done && !isBattle() && !(S.cfg && (S.cfg.fullRun || S.cfg.hints)); }
 function pauseClock() { if (isChallenge() && !S.pauseAt) S.pauseAt = Date.now(); }
 function resumeClock() { if (S.pauseAt) { S.startAt += Date.now() - S.pauseAt; S.pauseAt = 0; } }
 function fixDone(ok) { if (ok) S.fixes++; }
@@ -56,6 +62,11 @@ const FIX_TAG = '<div class="fix-tag">✏️ 다시 해 보기 · 점수에 안 
 /** 화면 상단 — 진행 막대(몇 번째 문제) · 시간 막대 · 그만하기(✕). 글자 대신 막대로 보여 준다 */
 function headerHTML() {
   const x = '<button class="sx-x" onclick="Session.exit()" title="그만하기" aria-label="그만하기">✕</button>';
+  if (isBattle()) {
+    return `<div class="sx-top bt-top"><span class="bt-tag">⚔️ 반 배틀</span><span class="bt-score">⭐ <b id="btScore">0</b>점</span>
+        <span id="btCombo" class="bt-combo"></span><span class="flex-1"></span>${x}</div>
+      <div class="sx-clock" id="sessClock">⏱<div class="sx-bar"><b id="sessClockBar" style="width:100%"></b></div><span id="sessTimer">--</span></div>`;
+  }
   if (!isChallenge()) {
     return `<div class="sx-top"><span class="sx-num" id="sessSolved">${S.solved}문제</span>
       <span class="sx-free">🌱 연습 · 점수 없음</span><span class="flex-1"></span>${x}</div>`;
@@ -101,6 +112,18 @@ function updateSolved() {
 
 function startTimer() {
   stopTimer();
+  if (isBattle()) {
+    const paintB = () => {
+      const left = Math.max(0, S.timeLimit - elapsed());
+      const el = document.getElementById('sessTimer'), bar = document.getElementById('sessClockBar');
+      if (el) el.textContent = mmss(left);
+      if (bar) bar.style.width = pct(left, S.timeLimit) + '%';
+      if (left <= 0) { stopTimer(); if (window.BattleUI) BattleUI.timeUp(); }
+    };
+    paintB();
+    S.timer = setInterval(paintB, 500);
+    return;
+  }
   if (!isChallenge()) return;
   const paint = () => {
     const el = document.getElementById('sessTimer');
@@ -152,6 +175,16 @@ function waitNext(fbEl, go, label) {
 }
 
 function problemDone(ok) {
+  if (isBattle()) {
+    S.solved++;
+    if (ok) S.correct++; else S.incorrect++;
+    S.battle = Battle.answer(S.battle, ok);
+    const sc = document.getElementById('btScore'), cb = document.getElementById('btCombo');
+    if (sc) sc.textContent = S.battle.score;
+    if (cb) cb.textContent = S.battle.bonus ? `🔥 ${S.battle.streak}연속 +${Battle.COMBO_BONUS}` : S.battle.streak >= 2 ? `🔥 ${S.battle.streak}연속` : '';
+    if (window.BattleUI) BattleUI.onAnswer(S.battle);
+    return S.timeLimit - elapsed() <= 0;
+  }
   S.solved++;
   if (ok) S.correct++; else S.incorrect++;
   if (isChallenge()) {
@@ -175,6 +208,7 @@ function problemDone(ok) {
 /** 도전 완료 화면 — 통과했으면 '다음 레벨로'가 큰 버튼, 아니면 '한 번 더'가 큰 버튼 */
 function finishHTML() {
   stopTimer();
+  if (isBattle()) return window.BattleUI ? BattleUI.endHTML() : '';
   if (S.failedOut) {
     return `<div class="bg-white p-6 rounded-2xl border border-gray-200 text-center">
       <div class="res-big t-no">${S.incorrect}개 틀렸어요</div>
@@ -244,6 +278,7 @@ function buildPayload() {
 
 /** 도전 완료 시 결과 저장 → 점수 표시 */
 function saveResult() {
+  if (isBattle()) { if (window.BattleUI) BattleUI.timeUp(); return; }
   S.saved = true;
   DB.clearDraft();
   const payload = buildPayload();
@@ -367,7 +402,8 @@ function exit(after) {
   }
   // 자유 연습과 중도 포기한 도전도 '푼 기록'은 남긴다.
   // 둘 다 점수가 null 이라 랭킹에는 영향이 없다. 중도 포기한 도전의 문제별 정오(seq)는 통과 판정에 그대로 들어간다.
-  DB.clearDraft();
+  if (isBattle()) { if (window.BattleUI) BattleUI.leave(); }
+  else DB.clearDraft();
   if (!S.saved && S.solved > 0) { S.saved = true; DB.saveResult(App.classCode, buildPayload()).catch(() => {}); }
   const area = document.getElementById('practiceArea');
   area.classList.add('hidden'); area.innerHTML = '';
@@ -375,7 +411,7 @@ function exit(after) {
 }
 
 window.Session = {
-  state: S, start, isChallenge, elapsed,
+  state: S, start, isChallenge, isBattle, elapsed,
   headerHTML, updateSolved, startTimer, stopTimer, penalize, waitNext,
   canFix, pauseClock, resumeClock, fixDone, FIX_TAG, noteWrong,
   problemDone, finishHTML, saveResult, exit, windowHTML

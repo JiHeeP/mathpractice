@@ -32,6 +32,7 @@ function only(...ids) {
   $('appHeader').classList.toggle('hidden', ids.includes('practiceArea'));
   islBackdrop(ids.includes('practiceArea') || ids.includes('modeSelection') || ids.includes('shopScreen'));
   if (ids.includes('levelSelection') && state.studentNo) Update.check();
+  if (ids.includes('levelSelection') && window.BattleUI) BattleUI.refresh();
 }
 
 /* ═══ 새 버전 자동 반영 ═══
@@ -89,6 +90,7 @@ const bestBackup = {
 
 /** 학생이 바뀌면 앞 학생의 점수를 지운다 — 같은 기기에서 읽기에 실패했을 때 앞 학생 점수가 보이지 않도록 */
 function resetStudent() {
+  if (window.BattleUI) BattleUI.stop();
   state.studentNo = null; state.studentName = ''; state.look = null; state.nick = '';
   state.bestScores = {}; state.progress = { passed: {}, recent: {} }; state.loadFailed = false; state.myRows = null;
 }
@@ -240,6 +242,7 @@ function loadLevels() {
     // 게임이 켜져 있고 캐릭터가 아직 없으면 처음 한 번 만들기 화면 ('나중에'를 누르면 이 탭에서는 다시 묻지 않는다)
     if (state.boss && !state.look && !avatarLater.get()) { openAvatar(true); return; }
     renderLevelButtons(); only('levelSelection');
+    if (window.BattleUI) BattleUI.studentWatch(state.classCode, state.studentNo);   // 반 배틀이 열리면 화면 위에 '참가하기'가 뜬다
   });
 }
 
