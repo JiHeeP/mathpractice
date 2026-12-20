@@ -24,6 +24,21 @@ check('4지선다 L1 = 최근 20문제 중 18개', L.passWindow('L1').size === 2
 check('과정형 L11 = 최근 10문제 중 9개', L.passWindow('L11').size === 10 && L.passWindow('L11').need === 9);
 check('과정형 L15(8문제) = 최근 10문제 중 9개', L.passWindow('L15').size === 10 && L.passWindow('L15').need === 9);
 
+console.log('20 → 10문제로 줄인 레벨 (2026-12-20 3구역 3-2·3-7·3-12 · 4구역 4-1·4-2·4-5·4-6)');
+const CUT = ['L24', 'L29', 'L34', 'D1', 'D2', 'D5', 'D6'];
+const PER = { L24: 16, L29: 16, L34: 20, D1: 25, D2: 25, D5: 15, D6: 20 };
+check('한 판 10문제 · 문제당 제한시간 그대로 · 최근 10문제 중 9개', CUT.every(lv => { const c = L.LEVEL_CONFIGS[lv];
+  return c.chalQ === 10 && c.wasQ === 20 && c.chalTime === 10 * PER[lv] && L.passWindow(lv).size === 10 && L.passWindow(lv).need === 9; }));
+check('2구역 · 15문제 레벨은 그대로 (L12 20 · L22 20 · L27 15 · L36 15)', L.LEVEL_CONFIGS.L12.chalQ === 20 && L.LEVEL_CONFIGS.L22.chalQ === 20 && L.LEVEL_CONFIGS.L27.chalQ === 15 && L.LEVEL_CONFIGS.L36.chalQ === 15);
+CUT.forEach(lv => {
+  const p = rs => L.computeProgress(rs.map((seq, i) => ({ level: lv, mode: 'aborted', ts: i + 1, seq })), () => null);
+  check(`${lv} 예전 20문제 판 16개(끝 10개 중 9개) → 통과 아님 · 18개 → 통과 · 새 판 9/10 → 통과 · 8/10 → 아님`,
+    !p(['11101110111111111110']).passed[lv] && !!p(['11111111110111111110']).passed[lv]
+    && !!p(['1111111110']).passed[lv] && !p(['1111111100']).passed[lv]);
+});
+check('점수만 있는 예전 기록: 통과 점수는 예전 20문제 기준 (L24 205 − 4 = 201)', L.unlockThreshold('L24') === 201 && L.unlockThreshold('L23') === 198 && L.unlockThreshold('L1') === 86);
+check('L24 예전 점수 기록 201점 → 통과 유지', !!L.computeProgress([{ level: 'L24', mode: 'challenge', ts: 1, score: 201, totalQuestions: 20 }], scoreOf).passed.L24);
+
 console.log('틀리면 그만두고 다시 시작하기');
 let rows = [];
 for (let i = 0; i < 6; i++) rows.push(row('L1', 'aborted', '0'));          // 첫 문제 틀리고 그만두기 6번
