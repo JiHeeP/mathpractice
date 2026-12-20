@@ -687,3 +687,21 @@ body.num-wide .app-shell{max-width:64rem}
 .td-look-fix { background:#dcfce7; color:#047857; }
 tr.td-row-look { background:#fffbeb; }
 .td-looks { margin-top:.25rem; display:flex; flex-direction:column; align-items:center; gap:.15rem; } .td-looks .td-look { margin:0; }
+
+/* ══ 섬 위 팝업 (2026-12-20 선생님 요청) — 게임이 켜진 학생의 레벨 카드·문제·결과·보상 화면 ══
+ * 섬 그림을 화면 뒤에 깔고(살짝 흐리게·어둡게) 앱 카드를 그 위에 띄운다. 폰·태블릿 세로도 같은 바탕, 크롬북은 카드를 넓게 */
+.isl-backdrop { position:fixed; inset:0; z-index:0; overflow:hidden; pointer-events:none; }
+.isl-backdrop::before { content:''; position:absolute; inset:-24px; background: var(--isl-bg) center bottom / cover no-repeat; filter: blur(3px) saturate(1.05); }
+.isl-backdrop::after { content:''; position:absolute; inset:0; background: linear-gradient(180deg, rgba(15,23,42,.38), rgba(15,23,42,.5)); }
+body.on-isl { background:#0f172a; }
+body.on-isl .app-shell { position:relative; z-index:1; background:rgba(255,255,255,.97); border:3px solid rgba(255,255,255,.9);
+  box-shadow: 0 24px 60px rgba(2,6,23,.55), 0 0 0 1px rgba(15,23,42,.08); }
+@media (min-width:1024px) {
+  body.on-isl[data-screen=practiceArea] .app-shell { max-width:60rem; margin-top:max(0px, 3vh); }
+  body.on-isl[data-screen=modeSelection] .app-shell { margin-top:max(0px, 6vh); }
+  body[data-screen=practiceArea] .quiz-q { font-size:3.4rem; }
+  /* 최근 문제 점: 색만이 아니라 ✓ / × 모양으로도 (색을 잘 못 구별하는 학생) */
+  body[data-screen=practiceArea] .pw-dot { width:18px; height:18px; display:inline-flex; align-items:center; justify-content:center; color:#fff; font-size:12px; font-weight:900; line-height:1; }
+  body[data-screen=practiceArea] .pw-dot.pw-ok::after { content:'✓'; }
+  body[data-screen=practiceArea] .pw-dot.pw-no::after { content:'×'; font-size:14px; }
+}

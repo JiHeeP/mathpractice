@@ -30,6 +30,7 @@ function only(...ids) {
   if (!ids.includes('levelSelection')) dropIslandHome();
   if (!ids.includes('shopScreen')) { dropShopBar(); document.querySelectorAll('body > .bx-reveal').forEach(e => e.remove()); }   // 섬 입구는 body 에 붙어 있으므로 다른 화면으로 가면 치운다
   $('appHeader').classList.toggle('hidden', ids.includes('practiceArea'));
+  islBackdrop(ids.includes('practiceArea') || ids.includes('modeSelection'));
   if (ids.includes('levelSelection') && state.studentNo) Update.check();
 }
 
@@ -840,6 +841,19 @@ function bindIslandCommon(root) {
   if (go) go.onclick = () => { const next = todayLevels()[0]; if (next) selectLevel(next); };
 }
 let islResize = null;
+/** 섬 바탕 — 게임이 켜진 학생은 레벨 카드·문제 풀이·결과·보상 화면이 섬 위에 뜬 팝업처럼 보인다(선생님 요청 2026-12-20).
+ *  섬 그림을 body 맨 뒤에 깔고 앱 카드를 그 위에 띄운다. 게임이 꺼져 있으면 예전 그대로(밝은 바탕) */
+function islBackdrop(on) {
+  on = !!(on && state.studentNo && state.boss && window.Island);
+  document.body.classList.toggle('on-isl', on);
+  let bd = document.querySelector('body > .isl-backdrop');
+  if (!on) { if (bd) bd.remove(); return; }
+  if (bd) return;
+  bd = document.createElement('div');
+  bd.className = 'isl-backdrop'; bd.setAttribute('aria-hidden', 'true');
+  bd.style.setProperty('--isl-bg', `url("${new URL(Island.BG.src, location.href).href}")`);
+  document.body.prepend(bd);
+}
 /** 섬 입구 치우기 — 앱 카드(.app-shell)에 backdrop-filter 가 있어 그 안의 position:fixed 는 화면을 채우지 못하므로 body 에 붙인다 */
 function dropIslandHome() {
   document.querySelectorAll('body > .isl-home').forEach(e => e.remove());
