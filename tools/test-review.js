@@ -19,17 +19,24 @@ const check = (name, cond) => { console.log((cond ? '  ✔ ' : '  ✘ ') + name)
 console.log('트랙 · 규칙');
 const cfg = L.LEVEL_CONFIGS.R1;
 const R1s = L.TRACKS.review.levels, R2s = L.TRACKS.review2.levels;
-check('f 줄 = 단원 6개(R11~R16) → 6-1~6-6, 종합 돌 없음', R1s.join() === 'R11,R12,R13,R14,R15,R16' && L.levelName('R11') === '6-1' && L.levelName('R16') === '6-6');
-check('g 줄 = 단원 6개(R21~R26) → 7-1~7-6', R2s.join() === 'R21,R22,R23,R24,R25,R26' && L.levelName('R21') === '7-1' && !L.LEVEL_CONFIGS.R2);
+check('6 줄 = 주제 단계 17개(R1-1~R1-17) → 6-1~6-17', R1s.length === 17 && R1s[0] === 'R1-1' && L.levelName('R1-1') === '6-1' && L.levelName('R1-17') === '6-17');
+check('7 줄 = 주제 단계 16개(R2-1~R2-16) → 7-1~7-16', R2s.length === 16 && L.levelName('R2-16') === '7-16' && !L.LEVEL_CONFIGS.R2);
+check('주제 단계 수 = 단원별 주제 수 합, 순서 = 단원 순서 · 주제 순서', ['R1', 'R2'].every(sem => { const flat = [].concat(...L.REVIEW_TOPICS[sem]); const lvs = sem === 'R1' ? R1s : R2s;
+  return flat.length === lvs.length && lvs.every((lv, i) => L.LEVEL_CONFIGS[lv].topic === flat[i][1] && L.LEVEL_CONFIGS[lv].blueprint.every(b => b.t === flat[i][0])); }));
+check('예전 단원 돌(R11~R26) 기록은 읽히지만 화면 줄에는 없음 · 이름은 "옛 6-1단원"', ['R11','R16','R21','R26'].every(lv => L.LEVEL_CONFIGS[lv].hidden && L.ALL_LEVELS.indexOf(lv) === -1 && L.trackOf(lv) === null)
+  && L.levelName('R11') === '옛 6-1단원' && L.levelName('R26') === '옛 7-6단원');
 check('예전 R1(1학기 종합) 기록은 읽히지만 화면 줄에는 없음', L.LEVEL_CONFIGS.R1.hidden && L.ALL_LEVELS.indexOf('R1') === -1 && L.trackOf('R1') === null);
 const REV = R1s.concat(R2s);
+const rows0 = (lv, seqs) => seqs.map((seq, i) => ({ level: lv, mode: 'challenge', ts: i + 1, seq }));
 check('속 이름 8자 이하', REV.every(lv => lv.length <= 8));
 check('잠금 없음', REV.every(lv => L.isLevelUnlocked(lv, {}) && L.getPrevLevelInfo(lv, {}) === null));
 check('기초 레벨은 그대로 한 판 규칙, 복습은 아님', L.BASIC_ORDER.every(lv => L.isRunRule(lv)) && !L.isRunRule('L1') && REV.every(lv => !L.isRunRule(lv)));
-check('단원 징검돌 = 주제 수 × 5문제', ['R1', 'R2'].every(sem => L.REVIEW_TOPICS[sem].every((tp, i) => L.LEVEL_CONFIGS[sem + (i + 1)].chalQ === tp.length * 5)));
+check('예전 단원 징검돌 = 주제 수 × 5문제', ['R1', 'R2'].every(sem => L.REVIEW_TOPICS[sem].every((tp, i) => L.LEVEL_CONFIGS[sem + (i + 1)].chalQ === tp.length * 5)));
+check('주제 단계 = 한 판 5문제 · 5개 다 맞혀야 통과(2026-12-20)', REV.every(lv => L.LEVEL_CONFIGS[lv].chalQ === 5 && L.passWindow(lv).size === 5 && L.passWindow(lv).need === 5));
+check('주제 단계: 5개 → 통과 · 4개 → 아님 · 오늘 목표 문구 "1판 5개 이상 정답"', !!L.computeProgress(rows0('R1-1', ['11111']), () => null).passed['R1-1'] && !L.computeProgress(rows0('R1-1', ['11110']), () => null).passed['R1-1'] && L.goalText('R1-1', 5) === '1판 5개 이상 정답');
 check('통과 = 최근 한 판 길이에서 10문제마다 1개까지 틀림(10→9 · 15→14 · 20→18)', [['R11', 10, 9], ['R12', 15, 14], ['R14', 20, 18], ['R1', 20, 18], ['R23', 15, 14]].every(([lv, n, k]) => L.passWindow(lv).size === n && L.passWindow(lv).need === k));
 check('모두 끝까지 풂(fullRun) · 힌트 2번 · 4지선다 · 만점 100', REV.every(lv => { const c = L.LEVEL_CONFIGS[lv]; return c.fullRun && c.hints === 2 && c.engine === 'choice' && L.LEVEL_MAX[lv] === 100 && L.LEVEL_ORDER.indexOf(lv) === -1; }));
-check('제한시간: 종합 8~11분, 단원 3~12분', cfg.chalTime >= 480 && cfg.chalTime <= 660 && REV.every(lv => { const t = L.LEVEL_CONFIGS[lv].chalTime; return t >= 180 && t <= 720; }));
+check('제한시간: 종합 8~11분, 주제 단계 1~4분', cfg.chalTime >= 480 && cfg.chalTime <= 660 && REV.every(lv => { const t = L.LEVEL_CONFIGS[lv].chalTime; return t >= 60 && t <= 240; }));
 const allBasic = Object.fromEntries(L.BASIC_ORDER.map(l => [l, true]));
 const allLocked = Object.fromEntries([].concat(L.LEVEL_ORDER, L.DMUL_ORDER, L.AREA_ORDER).map(l => [l, true]));
 check('복습을 안 풀어도 다 끝낸 학생의 지금 트랙은 null', L.currentTrack(null, Object.assign({}, allBasic, allLocked)) === null);
@@ -47,7 +54,7 @@ for (const [lv, c] of [['R1', cfg]]) {
 }
 const u = G.generateChoiceSet('R12', 15);
 check('R12 단원 판: 주제마다 5문제 차례로, 띠에 주제 이름', u.length === 15 && u.slice(0, 5).every(q => q.t === 'r-gcd') && u.slice(5, 10).every(q => q.t === 'lcm') && u[0].unit === '2단원 약수와 배수 · 최대공약수');
-check('모든 단원 판이 만들어지고 힌트가 있음', REV.every(lv => { const set = G.generateChoiceSet(lv, 20); return set.length === L.LEVEL_CONFIGS[lv].chalQ && set.every(q => q.hint && q.choices.length === 4); }));
+check('모든 주제 단계 · 예전 단원 판이 만들어지고 힌트가 있음', REV.concat(['R11','R12','R13','R14','R15','R16','R21','R22','R23','R24','R25','R26']).every(lv => { const set = G.generateChoiceSet(lv, 20); return set.length === L.LEVEL_CONFIGS[lv].chalQ && set.every(q => q.hint && q.choices.length === 4); }));
 
 console.log('대칭 도형 모양 (그림 좌표로 직접 확인)');
 const SH = ctx.Review2.SHAPES, close = (P, Q) => P.every(p => Q.some(q => Math.hypot(p[0] - q[0], p[1] - q[1]) < 0.6));

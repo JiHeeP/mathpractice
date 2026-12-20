@@ -33,8 +33,13 @@ const AREA_ORDER = ['A1', 'A2', 'A3', 'A4', 'A5', 'A6'];
 /** 5학년 복습 — 단원마다 징검돌 하나(R11~R16 · R21~R26).
  *  선생님 결정 2026-12-18: 단원 안을 주제로 나눠 주제마다 5문제 · 학기 종합 돌은 뺌
  *  (R1 1학기 종합은 PR #56 으로 잠깐 운영에 나갔으므로 설정만 남겨 예전 기록을 읽는다 — 화면에는 안 보임) */
-const REVIEW_ORDER  = ['R11', 'R12', 'R13', 'R14', 'R15', 'R16'];
-const REVIEW2_ORDER = ['R21', 'R22', 'R23', 'R24', 'R25', 'R26'];
+/*  선생님 결정 2026-12-20: 단원 돌 대신 단원 안 주제(테마)마다 한 단계 — 한 판 5문제, 5개 다 맞혀야 통과.
+ *  속 이름 R1-1 … R1-17(1학기) · R2-1 … R2-16(2학기) = 아래 REVIEW_TOPICS 를 단원 순서 · 주제 순서로 편 번호.
+ *  예전 단원 돌(R11~R16 · R21~R26)은 설정만 남겨(hidden) 예전 기록을 읽는다 — 화면 줄에는 없다 */
+const REVIEW_ORDER  = Array.from({ length: 17 }, (_, i) => 'R1-' + (i + 1));
+const REVIEW2_ORDER = Array.from({ length: 16 }, (_, i) => 'R2-' + (i + 1));
+/** 예전 단원 돌(2026-12-18 ~ 12-20) — 기록 읽기용 */
+const OLD_REVIEW_UNITS = ['R11', 'R12', 'R13', 'R14', 'R15', 'R16', 'R21', 'R22', 'R23', 'R24', 'R25', 'R26'];
 
 /** 트랙 — 화면에 보이는 순서대로. open: true 면 레벨이 모두 항상 열려 있다 */
 /*  화면 이름(선생님 결정 2026-11-20, 2026-12-18 숫자로): 트랙마다 번호 1~7, 트랙 안 순서대로 번호 — 1-1, 2-1, 2-2 …
@@ -62,7 +67,9 @@ function trackOf(level) { return TRACK_KEYS.find(k => TRACKS[k].levels.indexOf(l
 function chainOf(t) { return (t === 'frac' || t === 'fmul') ? LEVEL_ORDER : TRACKS[t].levels; }
 /** 화면에 보이는 레벨 이름 — B3 → 1-3, L23 → 3-1, D1 → 4-1, A1 → 5-1 (모르는 이름은 그대로). 2026-12-18 선생님 요청으로 a1 → 1-1 */
 function levelName(lv) {
-  const t = trackOf(lv); if (!t) return lv || '-';
+  const t = trackOf(lv);
+  if (!t && OLD_REVIEW_UNITS.indexOf(lv) !== -1) return '옛 ' + (Number(lv[1]) + 5) + '-' + lv[2] + '단원';   // 예전 단원 돌 기록
+  if (!t) return lv || '-';
   return TRACKS[t].letter + '-' + (TRACKS[t].levels.indexOf(lv) + 1);
 }
 /** 같은 줄에서 바로 앞 레벨 — 줄의 첫 레벨이면 null */
@@ -100,7 +107,9 @@ const LEVEL_MAX = Object.freeze({
   'A1': 100, 'A2': 100, 'A3': 100, 'A4': 100, 'A5': 100, 'A6': 100,
   // 5학년 복습 — 같은 방식(랭킹 합계에 넣지 않음)
   'R11': 100, 'R12': 100, 'R13': 100, 'R14': 100, 'R15': 100, 'R16': 100, 'R1': 100,
-  'R21': 100, 'R22': 100, 'R23': 100, 'R24': 100, 'R25': 100, 'R26': 100
+  'R21': 100, 'R22': 100, 'R23': 100, 'R24': 100, 'R25': 100, 'R26': 100,
+  // 주제 단계(2026-12-20) R1-1~R1-17 · R2-1~R2-16 — 모두 100
+  ...Object.fromEntries(REVIEW_ORDER.concat(REVIEW2_ORDER).map(lv => [lv, 100]))
 });
 
 /** 점수가 기록되지 않는 모드 — 'aborted' 는 도전을 끝까지 풀지 않고 그만둔 경우 */
@@ -372,14 +381,26 @@ const REVIEW_CONFIGS = {
         chalQ:R1_BP.length, chalTime:secOf(R1_BP), open:true, fullRun:true, hints:2,
         label:'1학기 종합', desc:'1학기 6단원을 차례로 — 단원마다 2~4문제', theme:RTHEME, hidden:true }
 };
-/* 단원 징검돌 R11~R16 · R21~R26 — 주제마다 5문제. 문제 위 띠에 '단원 · 주제'가 보인다 */
+/* 예전 단원 징검돌 R11~R16 · R21~R26 (2026-12-18 ~ 12-20) — 주제마다 5문제. 화면에서 뺐고(hidden) 예전 기록을 읽는 데만 쓴다 */
 ['R1', 'R2'].forEach(sem => REVIEW_TOPICS[sem].forEach((topics, i) => {
   const blueprint = [].concat(...topics.map(([t, topic]) => Array.from({ length: PER_TOPIC }, () => ({ u: i + 1, t, topic }))));
   REVIEW_CONFIGS[sem + (i + 1)] = { group: sem === 'R1' ? 'r-1' : 'r-2', engine:'choice', type:'review', blueprint,
     units: REVIEW_UNITS[sem], sem: sem === 'R1' ? 1 : 2, unitOnly: i + 1,
     chalQ: blueprint.length, chalTime: secOf(blueprint), open:true, fullRun:true, hints:2,
-    label: `${i + 1}단원 ${REVIEW_UNITS[sem][i]}`, desc: topics.map(x => x[1]).join(' · ') + ` — 주제마다 ${PER_TOPIC}문제`, theme:RTHEME };
+    label: `${i + 1}단원 ${REVIEW_UNITS[sem][i]}`, desc: topics.map(x => x[1]).join(' · ') + ` — 주제마다 ${PER_TOPIC}문제`, theme:RTHEME, hidden:true };
 }));
+/* 주제 단계 R1-1 … · R2-1 … (선생님 결정 2026-12-20) — 한 판 = 그 주제 5문제, 5개 다 맞혀야 통과(passWindow: 5 − 0).
+ * 문제 위 띠에는 '단원 · 주제'가 보인다. 힌트는 한 판 2번 그대로 */
+['R1', 'R2'].forEach(sem => {
+  let k = 0;
+  REVIEW_TOPICS[sem].forEach((topics, i) => topics.forEach(([t, topic]) => {
+    const blueprint = Array.from({ length: PER_TOPIC }, () => ({ u: i + 1, t, topic }));
+    REVIEW_CONFIGS[`${sem}-${++k}`] = { group: sem === 'R1' ? 'r-1' : 'r-2', engine:'choice', type:'review', blueprint,
+      units: REVIEW_UNITS[sem], sem: sem === 'R1' ? 1 : 2, unitOnly: i + 1, topic,
+      chalQ: blueprint.length, chalTime: secOf(blueprint), open:true, fullRun:true, hints:2,
+      label: topic, desc: `${i + 1}단원 ${REVIEW_UNITS[sem][i]} — ${PER_TOPIC}문제, 다 맞히면 통과`, theme:RTHEME };
+  }));
+});
 Object.assign(LEVEL_CONFIGS, BASIC_CONFIGS, DMUL_CONFIGS, AREA_CONFIGS, REVIEW_CONFIGS);
 
 /** 계산 연습장(js/scratch.js)을 붙이는 레벨 — 중간 계산을 종이에 적어야 하는데 화면이 대신 보여 주지 않는 레벨.
@@ -391,6 +412,8 @@ const SCRATCH_LEVELS = ['B1', 'B2', 'B3', 'B4', 'B6', 'B7', 'B8', 'B9', 'B10',
                         'A2', 'A3', 'A4', 'A5', 'A6',    // 도형의 넓이(2026-11-18): A1 은 곱셈 한 번이라 뺐다
                         'L15',   // 대분수의 덧셈 과정(b16) — 선생님 요청 2026-12-18. 과정형 중 처음으로 붙인다
                         'R1', 'R11', 'R12', 'R14', 'R15', 'R16', 'R21', 'R22', 'R24', 'R26'];   // 5학년 복습(2026-12-18): 계산이 있는 단원·종합
+// 주제 단계(2026-12-20): 예전에 연습장이 붙던 단원의 주제는 모두 연습장
+REVIEW_ORDER.concat(REVIEW2_ORDER).forEach(lv => { const c = LEVEL_CONFIGS[lv]; if (SCRATCH_LEVELS.indexOf(lv.slice(0, 2) + c.unitOnly) !== -1) SCRATCH_LEVELS.push(lv); });
 SCRATCH_LEVELS.forEach(lv => { LEVEL_CONFIGS[lv].scratch = true; });
 
 /* ═══ 잠금 ═══
