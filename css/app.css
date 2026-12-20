@@ -688,6 +688,103 @@ body.num-wide .app-shell{max-width:64rem}
 tr.td-row-look { background:#fffbeb; }
 .td-looks { margin-top:.25rem; display:flex; flex-direction:column; align-items:center; gap:.15rem; } .td-looks .td-look { margin:0; }
 
+/* ══ 섬 위 팝업 (2026-12-20 선생님 요청) — 게임이 켜진 학생의 레벨 카드·문제·결과·보상 화면 ══
+ * 섬 그림을 화면 뒤에 깔고(살짝 흐리게·어둡게) 앱 카드를 그 위에 띄운다. 폰·태블릿 세로도 같은 바탕, 크롬북은 카드를 넓게 */
+.isl-backdrop { position:fixed; inset:0; z-index:0; overflow:hidden; pointer-events:none; }
+.isl-backdrop::before { content:''; position:absolute; inset:-24px; background: var(--isl-bg) center bottom / cover no-repeat; filter: blur(3px) saturate(1.05); }
+.isl-backdrop::after { content:''; position:absolute; inset:0; background: linear-gradient(180deg, rgba(15,23,42,.38), rgba(15,23,42,.5)); }
+body.on-isl { background:#0f172a; }
+body.on-isl .app-shell { position:relative; z-index:1; background:rgba(255,255,255,.97); border:3px solid rgba(255,255,255,.9);
+  box-shadow: 0 24px 60px rgba(2,6,23,.55), 0 0 0 1px rgba(15,23,42,.08); }
+@media (min-width:1024px) {
+  body.on-isl[data-screen=practiceArea] .app-shell { max-width:60rem; margin-top:max(0px, 3vh); }
+  body.on-isl[data-screen=modeSelection] .app-shell { margin-top:max(0px, 6vh); }
+  body[data-screen=practiceArea] .quiz-q { font-size:3.4rem; }
+  /* 최근 문제 점: 색만이 아니라 ✓ / × 모양으로도 (색을 잘 못 구별하는 학생) */
+  body[data-screen=practiceArea] .pw-dot { width:18px; height:18px; display:inline-flex; align-items:center; justify-content:center; color:#fff; font-size:12px; font-weight:900; line-height:1; }
+  body[data-screen=practiceArea] .pw-dot.pw-ok::after { content:'✓'; }
+  body[data-screen=practiceArea] .pw-dot.pw-no::after { content:'×'; font-size:14px; }
+}
+/* 결과 화면 한 줄 + 세로 순서 (선생님 2026-12-20) — 2단 나누지 않음 */
+.res-line { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:.35rem 1rem; padding:.45rem .9rem; margin-bottom:.6rem;
+  border-radius:999px; background:var(--c-ok-soft); border:1px solid var(--c-ok-line); font-size:1.05rem; font-weight:900; }
+.res-line b { font-size:1.15rem; }
+.res-next { padding:.05rem .6rem; border-radius:999px; background:#fff; color:var(--c-ok); font-size:.9rem; }
+.res-note:empty, .res-note:has(#sessScoreNote:empty) { display:none; }
+.res-note { margin-bottom:.5rem; }
+.res-card .boss-hit { text-align:center; padding:.8rem 1rem 1rem; }
+.res-card .boss-stage { height:220px; }
+.res-card .boss-fig { width:206px; height:206px; }
+.res-card .boss-emo { font-size:9rem; }
+.res-card .boss-dmg { left:calc(50% + 92px); top:0; font-size:3.4rem; }
+.res-card .boss-hit-k { font-size:1.25rem; }
+.res-card .boss-hit-k b { font-size:1.7rem; }
+.res-card .boss-hit .boss-hp { height:1rem; }
+.res-card .res-btns { margin-top:.75rem; }
+@media (min-width:1024px) {
+  .res-card .res-btns { flex-direction:row; flex-wrap:wrap; justify-content:center; align-items:center; }
+  .res-card .res-btns .big-btn { width:auto; min-width:16rem; }
+  .res-card .boss-stage { height:260px; }
+  .res-card .boss-fig { width:250px; height:250px; }
+  .res-card .boss-emo { font-size:11rem; }
+  .res-card .boss-dmg { left:calc(50% + 110px); font-size:4.2rem; }
+}
+@media (max-width:1023px) { .res-card .boss-dmg { left:auto; right:4px; font-size:2.6rem; } .res-card .boss-stage { height:190px; } .res-card .boss-fig { width:170px; height:170px; } .res-card .boss-emo { font-size:7.5rem; } }
+/* 화면 ③ 상점 2패널 (크롬북) — 왼쪽: 입어 보기·사기 버튼 고정 / 오른쪽: 종류 탭·랜덤 상자 한 줄·카드 격자. 폰은 그대로 */
+.sh-cats { display:none; }
+.sh-dock:empty { display:none; }
+@media (min-width:1024px) {
+  .sh-body { display:grid; grid-template-columns: 22rem minmax(0,1fr); gap:1.5rem; align-items:start; }
+  .sh-left { position:sticky; top:1rem; display:flex; flex-direction:column; gap:.75rem; }
+  body[data-screen=shopScreen] .sh-left .sh-top { flex-direction:column; align-items:center; text-align:center; gap:.75rem; margin:0; }
+  .sh-left .sh-top .sh-info { padding-left:0; }
+  .sh-dock .sh-bar { width:100%; }
+  .sh-dock .sh-act { font-size:1.05rem; }
+  .sh-cats { display:flex; gap:.4rem; flex-wrap:wrap; position:sticky; top:0; z-index:3; padding:.5rem 0; background:rgba(255,255,255,.97); }
+  .sh-cats button { padding:.4rem 1rem; border-radius:999px; border:2px solid var(--c-main-line); background:var(--c-main-soft); color:var(--c-main-dark); font-weight:900; }
+  .sh-cats button:hover { background:#dbe7ff; }
+  .sh-right .sh-h3, .sh-right #shCatCos { scroll-margin-top:3.5rem; }
+  .sh-right .bx-card { margin-top:0; display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:.25rem 1rem; }
+  .sh-right .bx-card > * { grid-column:1; }
+  .sh-right .bx-card > :last-child { grid-column:2; grid-row:1 / span 4; }
+  body[data-screen=shopScreen] .sh-right .sh-grid { grid-template-columns:repeat(5,1fr); }
+}
+@media (min-width:1024px) {
+  /* 앱 카드의 overflow:hidden 은 sticky 를 막으므로 상점에서는 clip(스크롤 칸을 만들지 않음)으로 */
+  body[data-screen=shopScreen] .app-shell { overflow:clip; }
+}
+/* 화면 ④ 섬 위·아래 띠 정돈 (크롬북 가로) — 어두운 반투명 띠·흰 글씨, 보스 체력은 10칸 막대, '지금 도전' 구역은 빛남 */
+@media (min-width:1024px) {
+  .isl-home.wide .ih-top { background:rgba(15,23,42,.72); box-shadow:0 6px 20px rgba(2,6,23,.35); backdrop-filter:blur(6px); border:1px solid rgba(255,255,255,.15); padding:8px 14px; }
+  .isl-home.wide .ih-who, .isl-home.wide .ih-who b { color:#fff; }
+  .isl-home.wide .ih-bname { color:#fde68a; font-size:.9rem; }
+  .isl-home.wide .ih-bcut { color:#fca5a5; }
+  .isl-home.wide .ih-bnum { color:#cbd5e1; font-size:.85rem; }
+  .isl-home.wide .ih-bnum b { color:#fff; }
+  .isl-home.wide .ih-boss .boss-hp { height:16px; background:rgba(255,255,255,.15); border-color:rgba(255,255,255,.3); position:relative; }
+  .isl-home.wide .ih-boss .boss-hp::after { content:''; position:absolute; inset:0; pointer-events:none;
+    background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 2px), rgba(15,23,42,.75) calc(10% - 2px) 10%); }
+  .isl-home.wide .ih-bottom { background:rgba(15,23,42,.6); backdrop-filter:blur(6px); border-radius:22px; padding:8px 12px; align-self:center; border:1px solid rgba(255,255,255,.15); }
+  .isl-home.wide .ih-sum { background:transparent; color:#e2e8f0; }
+  .isl-home.wide .ih-links { background:rgba(255,255,255,.12); }
+  .isl-home.wide .ih-links button { color:#fff; }
+  .isl-home.wide .isl-zone.mine img { filter: drop-shadow(0 0 10px rgba(253,224,71,.95)) drop-shadow(0 0 22px rgba(253,224,71,.6)); animation: isl-glow 2.2s ease-in-out infinite; }
+}
+@keyframes isl-glow { 50% { filter: drop-shadow(0 0 4px rgba(253,224,71,.7)) drop-shadow(0 0 12px rgba(253,224,71,.35)); } }
+@media (prefers-reduced-motion: reduce) { .isl-home.wide .isl-zone.mine img { animation:none; } }
+/* 결과 화면 정리 (선생님 2026-12-20) — 다 풀고 나면 위쪽 시계·최근 문제 점은 숨긴다(결과와 겹침) */
+#practiceArea:has(.res-card) .sx-top, #practiceArea:has(.res-card) .sx-clock, #practiceArea:has(.res-card) #sessWindow { display:none; }
+/* 보스 데미지 크게 (선생님 2026-12-20) */
+.boss-stage { height:160px; }
+.boss-fig { width:146px; height:146px; }
+.boss-dmg { left:calc(50% + 62px); top:6px; font-size:2.6rem; -webkit-text-stroke:2px #fff; }
+.boss-hit-k { font-size:1.15rem; }
+.boss-hit-k b { font-size:1.45rem; }
+.boss-emo { font-size:6.4rem; }
+/* 데미지 숫자는 튀어나온 뒤 사라지지 않고 남는다 */
+.boss-dmg { animation-name: bossDmgStay; }
+@keyframes bossDmgStay { 0% { opacity:0; transform:translateY(16px) scale(.6); } 25% { opacity:1; transform:translateY(0) scale(1.35); } 60% { opacity:1; transform:translateY(-6px) scale(1); } 100% { opacity:1; transform:translateY(-6px) scale(1); } }
+@media (max-width:1023px) { .boss-dmg { left:auto; right:4px; top:0; font-size:2.3rem; } }
 /* ── 반 배틀 (경쟁 모드, 2026-12-20 — js/battle-ui.js) ── */
 .bt-pop { position:fixed; inset:0; z-index:90; background:rgba(15,23,42,.55); display:flex; align-items:center; justify-content:center; padding:1rem; }
 .bt-pop-box { width:min(28rem,100%); background:#fff; border-radius:1.5rem; padding:1.4rem 1.3rem; text-align:center; box-shadow:0 20px 50px rgba(0,0,0,.35); display:flex; flex-direction:column; gap:.7rem; }

@@ -225,29 +225,23 @@ function finishHTML() {
   const dur = elapsed();
   const over = S.overtime || dur > S.timeLimit;
   const next = App.levelAfter(S.level), nextName = next ? Levels.levelName(next) : '';
-  const head = S.passedEarly ? `<div class="res-big t-ok">통과! 🎉</div><div class="mb-3 text-sm font-bold t-ok">${S.runRule ? `이번 판에서 ${S.correct}개를 맞혀서 바로 통과했어요` : '최근 문제를 거의 다 맞혀서 바로 통과했어요'}</div>`
-             : S.justPassed ? '<div class="res-big t-ok">통과! 🎉</div>'
-             : S.wasPassed ? '<div class="res-big t-main">잘했어요!</div>'
-             : '<div class="res-big t-main">다 풀었어요!</div>';
+  // 결과 화면 순서(선생님 2026-12-20): 얇은 한 줄(통과·⭕❌⏱·다음 레벨) → 오늘 목표 → 보스 데미지(가운데, 가장 크게) → 틀린 문제 → 버튼. 2단 나누지 않음
+  const passed = S.passedEarly || S.justPassed;
+  const head = passed ? '<b class="t-ok">통과! 🎉</b>' : S.wasPassed ? '<b class="t-main">잘했어요!</b>' : '<b class="t-main">다 풀었어요!</b>';
   const openLv = S.cfg && S.cfg.open;   // 기초 트랙은 원래 열려 있으므로 '열렸어요' 대신 다음 레벨만 알려 준다
-  const passNote = S.justPassed && next
-    ? `<div class="mb-3 rounded-xl box-ok px-4 py-2 text-sm font-black">${openLv ? `다음은 ${nextName}` : `${nextName} 도전이 열렸어요`}</div>` : '';
+  const passNote = S.justPassed && next ? `<span class="res-next">${openLv ? `다음은 ${nextName}` : `${nextName} 열림`}</span>` : '';
   const buttons = S.justPassed && next
     ? `<button onclick="Session.exit('next')" class="big-btn big-go">${nextName}(으)로 가기 👉</button>
        <button onclick="Session.exit('again')" class="big-btn big-alt">한 번 더</button>`
     : `<button onclick="Session.exit('again')" class="big-btn big-go">🔥 한 번 더</button>`;
-  return `<div class="bg-white p-6 rounded-2xl border border-gray-200 text-center">
-    ${head}
-    <div class="res-row"><span class="t-ok">⭕ ${S.correct}</span><span class="t-no">❌ ${S.incorrect}</span><span class="${over ? 't-no' : 't-main'}">⏱ ${mmss(dur)}</span></div>
-    ${over ? '<div class="mb-3 text-sm font-bold t-no">시간이 지났어요</div>' : ''}
-    ${passNote}
-    ${S.passedEarly
-      ? '<div class="mb-4 text-sm text-gray-500"><span id="sessScoreNote">저장 중...</span><span id="sessScore" class="hidden"></span></div>'
-      : `<div class="mb-4 text-sm text-gray-500">${S.correct + S.incorrect}문제 중 <b class="t-main">${S.correct}개</b> 맞혔어요 · <span id="sessScoreNote">저장 중...</span><span id="sessScore" class="hidden"></span></div>`}
-    ${wrongsHTML()}
+  return `<div class="res-card bg-white p-4 rounded-2xl border border-gray-200 text-center">
+    <div class="res-line">${head}<span class="t-ok">⭕ ${S.correct}</span><span class="t-no">❌ ${S.incorrect}</span><span class="${over ? 't-no' : 't-main'}">⏱ ${mmss(dur)}</span>${passNote}</div>
+    ${over ? '<div class="mb-2 text-sm font-bold t-no">시간이 지났어요</div>' : ''}
+    <div class="res-note text-sm text-gray-500"><span id="sessScoreNote">저장 중...</span><span id="sessScore" class="hidden"></span></div>
     <div id="sessGoal"></div>
     <div id="sessBoss"></div>
-    <div class="flex flex-col gap-3">${buttons}
+    ${wrongsHTML()}
+    <div class="res-btns flex flex-col gap-3">${buttons}
       <button onclick="Session.exit()" class="text-sm font-bold text-gray-500 underline mt-1">목록으로</button></div>
   </div>`;
 }
@@ -298,7 +292,7 @@ function showGoal(payload, r) {
   const box = document.getElementById('sessGoal');
   if (!box || !r || r.isError || !isChallenge() || typeof App === 'undefined' || !App.goalJustDone) return;
   if (!App.goalJustDone(Object.assign({}, payload, { ts: r.ts || Date.now() }))) return;
-  box.innerHTML = `<div class="goal-hit">🎯 <b>오늘 목표 달성!</b>${App.gameOn ? ' 상점과 캐릭터 바꾸기가 열렸어요.' : ''}</div>`;
+  box.innerHTML = `<div class="goal-hit">🎯 <b>오늘 목표 달성!</b></div>`;
 }
 
 /** 결과 화면의 반 보스 칸 — 이번 판으로 보스를 깎았을 때만 보여 준다(통과 1, 그날 맞힌 문제 10개째 0.3).
@@ -365,7 +359,7 @@ function showScore(r) {
   n.textContent = r ? (r.scoreRecorded ? '기록이 저장되었어요.' : (r.message || '')) : '저장 실패';
   // 일찍 통과한 판: 저장이 정상이면 '통과 기록됨'. 점수는 20문제를 다 푼 판에만 매겨진다
   if (S.failedOut && r && !r.isError && !r.pending) n.textContent = '푼 문제는 기록되었어요.';
-  else if (S.passedEarly && r && !r.isError && !r.pending) n.textContent = '통과가 기록되었어요.';
+  else if ((S.passedEarly || S.justPassed) && r && !r.isError && !r.pending) n.textContent = '';   // 통과 화면은 정보를 줄인다(선생님 2026-12-20) — 저장 실패·대기만 보인다
   n.className = r && r.isError ? 'font-bold t-no'
               : r && r.pending ? 'font-bold text-amber-600'
               : r && r.scoreRecorded ? 'font-bold t-ok'
