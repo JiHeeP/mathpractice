@@ -292,18 +292,23 @@ function loadBasic(force) {
   return loadTrackGrid(gridTrack, force);
 }
 
-/* ═══ 오늘 — 번호 순 표: 지금 레벨 · 지난번 → 오늘 맞힌 개수 · 오늘 목표 · 오늘 통과 여부 (기준은 levels.js todayGoal) ═══ */
+/* ═══ 오늘 — 번호 순 표: 지금 레벨 · 지난번 → 오늘 맞힌 개수 · 오늘 목표 · 오늘 통과 여부 (기준은 levels.js todayGoal)
+ *  + 살펴볼 점(수학 앱 조사 B안 ③, 2026-12-18): 틀린 직후 나감 · 고친 문제 · 지금 레벨에 머문 날 수. CSV 내려받기(번호만) ═══ */
+const STUCK_DAYS = 3;
+let todayRows = [];
 function loadToday(force) {
   const tb = $('tTodayBody'), code = currentClass.code;
   tb.innerHTML = '<tr><td colspan="6" class="px-4 py-4 text-center text-gray-500">불러오는 중...</td></tr>';
   DB.getToday(code, currentClass.basicStart, force).then(list => {
     if (currentTab !== 'today' || !currentClass || currentClass.code !== code) return;
-    let nDone = 0, nTry = 0, nNone = 0;
+    let nDone = 0, nTry = 0, nNone = 0, nLook = 0;
     const md = d => d ? `${Number(d.slice(5, 7))}/${Number(d.slice(8))}` : '';
+    todayRows = [];
     tb.innerHTML = list.map(it => {
       const g = it.goal;
-      if (!g) return `<tr class="border-b"><td class="px-3 py-2 text-center font-bold">${esc(it.no)}</td>
-        <td class="px-3 py-2 text-slate-400" colspan="5">모든 레벨 끝냄</td></tr>`;
+      if (!g) { todayRows.push([it.no, '모든 레벨 끝냄', '', '', '', '', '', '', '']);
+        return `<tr class="border-b"><td class="px-3 py-2 text-center font-bold">${esc(it.no)}</td>
+        <td class="px-3 py-2 text-slate-400" colspan="5">모든 레벨 끝냄</td></tr>`; }
       const lv = `<b>${Levels.levelName(g.level)}</b> <span class="text-xs text-slate-500">${esc(Levels.LEVEL_CONFIGS[g.level].label)}</span>`;
       const prev = g.first ? '<span class="text-slate-400">처음</span>' : `<b>${g.prev}</b>/${g.size} <span class="text-xs text-slate-400">${md(g.prevDate)}</span>`;
       const now = g.passed ? `<b class="t-ok">${g.solved ? g.best + '/' + g.size : '통과'}</b>` : g.solved ? `<b>${g.best}</b>/${g.size}` : '<span class="text-slate-400">-</span>';
@@ -312,19 +317,41 @@ function loadToday(force) {
       if (g.done) { st = g.passed ? '✓ 통과' : '✓ 달성'; cls = 'td-st-done'; nDone++; }
       else if (it.today) { st = g.solved ? '아직' : '다른 레벨만'; cls = 'td-st-try'; nTry++; }
       else { st = '기록 없음'; cls = 'td-st-none'; nNone++; }
-      return `<tr class="border-b hover:bg-slate-50">
+      const stuck = it.days >= STUCK_DAYS;
+      if (it.quit || stuck) nLook++;
+      const look = [
+        it.quit ? `<span class="td-look td-look-quit" title="오늘 틀린 문제 바로 뒤에 그만둔 판">틀린 직후 나감 ${it.quit}</span>` : '',
+        stuck ? `<span class="td-look td-look-stuck" title="지금 레벨을 푼 날 수(아직 통과 전)">이 레벨 ${it.days}일째</span>` : '',
+        it.fixes ? `<span class="td-look td-look-fix" title="오늘 '다시 해 보기'에서 고친 문제">고침 ${it.fixes}</span>` : ''
+      ].join('');
+      todayRows.push([it.no, Levels.levelName(g.level), g.first ? '처음' : `${g.prev}/${g.size}`, g.solved ? `${g.best}/${g.size}` : (g.passed ? '통과' : ''),
+        goal, st, it.quit || 0, it.fixes || 0, it.days || 0]);
+      return `<tr class="border-b hover:bg-slate-50${it.quit || stuck ? ' td-row-look' : ''}">
         <td class="px-3 py-2 text-center font-bold text-slate-700">${esc(it.no)}</td>
         <td class="px-3 py-2">${lv}</td>
         <td class="px-3 py-2 text-right whitespace-nowrap">${prev}</td>
         <td class="px-3 py-2 text-right whitespace-nowrap">${now}</td>
         <td class="px-3 py-2 text-right whitespace-nowrap">${goal}</td>
-        <td class="px-3 py-2 text-center whitespace-nowrap"><span class="td-st ${cls}">${st}</span></td></tr>`;
+        <td class="px-3 py-2 text-center"><span class="td-st ${cls}">${st}</span>${look ? `<div class="td-looks">${look}</div>` : ''}</td></tr>`;
     }).join('') || '<tr><td colspan="6" class="px-4 py-4 text-center text-gray-500">학생이 없습니다.</td></tr>';
-    $('tTodaySummary').textContent = `${DB.dateKey(new Date())} 기준 · 결석은 따로 빼지 않습니다.`;
+    $('tTodaySummary').textContent = `${DB.dateKey(new Date())} 기준 · 결석은 따로 빼지 않습니다. · 살펴볼 점: '틀린 직후 나감' = 오늘 오답 바로 뒤에 그만둔 판, '이 레벨 n일째' = 지금 레벨을 ${STUCK_DAYS}일 이상 푼 학생(아직 통과 전), '고침' = 오답 뒤 비슷한 문제를 맞힌 수.`;
     $('tTodayCards').innerHTML = `<div class="tc tc-done"><b>${nDone}</b>명<span>✓ 오늘 목표 달성</span></div>
       <div class="tc tc-try"><b>${nTry}</b>명<span>풀었지만 아직</span></div>
-      <div class="tc tc-none"><b>${nNone}</b>명<span>오늘 기록 없음</span></div>`;
+      <div class="tc tc-none"><b>${nNone}</b>명<span>오늘 기록 없음</span></div>
+      <div class="tc tc-look"><b>${nLook}</b>명<span>👀 살펴볼 학생</span></div>`;
   }).catch(() => { tb.innerHTML = '<tr><td colspan="6" class="px-4 py-4 text-center text-red-500">불러오기 실패</td></tr>'; });
+}
+/** 오늘 표 CSV 내려받기 — 번호만(이름 없음). 엑셀에서 한글이 깨지지 않게 BOM 을 붙인다 */
+function downloadToday() {
+  if (!todayRows.length) return;
+  const head = ['번호', '지금 레벨', '지난번', '오늘', '오늘 목표', '오늘 통과', '틀린 직후 나감', '고친 문제', '이 레벨 푼 날 수'];
+  const q = v => { const t = String(v == null ? '' : v); return /[",\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+  const csv = '\ufeff' + [head].concat(todayRows).map(r => r.map(q).join(',')).join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  a.download = `today_${DB.dateKey(new Date())}.csv`;   // 파일 이름은 영어로(한글 이름이 일부 브라우저에서 download 로 바뀜)
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
 /* 소수의 곱셈 · 도형의 넓이 — 번호 × 레벨. ✓ 통과 · 15/20 최근 문제 창 정답 수 · 테두리 = 지금 할 레벨(열린 레벨 중 통과 못 한 첫 레벨) */
@@ -772,6 +799,6 @@ function esc(s) {
 return {
   autoRoute, showLogin, exitToStudent, toggleMode, submitAuth, resetPassword, logout,
   createClass, backHome, copyLink, switchTab,
-  saveStudent, bulkImport, clearRecords, loadRanking, loadComparison, updateCompareHeaders, compareDateChanged, setCompareAuto, saveOffDays, saveBasicStart, saveGame, restartGame, showIsland, loadBasic, loadToday, setGridTrack, printCards
+  saveStudent, bulkImport, clearRecords, loadRanking, loadComparison, updateCompareHeaders, compareDateChanged, setCompareAuto, saveOffDays, saveBasicStart, saveGame, restartGame, showIsland, loadBasic, loadToday, downloadToday, setGridTrack, printCards
 };
 })();
