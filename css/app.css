@@ -968,3 +968,28 @@ body[data-screen=practiceArea] #sessWindow .pw-text { font-size:.7rem; color:#6b
 .isl-bfig img { width:100%; height:auto; }
 @keyframes islBoss { 50% { transform:translateY(-6px) rotate(-3deg); } }
 @media (prefers-reduced-motion: reduce) { .isl-bfig { animation:none; } }
+
+
+/* ══ 게임 느낌 — 랜덤 상자 여는 연출 (선생님 선택 2026-12-21) ══
+ * 0~0.7초 상자가 흔들림 → 0.7초 빛 색으로 등급(흰 일반 · 파랑 희귀 · 금 전설) → 1.3초(전설 1.5초) 코스튬. 확률 글은 '? 확률'을 눌러야 보임 */
+.bx-stage { display:none; }
+.bx-anim .bx-stage { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; pointer-events:none; }
+.bx-anim .bx-pop { opacity:0; transform:scale(.6); }
+.bx-anim.bx-open .bx-pop { opacity:1; transform:scale(1); transition:opacity .25s, transform .4s cubic-bezier(.3,1.6,.5,1); }
+.bx-anim.bx-open .bx-stage { opacity:0; transition:opacity .2s; }
+.bx-box { position:relative; font-size:8rem; line-height:1; animation:bxShake .35s ease-in-out 2; filter:drop-shadow(0 10px 10px rgba(0,0,0,.35)); }
+.bx-glow { position:absolute; width:22rem; height:22rem; border-radius:50%; opacity:0; transform:scale(.3); }
+.bx-stage.g-common .bx-glow { background:radial-gradient(circle, #fff 0%, rgba(255,255,255,.7) 30%, rgba(255,255,255,0) 68%); }
+.bx-stage.g-rare .bx-glow { background:radial-gradient(circle, #fff 0%, #60a5fa 30%, rgba(96,165,250,0) 68%); }
+.bx-stage.g-legend .bx-glow { background:radial-gradient(circle, #fff 0%, #fde047 30%, rgba(250,204,21,0) 68%); }
+.bx-lit .bx-glow { opacity:1; transform:scale(1); transition:opacity .25s, transform .5s ease-out; }
+.bx-lit .bx-box { animation:bxBounce .5s ease-out 1; }
+.bx-lit .bx-stage.g-legend ~ .bx-pop, .bx-anim.bx-lit:has(.bx-stage.g-legend) { background:rgba(120,53,15,.6); }
+.bx-pop.g-legend { box-shadow:0 0 0 4px #fde047, 0 0 50px rgba(250,204,21,.8); }
+.bx-pop.g-rare { box-shadow:0 0 0 4px #93c5fd, 0 0 36px rgba(96,165,250,.6); }
+@keyframes bxShake { 25% { transform:rotate(-12deg); } 75% { transform:rotate(12deg); } }
+@keyframes bxBounce { 40% { transform:scale(1.25); } 100% { transform:scale(1); } }
+.bx-more { margin:.25rem 0; }
+.bx-more summary { display:inline-block; cursor:pointer; list-style:none; padding:.1rem .6rem; border-radius:999px; background:#eef2ff; color:#4338ca; font-weight:900; font-size:.8rem; }
+.bx-more summary::-webkit-details-marker { display:none; }
+.bx-more[open] summary { margin-bottom:.3rem; }

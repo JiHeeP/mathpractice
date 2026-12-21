@@ -343,8 +343,9 @@ function boxHTML(sh, left, can) {
     <div class="bx-top"><span class="bx-ico" aria-hidden="true">🎁</span>
       <div><div class="bx-t">랜덤 상자 <b>🪙 ${Game.BOX_PRICE}</b></div>
       <div class="bx-sub">이미 가진 것은 안 나와요 · 꼭 갖고 싶은 건 아래에서 골라 사요</div></div></div>
-    <div class="bx-odds"><span class="g-common">일반 ${pc(odds.common)}</span><span class="g-rare">희귀 ${pc(odds.rare)}</span><span class="g-legend">전설 ${pc(odds.legend)}</span></div>
-    ${odds.legend > 0 && odds.legend < 0.995 ? `<div class="bx-sub">상자 100개를 열면 전설은 약 ${Math.round(odds.legend * 100)}개 나와요</div>` : ''}
+    <details class="bx-more"><summary aria-label="확률 보기">? 확률</summary>
+      <div class="bx-odds"><span class="g-common">일반 ${pc(odds.common)}</span><span class="g-rare">희귀 ${pc(odds.rare)}</span><span class="g-legend">전설 ${pc(odds.legend)}</span></div>
+      ${odds.legend > 0 && odds.legend < 0.995 ? `<div class="bx-sub">상자 100개를 열면 전설은 약 ${Math.round(odds.legend * 100)}개 나와요</div>` : ''}</details>
     ${legendLeft ? `<div class="bx-pity">${toLegend <= 1 ? '⭐ 이번 상자는 꼭 전설이에요!' : `전설이 안 나와도 앞으로 <b>${toLegend}개</b> 안에 꼭 전설이 나와요 · 지금까지 연 상자 ${sh.boxes || 0}개`}</div>` : ''}
     ${btn}
   </div>`;
@@ -354,15 +355,23 @@ function showBoxReveal(got) {
   document.querySelectorAll('body > .bx-reveal').forEach(e => e.remove());
   const c = Game.costumeOf(got.id), G = Game.GRADES[got.grade];
   const el = document.createElement('div');
-  el.className = 'bx-reveal';
-  el.innerHTML = `<div class="bx-pop g-${got.grade}">
-    <div class="bx-new">새 코스튬!</div>
+  // 여는 연출(게임 느낌, 선생님 선택 2026-12-21): 상자가 흔들림 → 빛 색으로 등급(흰 일반·파랑 희귀·금 전설) → 코스튬. 2초 안.
+  // 움직임 줄이기 설정이면 바로 결과
+  const calm = (() => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } })();
+  el.className = 'bx-reveal' + (calm ? '' : ' bx-anim');
+  el.innerHTML = `<div class="bx-stage g-${got.grade}" aria-hidden="true"><span class="bx-glow"></span><span class="bx-box">🎁</span></div>
+  <div class="bx-pop g-${got.grade}">
+    <div class="bx-new">${got.grade === 'legend' ? '✨ 전설 ' : got.grade === 'rare' ? '희귀 ' : ''}새 코스튬!</div>
     <div class="bx-img">${Avatar.img(state.look, '', got.id)}</div>
     <div class="sh-pname">${c.emoji} ${c.name}</div>
     <div class="sh-pgrade g-${got.grade}">${G.ko} · 보스 공격 +${Math.round(G.bonus * 100)}%</div>
     <button class="big-btn big-go" data-act="wear">바로 입기</button>
     <button class="av-later" data-act="close">닫기</button></div>`;
   document.body.appendChild(el);
+  if (!calm) {
+    setTimeout(() => el.classList.add('bx-lit'), 700);                       // 빛 색 = 등급
+    setTimeout(() => el.classList.add('bx-open'), got.grade === 'legend' ? 1500 : 1300);   // 코스튬 등장
+  }
   const close = () => el.remove();
   el.querySelector('[data-act=close]').onclick = close;
   el.querySelector('[data-act=wear]').onclick = () => {
