@@ -823,11 +823,16 @@ function islandTopHTML() {
     <div class="ih-who"><b>${state.nick ? escHTML(state.nick) : state.studentNo + '번'}</b>${b.coins ? `<span class="ih-coin">🪙 ${coinLeft()}</span>` : ''}</div>
     <div class="ih-boss" role="img" aria-label="우리 반 보스 ${boss.name} 남은 체력 ${Math.ceil(boss.hp)} / ${boss.max}">
       <span class="ih-bicon" aria-hidden="true">${boss.icon}</span>
-      <div class="ih-bmain"><div class="ih-bname">우리 반 보스 · ${boss.stage}단계 ${boss.name}<span class="ih-bcut">${Math.round(100 - pct)}% 깎음</span></div>
-        <div class="boss-hp"><i style="width:${pct}%"></i></div>
-        <div class="ih-bnum">남은 체력 <b>${Math.ceil(boss.hp)}</b> / ${boss.max}${b.mine.total > 0 ? ` · 내가 깎은 체력 ${Math.round(b.mine.total)}` : ''}</div></div>
+      <div class="ih-bmain"><div class="ih-bname">${boss.name}</div>
+        <div class="ih-bline"><div class="boss-hp"><i style="width:${pct}%"></i></div><b class="ih-heart">❤️ ${Math.ceil(boss.hp)}</b></div></div>
     </div>
   </div>`;
+}
+/** 섬 위에 서 있는 반 보스(게임 느낌 B, 선생님 선택 2026-12-21) — 그림이 생기면 그림, 아니면 기호 */
+function islBoss() {
+  const boss = state.boss && state.boss.boss;
+  if (!boss) return null;
+  return { icon: boss.icon, name: boss.name, hp: Math.ceil(boss.hp), pct: Math.max(0, Math.min(100, (boss.hp / boss.max) * 100)), art: Game.bossArt(boss.stage, false) };
 }
 function todayGoHTML() {
   const next = todayLevels()[0] || null;
@@ -877,7 +882,7 @@ function renderIslandHome(container) {
   home.className = 'isl-home';
   home.style.setProperty("--isl-bg", `url("${new URL(Island.BG.src, location.href).href}")`);   // 변수의 url 은 css 파일 기준으로 풀리므로 절대 주소로
   home.innerHTML = `${islandTopHTML()}
-    <div class="ih-map">${Island.mapHTML(killed, { meTrack: mine, started, meImg: figHTML({}, 'isl-fig'), tap: true, shop: shopOpen(), shopOpen: shopOpen() && canEditLook() })}</div>
+    <div class="ih-map">${Island.mapHTML(killed, { meTrack: mine, started, meImg: figHTML({}, 'isl-fig'), tap: true, shop: shopOpen(), shopOpen: shopOpen() && canEditLook(), boss: islBoss() })}</div>
     <div class="ih-bottom"><div class="ih-sum">🏝️ ${Island.reachSummary(mine, started)}</div>${todayGoHTML()}
       <div class="ih-links"><button type="button" onclick="App.backToStudents()">🔢 다른 번호</button></div></div>`;
   document.body.appendChild(home);

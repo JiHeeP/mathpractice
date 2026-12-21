@@ -597,8 +597,8 @@ body.num-wide .app-shell{max-width:64rem}
 .isl-me { position:absolute; right:-46%; bottom:-6%; width:62%; aspect-ratio:auto; border:0; border-radius:0; overflow:visible; background:none; box-shadow:none; z-index:4; pointer-events:none; }
 .isl-me .isl-fig { width:100%; font-size:clamp(.5rem, 1.2vw, 1rem); }
 .isl-me .isl-fig .fig-aura { filter:blur(6px); }
-.isl-me > i { position:absolute; left:50%; right:auto; bottom:-14%; transform:translateX(-50%); padding:0 .6em; border-radius:999px; background:#f59e0b; color:#fff; font-style:normal; font-weight:900;
-  font-size:clamp(.55rem, 1.1vw, .85rem); line-height:1.4; z-index:5; box-shadow:0 1px 3px rgba(0,0,0,.25); }
+.isl-me > i { position:absolute; left:50%; right:auto; bottom:-4%; transform:translateX(-50%); padding:0 .6em; border-radius:999px; background:#f59e0b; color:#fff; font-style:normal; font-weight:900;
+  font-size:clamp(.55rem, 1.1vw, .85rem); line-height:1.4; z-index:10; box-shadow:0 1px 3px rgba(0,0,0,.25); }
 
 /* ── 5학년 복습(R1·R2) — 단원 이름 띠 · 대응 관계 표 · 식 보기 ── */
 .q-unit { display:table; margin:0 auto .75rem; padding:.15rem .75rem; border-radius:999px; background:#fef3c7; color:#92400e; font-size:.85rem; font-weight:900; }
@@ -950,3 +950,21 @@ body[data-screen=practiceArea] #sessWindow .pw-text { font-size:.7rem; color:#6b
   .rc-btns .big-btn { flex:1 1 100%; }
 }
 @media (prefers-reduced-motion: reduce) { .rc-conf { display:none; } .rc-title, .rc-face, .rc-lock { animation:none; } }
+
+
+/* ══ 게임 느낌 B — 섬 첫 화면 (선생님 선택 2026-12-21): 위 띠는 보스 이름 + ❤️ 막대 하나, 반 보스가 섬 위에 서 있다 ══ */
+.ih-bline { display:flex; align-items:center; gap:8px; }
+.ih-bline .boss-hp { flex:1; margin:2px 0 0; }
+.ih-heart { font-weight:900; white-space:nowrap; font-size:1rem; }
+.ih-boss .boss-hp i { background:linear-gradient(90deg,#ef4444,#f97316); }
+.isl-home.wide .ih-heart { color:#fff; }
+.isl-boss { position:absolute; transform:translate(-50%, -60%); z-index:3; display:flex; flex-direction:column; align-items:center; pointer-events:none; }
+.isl-bhp { display:flex; flex-direction:column; align-items:center; gap:3px; margin-bottom:2px; }
+.isl-bhp span { background:rgba(15,23,42,.8); color:#fff; border-radius:999px; padding:1px 8px; font-weight:900; font-size:clamp(.6rem, 1vw, .85rem); white-space:nowrap; }
+.isl-bhp i { display:block; width:clamp(48px, 7vw, 110px); height:clamp(6px, .7vw, 10px); border-radius:999px; border:2px solid #fff; background:rgba(15,23,42,.35); overflow:hidden; }
+.isl-bhp b { display:block; height:100%; background:#ef4444; }
+.isl-bfig { width:100%; display:flex; justify-content:center; filter:drop-shadow(0 6px 4px rgba(0,0,0,.3)); animation:islBoss 2.4s ease-in-out infinite; }
+.isl-bfig span { font-size:clamp(2.2rem, 6vw, 6rem); line-height:1; }
+.isl-bfig img { width:100%; height:auto; }
+@keyframes islBoss { 50% { transform:translateY(-6px) rotate(-3deg); } }
+@media (prefers-reduced-motion: reduce) { .isl-bfig { animation:none; } }
