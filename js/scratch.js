@@ -81,5 +81,15 @@ const Scratch = (() => {
   function clear(keepUndo) { if (!cv || !ctx) return; if (keepUndo !== true) { undoStack = []; paintUndo(); } fit(); ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height); ctx.restore(); }
   window.addEventListener('resize', fit);
   function clearIfAny() { if (cv && document.body.contains(cv)) clear(); }
-  return { wrap, mount, clear: clearIfAny };
+  /** 판이 끝나 결과 화면이 뜰 때 — 연습장을 떼고 결과 칸이 전체 폭을 쓰게 한다(2026-12-21 선생님 요청: 크롬북에서 결과 칸이 좁아져 버튼이 잘림).
+   *  연습장이 빠지면 위 MutationObserver 가 넓힌 앱 틀(num-wide)도 원래대로 돌린다 */
+  function hide() {
+    const box = document.querySelector('#practiceArea .scratch');
+    if (!box) return;
+    const lay = box.parentElement;
+    box.remove();
+    if (lay && lay.classList.contains('num-layout')) lay.classList.remove('num-layout');
+    cv = null; ctx = null; drawing = false; undoStack = [];
+  }
+  return { wrap, mount, clear: clearIfAny, hide };
 })();
