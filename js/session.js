@@ -178,6 +178,8 @@ function waitNext(fbEl, go, label) {
   b.onclick = run;
   fbEl.appendChild(b);
   document.addEventListener('keydown', key, true);
+  // 반 배틀은 정답을 1.5초 보여 주고 저절로 다음 문제(게임 느낌 B, 2026-12-21). 평소 도전은 '다음' 버튼 그대로
+  if (isBattle()) setTimeout(() => { if (document.body.contains(b)) run(); }, 1500);
   setTimeout(() => {
     try { b.focus({ preventScroll: true }); } catch (e) {}
     // 크롬북 768 높이에서 오답 뒤 버튼이 화면 밖으로 밀리던 문제(2026-12-21) — 버튼 줄이 보이게만 살짝 내린다
@@ -194,6 +196,7 @@ function problemDone(ok) {
     if (sc) sc.textContent = S.battle.score;
     if (cb) cb.textContent = S.battle.bonus ? `🔥 ${S.battle.streak}연속 +${Battle.COMBO_BONUS}` : S.battle.streak >= 2 ? `🔥 ${S.battle.streak}연속` : '';
     if (window.BattleUI) BattleUI.onAnswer(S.battle);
+    if (ok && window.Fx) { const pa = document.getElementById('practiceArea'); Fx.correct(pa && (pa.querySelector('.qc-right') || pa.querySelector('#numFb, #quizFb, [id$=Fb]')), S.battle.streak, false); }
     return S.timeLimit - elapsed() <= 0;
   }
   S.solved++;

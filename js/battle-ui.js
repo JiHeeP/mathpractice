@@ -10,7 +10,9 @@ const MEDAL = ['🥇', '🥈', '🥉'];
 
 /* ═══ 학생 ═══ */
 const st = { code: null, no: null, battle: null, unwatch: null, joined: '', playing: '', ended: '', dismissed: '', seen: '',
-             score: null, sendT: 0, sendTimer: null, endTs: 0 };
+             score: null, sendT: 0, sendTimer: null, endTs: 0,
+             // 게임 느낌 B(2026-12-21): 대기실 친구 얼굴(unE·entries·who), 시작 3-2-1(waited·cd)
+             unE: null, eid: '', entries: [], who: {}, waited: '', cd: '', cdTimer: null };
 
 function studentWatch(code, no) {
   if (st.code === code && st.no === String(no) && st.unwatch) return;
@@ -24,8 +26,8 @@ function studentWatch(code, no) {
 }
 function stop() {
   if (st.unwatch) { try { st.unwatch(); } catch (e) {} }
-  clearTimeout(st.sendTimer);
-  Object.assign(st, { code: null, no: null, battle: null, unwatch: null, joined: '', playing: '', ended: '', final: '', score: null });
+  clearTimeout(st.sendTimer); clearTimeout(st.cdTimer); stopEntries();
+  Object.assign(st, { code: null, no: null, battle: null, unwatch: null, joined: '', playing: '', ended: '', final: '', score: null, waited: '', cd: '' });
   pop('');
 }
 /** 화면 위 팝업 — html 이 비면 닫는다 */
@@ -36,6 +38,42 @@ function pop(html) {
   el.innerHTML = `<div class="bt-pop-box">${html}</div>`;
 }
 const levelLine = b => `<b>${esc(Levels.levelName(b.level))}</b> ${esc((Levels.LEVEL_CONFIGS[b.level] || {}).label || '')} · ${b.minutes}분`;
+
+/** 대기실에서만 — 들어온 친구들 얼굴(번호·캐릭터). 점수·순위는 안 보여 준다 */
+function watchEntries(b) {
+  if (st.eid === b.id && st.unE) return;
+  stopEntries();
+  st.eid = b.id;
+  st.unE = DB.watchBattleEntries(st.code, b.id, l => { st.entries = l || []; if (st.battle && st.battle.state === 'open' && st.joined === st.battle.id) studentPaint(); }, () => { st.unE = null; st.eid = ''; });
+  DB.loadWalletDocs(st.code).then(ws => {
+    const who = {};
+    (ws || []).forEach(w => { who[String(w.studentNo)] = { look: w.look, cst: w.equip && w.equip.c }; });
+    st.who = who; if (st.battle && st.battle.state === 'open' && st.joined === st.battle.id) studentPaint();
+  }).catch(() => {});
+}
+function stopEntries() { if (st.unE) { try { st.unE(); } catch (e) {} } st.unE = null; st.eid = ''; st.entries = []; }
+function lobbyHTML() {
+  const nos = [...new Set(st.entries.map(e => String(e.no || e.studentNo || '')).filter(Boolean))]
+    .sort((a, b) => (a === st.no ? -1 : b === st.no ? 1 : Number(a) - Number(b)));
+  if (!nos.length) return '';
+  const face = no => { const w = st.who[no]; return w && w.look ? Avatar.img(w.look, 'av-face', w.cst) : '🙂'; };
+  return `<div class="bt-lobby"><div class="bt-lobby-n">들어온 친구 <b>${nos.length}명</b></div>
+    <div class="bt-lobby-faces">${nos.map(no => `<span class="bt-lobby-p${no === st.no ? ' me' : ''}"><span class="bt-lobby-f">${face(no)}</span><small>${esc(no)}번</small></span>`).join('')}</div></div>`;
+}
+/** 시작 3-2-1 — 소리 없이 숫자만. 대기실에서 기다린 학생만(늦게 들어온 학생은 바로 시작) */
+function countdown(b) {
+  st.cd = b.id;
+  let n = 3;
+  const paint = () => pop(`<div class="bt-cd" aria-live="assertive"><div class="bt-cd-t">⚔️ 반 배틀</div><div class="bt-cd-n" key="${n}">${n}</div><div class="bt-cd-s">준비!</div></div>`);
+  paint();
+  const tick = () => {
+    if (!st.battle || st.battle.id !== b.id || st.battle.state !== 'running') return;
+    n--;
+    if (n <= 0) { play(); return; }
+    paint(); st.cdTimer = setTimeout(tick, 1000);
+  };
+  st.cdTimer = setTimeout(tick, 1000);
+}
 
 function studentPaint() {
   const b = st.battle;
@@ -53,10 +91,13 @@ function studentPaint() {
   }
   if (inProblems) return;            // 평소 도전을 푸는 중에는 끼어들지 않는다(끝나고 레벨 화면에 오면 뜬다)
   if (st.dismissed === b.id + b.state) { pop(''); return; }
+  if (b.state !== 'open' && st.unE) stopEntries();
   if (b.state === 'open') {
     if (st.joined === b.id) {
+      st.waited = b.id; watchEntries(b);
       pop(`<div class="bt-pop-title">⚔️ 반 배틀 대기실</div><div class="bt-pop-lv">${levelLine(b)}</div>
-        <div class="bt-pop-wait"><span class="bt-dot"></span>선생님이 시작하면 바로 시작해요</div>
+        ${lobbyHTML()}
+        <div class="bt-pop-wait"><span class="bt-dot"></span>선생님이 시작하면 3-2-1 하고 시작해요</div>
         <ul class="bt-pop-rule"><li>정답 ${Battle.PTS}점 · 틀려도 깎지 않아요</li><li>${Battle.COMBO_EVERY}개 연속 맞히면 +${Battle.COMBO_BONUS}점</li>
         <li>끝까지 하면 ${Battle.JOIN_COIN}코인 · 1·2·3위 ${Battle.RANK_COINS.join('/')} · 지난번보다 순위가 오르면 +${Battle.RANKUP_COIN}</li></ul>`);
       return;
@@ -69,7 +110,11 @@ function studentPaint() {
   }
   if (b.state === 'running') {
     if (Battle.secondsLeft(b) <= 3) { pop(''); return; }
-    if (st.joined === b.id) { play(); return; }
+    if (st.joined === b.id) {
+      if (st.cd === b.id) return;                                   // 3-2-1 세는 중
+      if (st.waited === b.id && Battle.secondsLeft(b) > 10) { countdown(b); return; }
+      play(); return;
+    }
     pop(`<div class="bt-pop-title">⚔️ 반 배틀 하는 중</div><div class="bt-pop-lv">${levelLine(b)} · ${mmss(Battle.secondsLeft(b))} 남음</div>
       <p class="bt-pop-sub">지금 들어가도 점수와 순위 보상을 받을 수 있어요(참가 코인은 처음부터 한 사람만).</p>
       <button type="button" class="big-btn big-go" onclick="BattleUI.join()">지금 참가하기</button>
@@ -131,20 +176,26 @@ function endHTML() {
     <div class="bt-end-score">⭐ ${s.score}점</div><div class="bt-end-sub">맞힌 문제 ${s.correct}개</div>
     <div class="bt-end-wait"><span class="bt-dot"></span>선생님 화면에서 순위를 정리하고 있어요…</div></div>`;
 }
-/** 순위·코인 결과 팝업 */
+/** 순위·코인 결과 팝업 — 1·2·3위는 메달을 크게, 나머지는 '끝까지 했어요!'와 내 기록(점수·맞힌 개수·코인)이 먼저, 등수는 작게 */
 function showFinal(b) {
   const mine = (b.rewards || {})[st.no];
   const rank = mine ? mine.rank : 0;
-  const coins = mine && mine.total ? `<div class="bt-final-coin">🪙 +${mine.total}코인 <small>${esc(Battle.rewardText(mine))}</small></div>`
-    : '<div class="bt-final-sub">이번에는 코인이 없어요</div>';
+  const s = st.score || {};
+  const coinPill = mine && mine.total ? `<span class="bt-fp bt-fp-coin">🪙 +${mine.total}</span>` : '';
+  const coinWhy = mine && mine.total ? `<div class="bt-final-sub">${esc(Battle.rewardText(mine))}</div>` : '';
   const upNote = mine && mine.up ? `<div class="bt-final-up">📈 지난번 ${mine.prev}위 → 이번 ${rank}위! 순위가 올랐어요</div>` : '';
   const coinOff = b.coins ? '' : '<div class="bt-final-sub">(게임이 꺼져 있어 코인은 쌓이지 않았어요)</div>';
+  const pills = `<div class="bt-final-pills"><span class="bt-fp">⭐ ${Number(s.score) || 0}점</span><span class="bt-fp">⭕ ${Number(s.correct) || 0}개</span>${coinPill}</div>`;
   // 문제 화면이 열려 있으면 닫고 레벨 화면으로
   if (!$('practiceArea').classList.contains('hidden')) Session.exit();
   st.playing = ''; st.ended = ''; st.final = b.id;
+  const top = rank >= 1 && rank <= 3;
+  const head = top
+    ? `<div class="bt-final-medal bt-m${rank}">${MEDAL[rank - 1]}</div><div class="bt-final-rank">${rank}위!</div>`
+    : `<div class="bt-final-done">🏁 끝까지 했어요!</div>`;
+  const small = !top && rank ? `<div class="bt-final-small">이번 순위 ${rank}위</div>` : '';
   pop(`<div class="bt-pop-title">⚔️ 반 배틀 결과</div>
-    <div class="bt-final-rank">${rank ? `${rank <= 3 ? MEDAL[rank - 1] + ' ' : ''}${rank}위` : '순위 없음'}</div>
-    ${upNote}${coins}${coinOff}
+    ${head}${pills}${coinWhy}${upNote}${small}${coinOff}
     <button type="button" class="big-btn big-go" onclick="BattleUI.closeFinal()">확인</button>`);
 }
 function closeFinal() { if (st.battle) st.dismissed = st.battle.id + st.battle.state; pop(''); }
