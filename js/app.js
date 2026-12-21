@@ -240,9 +240,10 @@ function loadLevels() {
   // 반 보스는 기록을 읽은 뒤에 계산한다(같은 기록 캐시를 쓴다). 실패해도 레벨 화면은 그대로 뜬다
   Promise.all([fetchBestScores().then(fetchBoss).then(fetchLook).then(fetchShop), refreshBasicStart()]).then(() => {
     // 게임이 켜져 있고 캐릭터가 아직 없으면 처음 한 번 만들기 화면 ('나중에'를 누르면 이 탭에서는 다시 묻지 않는다)
+    // 반 배틀 듣기는 캐릭터 만들기 화면보다 먼저 건다(처음 만든 날 '참가하기'가 새로고침 전까지 안 뜨던 문제, 2026-12-21)
+    if (window.BattleUI) BattleUI.studentWatch(state.classCode, state.studentNo);   // 반 배틀이 열리면 화면 위에 '참가하기'가 뜬다
     if (state.boss && !state.look && !avatarLater.get()) { openAvatar(true); return; }
     renderLevelButtons(); only('levelSelection');
-    if (window.BattleUI) BattleUI.studentWatch(state.classCode, state.studentNo);   // 반 배틀이 열리면 화면 위에 '참가하기'가 뜬다
   });
 }
 
@@ -306,6 +307,8 @@ function saveAvatar() {
   btn.disabled = true; btn.textContent = '저장 중...';
   DB.saveLook(state.classCode, state.studentNo, draftLook, draftNick).then(v => {
     state.look = v.look; state.nick = v.nick;
+    // 처음 만든 날은 상점 상태를 아직 안 읽었다(fetchShop 은 캐릭터가 있어야 읽음) → 읽고 나서 섬을 그린다(상점 건물이 안 뜨던 문제)
+    if (!state.shop) return fetchShop().then(closeAvatar, closeAvatar);
     closeAvatar();
   }).catch(e => {
     console.warn('캐릭터 저장 실패', e);
@@ -340,8 +343,9 @@ function boxHTML(sh, left, can) {
     <div class="bx-top"><span class="bx-ico" aria-hidden="true">🎁</span>
       <div><div class="bx-t">랜덤 상자 <b>🪙 ${Game.BOX_PRICE}</b></div>
       <div class="bx-sub">이미 가진 것은 안 나와요 · 꼭 갖고 싶은 건 아래에서 골라 사요</div></div></div>
-    <div class="bx-odds"><span class="g-common">일반 ${pc(odds.common)}</span><span class="g-rare">희귀 ${pc(odds.rare)}</span><span class="g-legend">전설 ${pc(odds.legend)}</span></div>
-    ${odds.legend > 0 && odds.legend < 0.995 ? `<div class="bx-sub">상자 100개를 열면 전설은 약 ${Math.round(odds.legend * 100)}개 나와요</div>` : ''}
+    <details class="bx-more"><summary aria-label="확률 보기">? 확률</summary>
+      <div class="bx-odds"><span class="g-common">일반 ${pc(odds.common)}</span><span class="g-rare">희귀 ${pc(odds.rare)}</span><span class="g-legend">전설 ${pc(odds.legend)}</span></div>
+      ${odds.legend > 0 && odds.legend < 0.995 ? `<div class="bx-sub">상자 100개를 열면 전설은 약 ${Math.round(odds.legend * 100)}개 나와요</div>` : ''}</details>
     ${legendLeft ? `<div class="bx-pity">${toLegend <= 1 ? '⭐ 이번 상자는 꼭 전설이에요!' : `전설이 안 나와도 앞으로 <b>${toLegend}개</b> 안에 꼭 전설이 나와요 · 지금까지 연 상자 ${sh.boxes || 0}개`}</div>` : ''}
     ${btn}
   </div>`;
@@ -351,15 +355,23 @@ function showBoxReveal(got) {
   document.querySelectorAll('body > .bx-reveal').forEach(e => e.remove());
   const c = Game.costumeOf(got.id), G = Game.GRADES[got.grade];
   const el = document.createElement('div');
-  el.className = 'bx-reveal';
-  el.innerHTML = `<div class="bx-pop g-${got.grade}">
-    <div class="bx-new">새 코스튬!</div>
+  // 여는 연출(게임 느낌, 선생님 선택 2026-12-21): 상자가 흔들림 → 빛 색으로 등급(흰 일반·파랑 희귀·금 전설) → 코스튬. 2초 안.
+  // 움직임 줄이기 설정이면 바로 결과
+  const calm = (() => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } })();
+  el.className = 'bx-reveal' + (calm ? '' : ' bx-anim');
+  el.innerHTML = `<div class="bx-stage g-${got.grade}" aria-hidden="true"><span class="bx-glow"></span><span class="bx-box">🎁</span></div>
+  <div class="bx-pop g-${got.grade}">
+    <div class="bx-new">${got.grade === 'legend' ? '✨ 전설 ' : got.grade === 'rare' ? '희귀 ' : ''}새 코스튬!</div>
     <div class="bx-img">${Avatar.img(state.look, '', got.id)}</div>
     <div class="sh-pname">${c.emoji} ${c.name}</div>
     <div class="sh-pgrade g-${got.grade}">${G.ko} · 보스 공격 +${Math.round(G.bonus * 100)}%</div>
     <button class="big-btn big-go" data-act="wear">바로 입기</button>
     <button class="av-later" data-act="close">닫기</button></div>`;
   document.body.appendChild(el);
+  if (!calm) {
+    setTimeout(() => el.classList.add('bx-lit'), 700);                       // 빛 색 = 등급
+    setTimeout(() => el.classList.add('bx-open'), got.grade === 'legend' ? 1500 : 1300);   // 코스튬 등장
+  }
   const close = () => el.remove();
   el.querySelector('[data-act=close]').onclick = close;
   el.querySelector('[data-act=wear]').onclick = () => {
@@ -820,11 +832,16 @@ function islandTopHTML() {
     <div class="ih-who"><b>${state.nick ? escHTML(state.nick) : state.studentNo + '번'}</b>${b.coins ? `<span class="ih-coin">🪙 ${coinLeft()}</span>` : ''}</div>
     <div class="ih-boss" role="img" aria-label="우리 반 보스 ${boss.name} 남은 체력 ${Math.ceil(boss.hp)} / ${boss.max}">
       <span class="ih-bicon" aria-hidden="true">${boss.icon}</span>
-      <div class="ih-bmain"><div class="ih-bname">우리 반 보스 · ${boss.stage}단계 ${boss.name}<span class="ih-bcut">${Math.round(100 - pct)}% 깎음</span></div>
-        <div class="boss-hp"><i style="width:${pct}%"></i></div>
-        <div class="ih-bnum">남은 체력 <b>${Math.ceil(boss.hp)}</b> / ${boss.max}${b.mine.total > 0 ? ` · 내가 깎은 체력 ${Math.round(b.mine.total)}` : ''}</div></div>
+      <div class="ih-bmain"><div class="ih-bname">${boss.name}</div>
+        <div class="ih-bline"><div class="boss-hp"><i style="width:${pct}%"></i></div><b class="ih-heart">❤️ ${Math.ceil(boss.hp)}</b></div></div>
     </div>
   </div>`;
+}
+/** 섬 위에 서 있는 반 보스(게임 느낌 B, 선생님 선택 2026-12-21) — 그림이 생기면 그림, 아니면 기호 */
+function islBoss() {
+  const boss = state.boss && state.boss.boss;
+  if (!boss) return null;
+  return { icon: boss.icon, name: boss.name, hp: Math.ceil(boss.hp), pct: Math.max(0, Math.min(100, (boss.hp / boss.max) * 100)), art: Game.bossArt(boss.stage, false) };
 }
 function todayGoHTML() {
   const next = todayLevels()[0] || null;
@@ -874,7 +891,7 @@ function renderIslandHome(container) {
   home.className = 'isl-home';
   home.style.setProperty("--isl-bg", `url("${new URL(Island.BG.src, location.href).href}")`);   // 변수의 url 은 css 파일 기준으로 풀리므로 절대 주소로
   home.innerHTML = `${islandTopHTML()}
-    <div class="ih-map">${Island.mapHTML(killed, { meTrack: mine, started, meImg: figHTML({}, 'isl-fig'), tap: true, shop: shopOpen(), shopOpen: shopOpen() && canEditLook() })}</div>
+    <div class="ih-map">${Island.mapHTML(killed, { meTrack: mine, started, meImg: figHTML({}, 'isl-fig'), tap: true, shop: shopOpen(), shopOpen: shopOpen() && canEditLook(), boss: islBoss() })}</div>
     <div class="ih-bottom"><div class="ih-sum">🏝️ ${Island.reachSummary(mine, started)}</div>${todayGoHTML()}
       <div class="ih-links"><button type="button" onclick="App.backToStudents()">🔢 다른 번호</button></div></div>`;
   document.body.appendChild(home);
@@ -1128,6 +1145,10 @@ return {
   get coinSpent() { return state.shop ? state.shop.spent : 0; },
   /** 게임(반 보스)이 켜져 있는지 — 결과 화면 문구용 */
   get gameOn() { return !!state.boss; },
+  /** 문제 화면 진행 막대 위를 걸어가는 내 얼굴(게임 켜짐·캐릭터 있음일 때만, 2026-12-21 A안) */
+  myFace() { return state.boss && state.look ? myImg('av-face') : ''; },
+  /** 결과 화면 '다시 도전!' 옆 내 캐릭터 몸 전체(게임 켜짐·캐릭터 있음일 때만) */
+  myFig() { return state.boss && state.look ? myImg('') : ''; },
   /** 방금 저장한 판(row)으로 오늘 목표를 막 달성했는지. 기록을 못 읽었으면 false */
   goalJustDone(row) {
     if (!state.myRows || !row) return false;

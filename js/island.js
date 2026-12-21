@@ -34,6 +34,8 @@ const REVIEW_ZONES = [
 ];
 // 코스튬 상점(G4) — 섬 위 건물 하나. 게임이 켜지고 코인이 있는 학생에게만 보인다(선생님 요청 2026-12-18: 상점도 섬 그림 안에)
 const SHOP = { id: 'v50_shop', name: '코스튬 상점', x: 65, y: 45, w: 12 };
+// 섬 위 반 보스 자리(오른쪽 위 풀밭) — 구역·상점·장식과 겹치지 않는 곳
+const BOSS_SPOT = { x: 76, y: 40, w: 8 };
 const SRC = {};
 [BG, SHOP].concat(ZONES, REVIEW_ZONES, EXTRAS).forEach(z => { SRC[z.id] = IMG + z.id + '.webp'; });
 const src = id => SRC[id];
@@ -91,9 +93,13 @@ function mapHTML(killed, opts) {
   }).join('');
   const shop = o.shop ? `<div class="isl-zone tap isl-shop" style="${pos(SHOP)}" role="button" tabindex="0" aria-label="${SHOP.name} 들어가기" data-act="shop">
       <img src="${src(SHOP.id)}" alt="" draggable="false"><span class="isl-name">🛍️ ${SHOP.name}${o.shopOpen ? ' <em class="isl-open">열림</em>' : ''}</span></div>` : '';
+  // 반 보스가 섬에 서 있다(학생 섬, 2026-12-21) — 머리 위에 남은 체력 하나만
+  const bs = o.boss ? `<div class="isl-boss" style="${pos(BOSS_SPOT)}" role="img" aria-label="반 보스 ${o.boss.name} 남은 체력 ${o.boss.hp}">
+      <div class="isl-bhp"><span>❤️ ${o.boss.hp}</span><i><b style="width:${o.boss.pct}%"></b></i></div>
+      <div class="isl-bfig">${o.boss.art ? `<img src="${o.boss.art}" alt="" draggable="false">` : `<span>${o.boss.icon}</span>`}</div></div>` : '';
   const extras = EXTRAS.slice(0, ex).map(e => `<img class="isl-extra" src="${src(e.id)}" alt="" draggable="false" style="${pos(e)}">`).join('');
   return `<div class="isl-map${o.big ? ' big' : ''}" role="img" aria-label="우리 반 섬: ${summary(killed)}">
-    <img class="isl-bg" src="${BG.src}" alt="" draggable="false">${extras}${shop}${reviews}${zones}</div>`;
+    <img class="isl-bg" src="${BG.src}" alt="" draggable="false">${extras}${shop}${reviews}${zones}${bs}</div>`;
 }
 
 const zoneOf = track => ZONES.concat(REVIEW_ZONES).find(z => z.track === track) || null;

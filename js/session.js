@@ -15,13 +15,14 @@ const S = {
   hints: 0,           // 이 판에서 쓴 힌트 수(복습 레벨, 한 판에 cfg.hints 번까지)
   fixes: 0,           // '다시 해 보기'(오답 뒤 비슷한 문제)에서 맞힌 수 — 통과·점수에 안 들어감(2026-12-18 B안 ①)
   pauseAt: 0,         // '다시 해 보기' 동안 시계를 멈춘 시각(0 = 안 멈춤)
+  streak: 0,         // 지금 몇 개 연속 정답인가 — 콤보 배지(fx.js)만, 채점과 무관
   wrongs: []          // 이 판에서 틀린 문제 { q, mine, ans } — 결과 화면 '틀린 문제 다시 보기'용, 저장 안 함(B안 ②)
 };
 
 function start(level, mode, cfg, engine, onExit) {
   S.level = level; S.mode = mode; S.cfg = cfg; S.engine = engine; S.onExit = onExit;
   S.solved = 0; S.correct = 0; S.incorrect = 0; S.overtime = false; S.saved = false;
-  S.seq = ''; S.hints = 0; S.fixes = 0; S.pauseAt = 0; S.wrongs = []; S.justPassed = false; S.passedEarly = false; S.failedOut = false;
+  S.seq = ''; S.streak = 0; S.hints = 0; S.fixes = 0; S.pauseAt = 0; S.wrongs = []; S.justPassed = false; S.passedEarly = false; S.failedOut = false;
   S.runRule = Levels.isRunRule(level);
   S.recent = mode === 'challenge' && !S.runRule ? App.recentOf(level).slice() : [];
   S.wasPassed = App.isPassed(level);
@@ -67,12 +68,16 @@ function headerHTML() {
         <span id="btCombo" class="bt-combo"></span><span class="flex-1"></span>${x}</div>
       <div class="sx-clock" id="sessClock">⏱<div class="sx-bar"><b id="sessClockBar" style="width:100%"></b></div><span id="sessTimer">--</span></div>`;
   }
+  const snd = window.Fx ? Fx.soundBtnHTML() : '';
   if (!isChallenge()) {
     return `<div class="sx-top"><span class="sx-num" id="sessSolved">${S.solved}문제</span>
-      <span class="sx-free">🌱 연습 · 점수 없음</span><span class="flex-1"></span>${x}</div>`;
+      <span class="sx-free">🌱 연습 · 점수 없음</span><span class="flex-1"></span>${snd}${x}</div>`;
   }
+  // 진행 막대 위를 내 얼굴이 걸어가고 끝에 🏁 (게임 켜진 학생만 얼굴, 2026-12-21 A안)
+  const face = typeof App !== 'undefined' && App.myFace ? App.myFace() : '', p0 = pct(S.solved, S.total);
   return `<div class="sx-top"><span class="sx-num" id="sessSolved">${S.solved} / ${S.total}</span>
-      <div class="sx-bar"><b id="sessProg" style="width:${pct(S.solved, S.total)}%"></b></div>${x}</div>
+      <div class="sx-walk${face ? ' has-face' : ''}"><div class="sx-bar"><b id="sessProg" style="width:${p0}%"></b></div>
+        ${face ? `<span class="sx-face" id="sessFace" style="left:${p0}%">${face}</span>` : ''}<span class="sx-flag" aria-hidden="true">🏁</span></div>${snd}${x}</div>
     <div class="sx-clock" id="sessClock">⏱<div class="sx-bar"><b id="sessClockBar" style="width:100%"></b></div><span id="sessTimer">--</span></div>
     <div id="sessWindow" class="mb-3">${windowHTML(S.level, S.recent, S.wasPassed || S.justPassed)}</div>`;
 }
@@ -108,6 +113,8 @@ function updateSolved() {
   if (el) el.textContent = isChallenge() ? `${S.solved} / ${S.total}` : `${S.solved}문제`;
   const bar = document.getElementById('sessProg');
   if (bar) bar.style.width = pct(S.solved, S.total) + '%';
+  const face = document.getElementById('sessFace');
+  if (face) face.style.left = pct(S.solved, S.total) + '%';
 }
 
 function startTimer() {
@@ -171,7 +178,13 @@ function waitNext(fbEl, go, label) {
   b.onclick = run;
   fbEl.appendChild(b);
   document.addEventListener('keydown', key, true);
-  setTimeout(() => { try { b.focus({ preventScroll: true }); } catch (e) {} }, 0);
+  // 반 배틀은 정답을 1.5초 보여 주고 저절로 다음 문제(게임 느낌 B, 2026-12-21). 평소 도전은 '다음' 버튼 그대로
+  if (isBattle()) setTimeout(() => { if (document.body.contains(b)) run(); }, 1500);
+  setTimeout(() => {
+    try { b.focus({ preventScroll: true }); } catch (e) {}
+    // 크롬북 768 높이에서 오답 뒤 버튼이 화면 밖으로 밀리던 문제(2026-12-21) — 버튼 줄이 보이게만 살짝 내린다
+    try { fbEl.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {}
+  }, 0);
 }
 
 function problemDone(ok) {
@@ -183,10 +196,18 @@ function problemDone(ok) {
     if (sc) sc.textContent = S.battle.score;
     if (cb) cb.textContent = S.battle.bonus ? `🔥 ${S.battle.streak}연속 +${Battle.COMBO_BONUS}` : S.battle.streak >= 2 ? `🔥 ${S.battle.streak}연속` : '';
     if (window.BattleUI) BattleUI.onAnswer(S.battle);
+    if (ok && window.Fx) { const pa = document.getElementById('practiceArea'); Fx.correct(pa && (pa.querySelector('.qc-right') || pa.querySelector('#numFb, #quizFb, [id$=Fb]')), S.battle.streak, false); }
     return S.timeLimit - elapsed() <= 0;
   }
   S.solved++;
   if (ok) S.correct++; else S.incorrect++;
+  // 손맛(fx.js) — 그림·소리만. 고른 칸(.qc-right) 또는 피드백 줄에서 별이 튄다
+  S.streak = ok ? S.streak + 1 : 0;
+  if (window.Fx) {
+    const pa = document.getElementById('practiceArea');
+    if (ok) Fx.correct(pa && (pa.querySelector('.qc-right') || pa.querySelector('#numFb, #quizFb, [id$=Fb]')), S.streak, typeof App !== 'undefined' && !!App.gameOn);
+    Fx.combo(S.streak);
+  }
   if (isChallenge()) {
     S.seq += ok ? '1' : '0';
     S.recent.push(ok ? 1 : 0);
@@ -207,37 +228,59 @@ function problemDone(ok) {
 
 /** 도전 완료 화면 — 통과했으면 '다음 레벨로'가 큰 버튼, 아니면 '한 번 더'가 큰 버튼 */
 function finishHTML() {
+  if (window.Fx) Fx.clearCombo();
   stopTimer();
   if (isBattle()) return window.BattleUI ? BattleUI.endHTML() : '';
-  if (S.failedOut) {
-    return `<div class="bg-white p-6 rounded-2xl border border-gray-200 text-center">
-      <div class="res-big t-no">${S.incorrect}개 틀렸어요</div>
-      <div class="mb-3 text-sm font-bold text-gray-600">이 레벨은 한 판에서 ${Levels.passWindow(S.level).need}개를 맞혀야 통과해요.<br>처음부터 다시 해 봐요!</div>
-      <div class="res-row"><span class="t-ok">⭕ ${S.correct}</span><span class="t-no">❌ ${S.incorrect}</span></div>
-      <div class="mb-4 text-sm text-gray-500"><span id="sessScoreNote">저장 중...</span><span id="sessScore" class="hidden"></span></div>
-      ${wrongsHTML()}
-      <div id="sessGoal"></div>
-      <div id="sessBoss"></div>
-      <div class="flex flex-col gap-3"><button onclick="Session.exit('again')" class="big-btn big-go">🔁 다시 하기</button>
-        <button onclick="Session.exit()" class="text-sm font-bold text-gray-500 underline mt-1">목록으로</button></div>
-    </div>`;
-  }
   const dur = elapsed();
   const over = S.overtime || dur > S.timeLimit;
   const next = App.levelAfter(S.level), nextName = next ? Levels.levelName(next) : '';
-  // 결과 화면 순서(선생님 2026-12-20): 얇은 한 줄(통과·⭕❌⏱·다음 레벨) → 오늘 목표 → 보스 데미지(가운데, 가장 크게) → 틀린 문제 → 버튼. 2단 나누지 않음
   const passed = S.passedEarly || S.justPassed;
-  const head = passed ? '<b class="t-ok">통과! 🎉</b>' : S.wasPassed ? '<b class="t-main">잘했어요!</b>' : '<b class="t-main">다 풀었어요!</b>';
-  const openLv = S.cfg && S.cfg.open;   // 기초 트랙은 원래 열려 있으므로 '열렸어요' 대신 다음 레벨만 알려 준다
-  const passNote = S.justPassed && next ? `<span class="res-next">${openLv ? `다음은 ${nextName}` : `${nextName} 열림`}</span>` : '';
-  const buttons = S.justPassed && next
-    ? `<button onclick="Session.exit('next')" class="big-btn big-go">${nextName}(으)로 가기 👉</button>
-       <button onclick="Session.exit('again')" class="big-btn big-alt">한 번 더</button>`
-    : `<button onclick="Session.exit('again')" class="big-btn big-go">🔥 한 번 더</button>`;
+  const note = '<div class="res-note text-sm text-gray-500"><span id="sessScoreNote">저장 중...</span><span id="sessScore" class="hidden"></span></div>';
+  const pill = (k, v, cls) => `<div class="rc-pill${cls ? ' ' + cls : ''}"><span>${k}</span><b>${v}</b></div>`;
+  const back = '<button onclick="Session.exit()" class="big-btn rc-home">섬으로</button>';
+  // ── 못 통과(게임 느낌, 선생님 선택 2026-12-21) — 빨간 큰 제목·'몇 개 맞혀야 통과' 문장 대신 '다시 도전!'과 맞힌 것 먼저
+  if (S.failedOut || (!passed && !S.wasPassed)) {
+    const fig = typeof App !== 'undefined' && App.myFig ? App.myFig() : '';
+    return `<div class="res-card res-retry bg-white p-4 rounded-2xl border border-gray-200 text-center">
+      <div class="rr-top">${fig ? `<div class="rr-fig" aria-hidden="true">${fig}</div>` : ''}
+        <div class="rr-main"><div class="rr-title">다시 도전! 💪</div><div class="rr-sub">잠깐 쉬고 한 번 더 해 보자</div>
+          <div class="rc-pills">${pill('맞힌 문제', '⭕ ' + S.correct)}${S.failedOut ? '' : pill('걸린 시간', '⏱ ' + mmss(dur), over ? 'rc-over' : '')}</div></div></div>
+      ${note}
+      <div id="sessGoal"></div>
+      <div id="sessBoss"></div>
+      ${wrongsHTML()}
+      <div class="res-btns rc-btns"><button onclick="Session.exit('again')" class="big-btn big-go">🔁 다시 도전</button>${back}</div>
+    </div>`;
+  }
+  // ── 통과: '○-○ CLEAR!' + 꽃가루 + 보스 타격(지금 모습 그대로, 선생님 2026-12-21) + 다음 돌로 폴짝
+  if (passed) {
+    const lvName = Levels.levelName(S.level);
+    const conf = Array.from({ length: 26 }, (_, i) => `<i style="left:${(i * 37) % 100}%;--d:${(i % 7) * 0.08}s;--r:${(i * 47) % 360}deg" class="c${i % 6}"></i>`).join('');
+    const face = typeof App !== 'undefined' && App.myFace ? App.myFace() : '';
+    const openLv = S.cfg && S.cfg.open;   // 기초 트랙은 원래 열려 있다
+    const hop = next ? `<div class="rc-hop" aria-label="${lvName} 통과 · 다음 ${nextName}">
+        <span class="rc-st done">${lvName}<i>★</i></span><span class="rc-arrow" aria-hidden="true">➜</span>
+        <span class="rc-st next">${face ? `<span class="rc-face">${face}</span>` : ''}${nextName}${openLv ? '' : '<i class="rc-lock" aria-hidden="true">🔓</i>'}</span></div>` : '';
+    const buttons = next
+      ? `<button onclick="Session.exit('next')" class="big-btn big-go">${nextName} 가기 👉</button><button onclick="Session.exit('again')" class="big-btn big-alt">한 번 더</button>`
+      : `<button onclick="Session.exit('again')" class="big-btn big-go">🔥 한 번 더</button>`;
+    return `<div class="res-card res-clear bg-white p-4 rounded-2xl border border-gray-200 text-center">
+      <div class="rc-conf" aria-hidden="true">${conf}</div>
+      <div class="rc-title">${lvName} CLEAR!</div>
+      <div class="rc-pills">${pill('맞힌 문제', '⭕ ' + S.correct)}${pill('걸린 시간', '⏱ ' + mmss(dur), over ? 'rc-over' : '')}</div>
+      ${note}
+      <div id="sessGoal"></div>
+      <div id="sessBoss"></div>
+      ${wrongsHTML()}
+      <div class="res-btns rc-btns">${hop}${buttons}${back}</div>
+    </div>`;
+  }
+  // ── 이미 통과한 레벨을 끝까지 다시 푼 판 — 예전 한 줄 모양
+  const buttons = `<button onclick="Session.exit('again')" class="big-btn big-go">🔥 한 번 더</button>`;
   return `<div class="res-card bg-white p-4 rounded-2xl border border-gray-200 text-center">
-    <div class="res-line">${head}<span class="t-ok">⭕ ${S.correct}</span><span class="t-no">❌ ${S.incorrect}</span><span class="${over ? 't-no' : 't-main'}">⏱ ${mmss(dur)}</span>${passNote}</div>
+    <div class="res-line"><b class="t-main">잘했어요!</b><span class="t-ok">⭕ ${S.correct}</span><span class="t-no">❌ ${S.incorrect}</span><span class="${over ? 't-no' : 't-main'}">⏱ ${mmss(dur)}</span></div>
     ${over ? '<div class="mb-2 text-sm font-bold t-no">시간이 지났어요</div>' : ''}
-    <div class="res-note text-sm text-gray-500"><span id="sessScoreNote">저장 중...</span><span id="sessScore" class="hidden"></span></div>
+    ${note}
     <div id="sessGoal"></div>
     <div id="sessBoss"></div>
     ${wrongsHTML()}
