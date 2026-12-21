@@ -1133,6 +1133,8 @@ return {
   get gameOn() { return !!state.boss; },
   /** 문제 화면 진행 막대 위를 걸어가는 내 얼굴(게임 켜짐·캐릭터 있음일 때만, 2026-12-21 A안) */
   myFace() { return state.boss && state.look ? myImg('av-face') : ''; },
+  /** 결과 화면 '다시 도전!' 옆 내 캐릭터 몸 전체(게임 켜짐·캐릭터 있음일 때만) */
+  myFig() { return state.boss && state.look ? myImg('') : ''; },
   /** 방금 저장한 판(row)으로 오늘 목표를 막 달성했는지. 기록을 못 읽었으면 false */
   goalJustDone(row) {
     if (!state.myRows || !row) return false;
