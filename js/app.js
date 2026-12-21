@@ -886,7 +886,13 @@ function dropIslandHome() {
 function renderIslandHome(container) {
   const killed = state.boss.boss.killed, mine = currentTrack();
   // 통과한 레벨이 있는 트랙 — 그 구역과 앞 구역은 섬에서 열림
-  const started = Island.ZONES.map(z => z.track).filter(t => L.TRACKS[t].levels.some(lv => state.progress.passed[lv]));
+  const passed = state.progress.passed;
+  const started = Island.ZONES.map(z => z.track).filter(t => L.TRACKS[t].levels.some(lv => passed[lv]));
+  // 기초(1구역)가 남아 있어도 2·3구역을 다 통과했으면 다음 구역(4)은 '지금 단계'라 열림(선생님 요청 2026-12-21:
+  //   이미 d 단계면 a·b·c 는 열려 있어야 한다). 기초 말고 아직 다 못 건넌 첫 구역까지 연다
+  const front = L.TRACK_KEYS.find(t => !L.TRACKS[t].open && L.TRACKS[t].levels.some(lv => !passed[lv]));
+  //   단, 2구역은 원래대로 1구역(기초)을 끝내야 열린다 — front 앞 구역이 기초가 아닐 때(=2구역 이상을 다 건넜을 때)만
+  if (front && Island.ZONES.findIndex(z => z.track === front) >= 2 && started.indexOf(front) === -1) started.push(front);
   const home = document.createElement('div');
   home.className = 'isl-home';
   home.style.setProperty("--isl-bg", `url("${new URL(Island.BG.src, location.href).href}")`);   // 변수의 url 은 css 파일 기준으로 풀리므로 절대 주소로
