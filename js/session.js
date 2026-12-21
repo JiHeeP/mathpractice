@@ -171,7 +171,11 @@ function waitNext(fbEl, go, label) {
   b.onclick = run;
   fbEl.appendChild(b);
   document.addEventListener('keydown', key, true);
-  setTimeout(() => { try { b.focus({ preventScroll: true }); } catch (e) {} }, 0);
+  setTimeout(() => {
+    try { b.focus({ preventScroll: true }); } catch (e) {}
+    // 크롬북 768 높이에서 오답 뒤 버튼이 화면 밖으로 밀리던 문제(2026-12-21) — 버튼 줄이 보이게만 살짝 내린다
+    try { fbEl.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {}
+  }, 0);
 }
 
 function problemDone(ok) {

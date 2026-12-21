@@ -163,9 +163,10 @@ const tc = { code: null, battle: null, entries: [], who: {}, unB: null, unE: nul
 function teacherOpen(code) {
   teacherClose();
   tc.code = code;
-  DB.loadWalletDocs(code).then(ws => {
+  // 입은 코스튬도 TV 얼굴에 보이게(2026-12-21) — 게임을 새로 시작하기 전 코스튬은 shopOf 가 걸러 준다
+  Promise.all([DB.loadWalletDocs(code), DB.getGame(code).catch(() => null)]).then(([ws, game]) => {
     tc.who = {};
-    (ws || []).forEach(w => { tc.who[String(w.studentNo)] = { nick: Avatar.cleanNick(w.nick), look: Avatar.normalize(w.look) }; });
+    (ws || []).forEach(w => { tc.who[String(w.studentNo)] = { nick: Avatar.cleanNick(w.nick), look: Avatar.normalize(w.look), cst: game ? Game.shopOf(w, game).equip : '' }; });
     teacherPaint();
   }).catch(() => {});
   watchTeacher(code);
@@ -204,7 +205,7 @@ function maybeFinish() {
 }
 function nameHTML(no) {
   const w = tc.who[no] || {};
-  return `<span class="bt-face">${w.look ? Avatar.img(w.look, 'av-face') : '🙂'}</span><span class="bt-no">${esc(no)}번</span>${w.nick ? `<span class="bt-nick">${esc(w.nick)}</span>` : ''}`;
+  return `<span class="bt-face">${w.look ? Avatar.img(w.look, 'av-face', w.cst) : '🙂'}</span><span class="bt-no">${esc(no)}번</span>${w.nick ? `<span class="bt-nick">${esc(w.nick)}</span>` : ''}`;
 }
 function boardHTML(entries, rw) {
   const list = Battle.rankList(entries);

@@ -408,7 +408,8 @@ body.num-wide .app-shell{max-width:64rem}
 @keyframes meHop { 50% { transform:translateY(-6px); } }
 .ped-sign { position:absolute; bottom:100%; margin-bottom:4px; white-space:nowrap; background:#7c4a1d; color:#fff; font-size:.7rem; font-weight:800;
   padding:2px 7px; border-radius:6px; box-shadow:0 2px 0 #4a2a0e; }
-.ped.now .ped-sign { bottom:auto; top:100%; margin:10px 0 0; }
+/* 지금 칸의 묶음 이름은 얼굴 옆으로 — 아래에 두면 다음 줄 이름표와 겹쳤다(2026-12-21) */
+.ped.now .ped-sign { bottom:auto; top:0; left:100%; margin:0 0 0 6px; z-index:3; }
 .ped-flag { position:absolute; transform:translate(-30%, -80%); font-size:2rem; z-index:2; pointer-events:none; }
 .road-info { display:flex; align-items:center; gap:12px; padding:2px 4px; }
 .road-name { flex:1; min-width:0; font-size:1.05rem; font-weight:800; color:#0f172a; word-break:keep-all; }
@@ -596,7 +597,7 @@ body.num-wide .app-shell{max-width:64rem}
 .isl-me { position:absolute; right:-46%; bottom:-6%; width:62%; aspect-ratio:auto; border:0; border-radius:0; overflow:visible; background:none; box-shadow:none; z-index:4; pointer-events:none; }
 .isl-me .isl-fig { width:100%; font-size:clamp(.5rem, 1.2vw, 1rem); }
 .isl-me .isl-fig .fig-aura { filter:blur(6px); }
-.isl-me > i { position:absolute; left:50%; right:auto; bottom:-4%; transform:translateX(-50%); padding:0 .6em; border-radius:999px; background:#f59e0b; color:#fff; font-style:normal; font-weight:900;
+.isl-me > i { position:absolute; left:50%; right:auto; bottom:-14%; transform:translateX(-50%); padding:0 .6em; border-radius:999px; background:#f59e0b; color:#fff; font-style:normal; font-weight:900;
   font-size:clamp(.55rem, 1.1vw, .85rem); line-height:1.4; z-index:5; box-shadow:0 1px 3px rgba(0,0,0,.25); }
 
 /* ── 5학년 복습(R1·R2) — 단원 이름 띠 · 대응 관계 표 · 식 보기 ── */

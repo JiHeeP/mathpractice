@@ -240,9 +240,10 @@ function loadLevels() {
   // 반 보스는 기록을 읽은 뒤에 계산한다(같은 기록 캐시를 쓴다). 실패해도 레벨 화면은 그대로 뜬다
   Promise.all([fetchBestScores().then(fetchBoss).then(fetchLook).then(fetchShop), refreshBasicStart()]).then(() => {
     // 게임이 켜져 있고 캐릭터가 아직 없으면 처음 한 번 만들기 화면 ('나중에'를 누르면 이 탭에서는 다시 묻지 않는다)
+    // 반 배틀 듣기는 캐릭터 만들기 화면보다 먼저 건다(처음 만든 날 '참가하기'가 새로고침 전까지 안 뜨던 문제, 2026-12-21)
+    if (window.BattleUI) BattleUI.studentWatch(state.classCode, state.studentNo);   // 반 배틀이 열리면 화면 위에 '참가하기'가 뜬다
     if (state.boss && !state.look && !avatarLater.get()) { openAvatar(true); return; }
     renderLevelButtons(); only('levelSelection');
-    if (window.BattleUI) BattleUI.studentWatch(state.classCode, state.studentNo);   // 반 배틀이 열리면 화면 위에 '참가하기'가 뜬다
   });
 }
 
@@ -306,6 +307,8 @@ function saveAvatar() {
   btn.disabled = true; btn.textContent = '저장 중...';
   DB.saveLook(state.classCode, state.studentNo, draftLook, draftNick).then(v => {
     state.look = v.look; state.nick = v.nick;
+    // 처음 만든 날은 상점 상태를 아직 안 읽었다(fetchShop 은 캐릭터가 있어야 읽음) → 읽고 나서 섬을 그린다(상점 건물이 안 뜨던 문제)
+    if (!state.shop) return fetchShop().then(closeAvatar, closeAvatar);
     closeAvatar();
   }).catch(e => {
     console.warn('캐릭터 저장 실패', e);
