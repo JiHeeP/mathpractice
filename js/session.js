@@ -15,13 +15,14 @@ const S = {
   hints: 0,           // 이 판에서 쓴 힌트 수(복습 레벨, 한 판에 cfg.hints 번까지)
   fixes: 0,           // '다시 해 보기'(오답 뒤 비슷한 문제)에서 맞힌 수 — 통과·점수에 안 들어감(2026-12-18 B안 ①)
   pauseAt: 0,         // '다시 해 보기' 동안 시계를 멈춘 시각(0 = 안 멈춤)
+  streak: 0,         // 지금 몇 개 연속 정답인가 — 콤보 배지(fx.js)만, 채점과 무관
   wrongs: []          // 이 판에서 틀린 문제 { q, mine, ans } — 결과 화면 '틀린 문제 다시 보기'용, 저장 안 함(B안 ②)
 };
 
 function start(level, mode, cfg, engine, onExit) {
   S.level = level; S.mode = mode; S.cfg = cfg; S.engine = engine; S.onExit = onExit;
   S.solved = 0; S.correct = 0; S.incorrect = 0; S.overtime = false; S.saved = false;
-  S.seq = ''; S.hints = 0; S.fixes = 0; S.pauseAt = 0; S.wrongs = []; S.justPassed = false; S.passedEarly = false; S.failedOut = false;
+  S.seq = ''; S.streak = 0; S.hints = 0; S.fixes = 0; S.pauseAt = 0; S.wrongs = []; S.justPassed = false; S.passedEarly = false; S.failedOut = false;
   S.runRule = Levels.isRunRule(level);
   S.recent = mode === 'challenge' && !S.runRule ? App.recentOf(level).slice() : [];
   S.wasPassed = App.isPassed(level);
@@ -67,12 +68,16 @@ function headerHTML() {
         <span id="btCombo" class="bt-combo"></span><span class="flex-1"></span>${x}</div>
       <div class="sx-clock" id="sessClock">⏱<div class="sx-bar"><b id="sessClockBar" style="width:100%"></b></div><span id="sessTimer">--</span></div>`;
   }
+  const snd = window.Fx ? Fx.soundBtnHTML() : '';
   if (!isChallenge()) {
     return `<div class="sx-top"><span class="sx-num" id="sessSolved">${S.solved}문제</span>
-      <span class="sx-free">🌱 연습 · 점수 없음</span><span class="flex-1"></span>${x}</div>`;
+      <span class="sx-free">🌱 연습 · 점수 없음</span><span class="flex-1"></span>${snd}${x}</div>`;
   }
+  // 진행 막대 위를 내 얼굴이 걸어가고 끝에 🏁 (게임 켜진 학생만 얼굴, 2026-12-21 A안)
+  const face = typeof App !== 'undefined' && App.myFace ? App.myFace() : '', p0 = pct(S.solved, S.total);
   return `<div class="sx-top"><span class="sx-num" id="sessSolved">${S.solved} / ${S.total}</span>
-      <div class="sx-bar"><b id="sessProg" style="width:${pct(S.solved, S.total)}%"></b></div>${x}</div>
+      <div class="sx-walk${face ? ' has-face' : ''}"><div class="sx-bar"><b id="sessProg" style="width:${p0}%"></b></div>
+        ${face ? `<span class="sx-face" id="sessFace" style="left:${p0}%">${face}</span>` : ''}<span class="sx-flag" aria-hidden="true">🏁</span></div>${snd}${x}</div>
     <div class="sx-clock" id="sessClock">⏱<div class="sx-bar"><b id="sessClockBar" style="width:100%"></b></div><span id="sessTimer">--</span></div>
     <div id="sessWindow" class="mb-3">${windowHTML(S.level, S.recent, S.wasPassed || S.justPassed)}</div>`;
 }
@@ -108,6 +113,8 @@ function updateSolved() {
   if (el) el.textContent = isChallenge() ? `${S.solved} / ${S.total}` : `${S.solved}문제`;
   const bar = document.getElementById('sessProg');
   if (bar) bar.style.width = pct(S.solved, S.total) + '%';
+  const face = document.getElementById('sessFace');
+  if (face) face.style.left = pct(S.solved, S.total) + '%';
 }
 
 function startTimer() {
@@ -191,6 +198,13 @@ function problemDone(ok) {
   }
   S.solved++;
   if (ok) S.correct++; else S.incorrect++;
+  // 손맛(fx.js) — 그림·소리만. 고른 칸(.qc-right) 또는 피드백 줄에서 별이 튄다
+  S.streak = ok ? S.streak + 1 : 0;
+  if (window.Fx) {
+    const pa = document.getElementById('practiceArea');
+    if (ok) Fx.correct(pa && (pa.querySelector('.qc-right') || pa.querySelector('#numFb, #quizFb, [id$=Fb]')), S.streak, typeof App !== 'undefined' && !!App.gameOn);
+    Fx.combo(S.streak);
+  }
   if (isChallenge()) {
     S.seq += ok ? '1' : '0';
     S.recent.push(ok ? 1 : 0);
@@ -211,6 +225,7 @@ function problemDone(ok) {
 
 /** 도전 완료 화면 — 통과했으면 '다음 레벨로'가 큰 버튼, 아니면 '한 번 더'가 큰 버튼 */
 function finishHTML() {
+  if (window.Fx) Fx.clearCombo();
   stopTimer();
   if (isBattle()) return window.BattleUI ? BattleUI.endHTML() : '';
   if (S.failedOut) {

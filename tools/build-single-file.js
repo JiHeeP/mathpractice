@@ -18,7 +18,7 @@ const CSS = ['vendor/tailwind.css', 'css/app.css'];
 const JS = [
   'vendor/chart.umd.js',
   'js/fraction.js', 'js/decimal.js', 'js/pictures.js', 'js/shapes.js', 'js/levels.js', 'js/game.js', 'js/battle.js', 'js/avatar.js', 'js/island.js', 'js/schoolday.js', 'js/generator.js', 'js/review-gen.js', 'js/review-gen2.js',
-  'js/db.js', 'js/session.js', 'js/numpad.js', 'js/step-frac.js', 'js/scratch.js', 'js/quiz.js', 'js/numinput.js', 'js/battle-ui.js', 'js/app.js'
+  'js/db.js', 'js/fx.js', 'js/session.js', 'js/numpad.js', 'js/step-frac.js', 'js/scratch.js', 'js/quiz.js', 'js/numinput.js', 'js/battle-ui.js', 'js/app.js'
 ];
 
 const html = read('index.html');
