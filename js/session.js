@@ -229,6 +229,7 @@ function problemDone(ok) {
 /** 도전 완료 화면 — 통과했으면 '다음 레벨로'가 큰 버튼, 아니면 '한 번 더'가 큰 버튼 */
 function finishHTML() {
   if (window.Fx) Fx.clearCombo();
+  if (typeof Scratch !== 'undefined') Scratch.hide();   // 결과 화면에서는 계산 연습장을 빼고 결과 칸을 전체 폭으로
   stopTimer();
   if (isBattle()) return window.BattleUI ? BattleUI.endHTML() : '';
   const dur = elapsed();
