@@ -53,6 +53,7 @@ function resetPassword() {
 }
 
 function logout() {
+  BattleUI.teacherClose();
   DB.auth.signOut().then(() => { currentClass = null; autoOpened = false; showLogin(); });
 }
 
@@ -105,8 +106,9 @@ function openClass(c) {
   $('tClassCode').textContent = c.code;
   $('tCopyMsg').textContent = '';
   switchTab('comparison');
+  BattleUI.teacherResume(c.code);
 }
-function backHome() { BattleUI.teacherClose(); currentClass = null; showHome(); }
+function backHome() { BattleUI.teacherHide(); currentClass = null; showHome(); }
 
 function studentLink(no) {
   const base = location.origin + location.pathname;
@@ -132,7 +134,7 @@ function switchTab(tab) {
   if (tab === 'basic') loadBasic();
   if (tab === 'today') loadToday();
   if (tab === 'comparison') { initCompareDates(); loadComparison(); }
-  if (tab === 'battle') BattleUI.teacherOpen(currentClass.code); else BattleUI.teacherClose();   // 반 배틀(2026-12-20) — 탭을 떠나면 실시간 듣기를 멈춘다
+  if (tab === 'battle') BattleUI.teacherOpen(currentClass.code); else BattleUI.teacherHide();   // 반 배틀 — 탭을 떠나면 듣기를 멈추되, 진행 중이면 순위 정리까지 뒤에서 마친다
 }
 
 /* ═══ 학생 관리 ═══ */

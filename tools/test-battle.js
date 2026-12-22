@@ -45,6 +45,10 @@ check('공동 1위 둘 다 50, 다음은 3위 30', tie['1'].place === 50 && tie[
 check('보상 문구', B.rewardText(rw['2']) === '참가 5 · 2위 40 · 순위 올림 20');
 check('다음 배틀의 지난번 순위표(0점 빼고)', JSON.stringify(B.ranksOf(ents)) === JSON.stringify({ 1: 1, 2: 2, 3: 3, 4: 4, 5: 5 }));
 
+console.log('안 들어온 번호');
+check('명단에서 참가한 번호와 뺀 번호(18·99)를 뺌', B.missing(['1', '2', '3', '18', '99'], [E(2, 0)], ['99', '18']).join() === '1,3');
+check('참가자가 없으면 모두', B.missing([1, 2], [], []).join() === '1,2');
+
 console.log('시간');
 check('분은 3·4·5·7만, 그 밖은 4', B.cleanMinutes(5) === 5 && B.cleanMinutes(10) === 4);
 const run = { state: 'running', minutes: 4, endTs: 1000000 };

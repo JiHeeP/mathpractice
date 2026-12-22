@@ -823,6 +823,12 @@ body.on-isl .app-shell { position:relative; z-index:1; background:rgba(255,255,2
 .bt-big-n { font-size:3rem; font-weight:900; color:#1d4ed8; } .bt-big-n small { font-size:1rem; color:#475569; margin-left:.3rem; }
 .bt-chips { display:flex; flex-wrap:wrap; gap:.4rem; margin:.6rem 0 1rem; }
 .bt-chip { display:flex; align-items:center; gap:.3rem; background:#eff6ff; border-radius:999px; padding:.2rem .6rem .2rem .2rem; font-size:.9rem; }
+.bt-miss { display:flex; flex-wrap:wrap; align-items:center; gap:.35rem; margin:.2rem 0 1rem; font-size:.9rem; color:#9a3412; }
+.bt-miss span { min-width:2rem; text-align:center; padding:.15rem .5rem; border-radius:999px; background:#ffedd5; font-weight:900; }
+.bt-miss.bt-all { color:#047857; font-weight:900; }
+.bt-tv + .bt-miss { margin-top:.8rem; }
+.bt-notice { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:.4rem .8rem; margin-bottom:.6rem; padding:.45rem .9rem; border-radius:12px; background:#fef3c7; border:1px solid #fcd34d; color:#78350f; font-size:.92rem; word-break:keep-all; }
+.bt-notice button { padding:.3rem .8rem; border-radius:999px; background:#1e3a8a; color:#fff; font-weight:900; font-size:.85rem; }
 .bt-actions { display:flex; gap:.6rem; }
 .bt-empty { color:#94a3b8; font-size:.9rem; padding:.5rem 0; }
 .bt-face { display:inline-flex; width:1.9rem; height:1.9rem; border-radius:50%; overflow:hidden; background:#e0e7ff; align-items:center; justify-content:center; flex:0 0 auto; }

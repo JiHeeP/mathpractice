@@ -84,6 +84,12 @@ function rewardText(r) {
   return parts.join(' · ');
 }
 
+/** 아직 안 들어온 번호 — 명단 번호에서 참가한 번호와 게임에서 뺀 번호(18·99 등)를 뺀다 */
+function missing(numbers, entries, exclude) {
+  const out = new Set([...(entries || []).map(e => String(e.studentNo)), ...(exclude || []).map(String)]);
+  return (numbers || []).map(String).filter(n => !out.has(n));
+}
+
 /** 교사가 고른 시간(분) 확인 */
 function cleanMinutes(m) { const n = Number(m); return MINUTES.includes(n) ? n : DEFAULT_MIN; }
 
@@ -96,5 +102,5 @@ function secondsLeft(battle, now) {
 }
 
 window.Battle = { PTS, COMBO_EVERY, COMBO_BONUS, JOIN_COIN, RANK_COINS, RANKUP_COIN, MINUTES, DEFAULT_MIN, FINAL_WAIT_MS, SEND_EVERY_MS, MAX_SCORE, WRONG_WAIT_SEC,
-                  answer, rankList, fullJoin, rewards, ranksOf, rewardText, cleanMinutes, secondsLeft };
+                  answer, rankList, fullJoin, rewards, ranksOf, rewardText, missing, cleanMinutes, secondsLeft };
 })();

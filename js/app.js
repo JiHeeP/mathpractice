@@ -32,7 +32,8 @@ function only(...ids) {
   $('appHeader').classList.toggle('hidden', ids.includes('practiceArea'));
   islBackdrop(ids.includes('practiceArea') || ids.includes('modeSelection') || ids.includes('shopScreen'));
   if (ids.includes('levelSelection') && state.studentNo) Update.check();
-  if (ids.includes('levelSelection') && window.BattleUI) BattleUI.refresh();
+  if (window.BattleUI && (ids.includes('levelSelection') || ids.includes('practiceArea'))) BattleUI.refresh();
+  if (!ids.includes('practiceArea') && $('btNotice')) $('btNotice').remove();
 }
 
 /* ═══ 새 버전 자동 반영 ═══
