@@ -20,6 +20,8 @@ check('다시 3연속이면 또 +20 → 640', s.score === 640);
 const s0 = { score: 100, correct: 1, wrong: 0, streak: 1 }; B.answer(s0, true);
 check('원본은 바뀌지 않음', s0.score === 100);
 
+check('오답 뒤 4초 기다림', B.WRONG_WAIT_SEC === 4);
+
 console.log('순위');
 const E = (no, score, extra) => Object.assign({ studentNo: String(no), score, correct: score / 100, joinedTs: 5, done: true }, extra || {});
 const list = B.rankList([E(3, 500), E(7, 800), E(1, 500), E(9, 0), E(12, 300)]);

@@ -98,12 +98,12 @@ function studentPaint() {
       pop(`<div class="bt-pop-title">⚔️ 반 배틀 대기실</div><div class="bt-pop-lv">${levelLine(b)}</div>
         ${lobbyHTML()}
         <div class="bt-pop-wait"><span class="bt-dot"></span>선생님이 시작하면 3-2-1 하고 시작해요</div>
-        <ul class="bt-pop-rule"><li>정답 ${Battle.PTS}점 · 틀려도 깎지 않아요</li><li>${Battle.COMBO_EVERY}개 연속 맞히면 +${Battle.COMBO_BONUS}점</li>
+        <ul class="bt-pop-rule"><li>정답 ${Battle.PTS}점 · 틀려도 깎지 않지만 정답을 ${Battle.WRONG_WAIT_SEC}초 보고 넘어가요</li><li>${Battle.COMBO_EVERY}개 연속 맞히면 +${Battle.COMBO_BONUS}점</li>
         <li>끝까지 하면 ${Battle.JOIN_COIN}코인 · 1·2·3위 ${Battle.RANK_COINS.join('/')} · 지난번보다 순위가 오르면 +${Battle.RANKUP_COIN}</li></ul>`);
       return;
     }
     pop(`<div class="bt-pop-title">⚔️ 반 배틀이 열렸어요!</div><div class="bt-pop-lv">${levelLine(b)}</div>
-      <p class="bt-pop-sub">우리 반 모두 같은 문제를 풀어요. 처음부터 끝까지 하면 ${Battle.JOIN_COIN}코인!</p>
+      <p class="bt-pop-sub">우리 반 모두 같은 레벨을 풀어요. 처음부터 끝까지 하면 ${Battle.JOIN_COIN}코인!</p>
       <button type="button" class="big-btn big-go" onclick="BattleUI.join()">참가하기</button>
       <button type="button" class="bt-pop-later" onclick="BattleUI.later()">나중에</button>`);
     return;
