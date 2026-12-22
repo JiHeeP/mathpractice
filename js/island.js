@@ -69,7 +69,7 @@ function reachSummary(track, started) {
   return `구역 ${r}/${ZONES.length} 열림 · ${now.no} ${now.name}${iGa(now.name)} 끝나면 '${next.name}'${iGa(next.name)} 열려요`;
 }
 
-/** 섬 지도 HTML. opts: { meTrack: 내 트랙 키(열린 구역도 이걸로 정함 — 없으면 모두 열림), started: 푼 기록이 있는 트랙 키 목록, meImg: 내 캐릭터 <img> HTML, big: 교사 TV용, tap: 구역을 눌러 들어가기, shop: 상점 건물, shopOpen: 오늘 목표 달성(열림 표시) } */
+/** 섬 지도 HTML. opts: { meTrack: 내 트랙 키(열린 구역도 이걸로 정함 — 없으면 모두 열림), started: 푼 기록이 있는 트랙 키 목록, meImg: 내 캐릭터 <img> HTML, big: 교사 TV용, tap: 구역을 눌러 들어가기, shop: 상점 건물 } */
 function mapHTML(killed, opts) {
   const o = opts || {}, open = o.meTrack !== undefined ? reachOf(o.meTrack, o.started) : ZONES.length, ex = extraCount(killed);
   const pos = z => `left:${z.x}%;top:${z.y}%;width:${z.w}%`;
@@ -92,7 +92,7 @@ function mapHTML(killed, opts) {
       <span class="isl-name"><b class="isl-no">${z.no}</b>${z.name}${ok ? '' : ' · 준비 중'}</span></div>`;
   }).join('');
   const shop = o.shop ? `<div class="isl-zone tap isl-shop" style="${pos(SHOP)}" role="button" tabindex="0" aria-label="${SHOP.name} 들어가기" data-act="shop">
-      <img src="${src(SHOP.id)}" alt="" draggable="false"><span class="isl-name">🛍️ ${SHOP.name}${o.shopOpen ? ' <em class="isl-open">열림</em>' : ''}</span></div>` : '';
+      <img src="${src(SHOP.id)}" alt="" draggable="false"><span class="isl-name">🛍️ ${SHOP.name}</span></div>` : '';
   // 반 보스가 섬에 서 있다(학생 섬, 2026-12-21) — 머리 위에 남은 체력 하나만
   const bs = o.boss ? `<div class="isl-boss" style="${pos(BOSS_SPOT)}" role="img" aria-label="반 보스 ${o.boss.name} 남은 체력 ${o.boss.hp}">
       <div class="isl-bhp"><span>❤️ ${o.boss.hp}</span><i><b style="width:${o.boss.pct}%"></b></i></div>
