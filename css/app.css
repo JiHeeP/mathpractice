@@ -849,7 +849,25 @@ body.on-isl .app-shell { position:relative; z-index:1; background:rgba(255,255,2
 .bt-rk { font-weight:900; width:3rem; text-align:center; } .bt-sc { font-weight:900; color:#1d4ed8; } .bt-cr, .bt-rw { color:#475569; font-weight:700; }
 .bt-row-top td { background:#fefce8; }
 .bt-last .bt-podium .bt-pod, .bt-last .bt-table td { border:1px solid #e2e8f0; }
-@media (min-width:1024px) { .bt-full .bt-pod-score { font-size:2.6rem; } .bt-full .bt-table td { font-size:1.15rem; padding:.5rem .8rem; } }
+@media (min-width:1024px) { .bt-full .bt-pod-score { font-size:2.6rem; } }
+/* TV 크게 보기 — 3명 시상대 + 전체 순위가 스크롤 없이 한 화면(2026-12-22) */
+.bt-full { display:flex; flex-direction:column; }
+.bt-full > * { flex:none; }
+.bt-full .bt-podium { margin:.2rem 0 .8rem; }
+.bt-full .bt-pod { padding:.6rem .5rem; gap:.15rem; }
+.bt-full .bt-pod-1 { min-height:0; padding:1rem .5rem; } .bt-full .bt-pod-2, .bt-full .bt-pod-3 { min-height:0; }
+.bt-full .bt-pod-score { line-height:1.1; }
+.bt-full .bt-grid { flex:1 1 0; min-height:0; }
+.bt-grid { display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:repeat(var(--rows), minmax(2rem, 4rem)); gap:.3rem 1rem; }
+.bt-grid.two { grid-template-columns:repeat(2, minmax(0,1fr)); grid-auto-flow:column; }
+.bt-gr { display:flex; align-items:center; gap:.7rem; min-height:0; background:#fff; color:#1e293b; border-radius:.6rem; padding:0 .9rem; font-size:1.15rem; overflow:hidden; }
+.bt-gr.top { background:#fefce8; }
+.bt-gr .bt-who { flex:1; min-width:0; white-space:nowrap; overflow:hidden; } .bt-gr .bt-nick { overflow:hidden; text-overflow:ellipsis; }
+.bt-gr .bt-rk { width:2rem; flex:none; } .bt-gr .bt-cr { width:3.2rem; text-align:right; flex:none; } .bt-gr .bt-rw { width:4.4rem; text-align:right; flex:none; color:#92400e; }
+.bt-award .bt-pod-medal { font-size:3rem; }
+.bt-last-full { margin-left:.6rem; padding:.3rem .8rem; font-size:.85rem; }
+@media (min-width:1600px) { .bt-gr { font-size:1.5rem; } .bt-full .bt-pod-who { font-size:1.4rem; } .bt-full .bt-pod-score { font-size:3.4rem; } }
+@media (max-width:767px) { .bt-grid.two { grid-template-columns:minmax(0,1fr); grid-auto-flow:row; grid-template-rows:none; grid-auto-rows:2.4rem; } }
 .bt-face { position:relative; } .bt-face img.av-face { position:absolute; inset:0; left:0; top:0; width:100%; height:100%; max-width:none; transform:none; object-fit:cover; object-position:50% 12%; }
 @media (min-width:1024px) { body[data-screen=teacherClass][data-ttab=battle] .app-shell { max-width:72rem; } }
 .bt-err { margin-bottom:.6rem; padding:.5rem .8rem; border-radius:12px; background:#fff1f2; border:1px solid #fecdd3; color:#9f1239; font-weight:800; font-size:.9rem; }

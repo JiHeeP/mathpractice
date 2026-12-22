@@ -258,13 +258,23 @@ function nameHTML(no) {
   const w = tc.who[no] || {};
   return `<span class="bt-face">${w.look ? Avatar.img(w.look, 'av-face', w.cst) : '🙂'}</span><span class="bt-no">${esc(no)}번</span>${w.nick ? `<span class="bt-nick">${esc(w.nick)}</span>` : ''}`;
 }
-function boardHTML(entries, rw) {
+/** TV '크게 보기'의 전체 순위 — 두 줄로 나눠 한 화면에 다 들어오게(2026-12-22, 17명이 화면 밖으로 잘리던 문제). 줄 높이는 화면에 맞춰 나뉜다 */
+function gridHTML(list, rw) {
+  const two = list.length > 8, rows = two ? Math.ceil(list.length / 2) : list.length;
+  return `<div class="bt-grid${two ? ' two' : ''}" style="--rows:${rows}">${list.map(e => {
+    const r = rw && rw[e.no];
+    return `<div class="bt-gr${e.rank && e.rank <= 3 ? ' top' : ''}"><span class="bt-rk">${e.rank || '-'}</span><span class="bt-who">${nameHTML(e.no)}</span>
+      <span class="bt-sc">${e.score}</span><span class="bt-cr">${e.correct}개</span>${rw ? `<span class="bt-rw">${r ? (r.up ? '📈 ' : '') + (r.total ? '+' + r.total : '') : ''}</span>` : ''}</div>`;
+  }).join('')}</div>`;
+}
+function boardHTML(entries, rw, big) {
   const list = Battle.rankList(entries);
   if (!list.length) return '<div class="bt-empty">아직 참가한 학생이 없어요</div>';
   const top = list.filter(e => e.rank >= 1 && e.rank <= 3);
   const podium = top.length ? `<div class="bt-podium">${top.map(e => `<div class="bt-pod bt-pod-${e.rank}">
       <div class="bt-pod-medal">${MEDAL[e.rank - 1]}</div><div class="bt-pod-who">${nameHTML(e.no)}</div>
       <div class="bt-pod-score">${e.score}<small>점</small></div>${rw && rw[e.no] && rw[e.no].total ? `<div class="bt-pod-coin">🪙 +${rw[e.no].total}</div>` : ''}</div>`).join('')}</div>` : '';
+  if (big) return podium + gridHTML(list, rw);
   const rows = list.map(e => {
     const r = rw && rw[e.no];
     return `<tr class="${e.rank && e.rank <= 3 ? 'bt-row-top' : ''}"><td class="bt-rk">${e.rank || '-'}</td><td class="bt-who">${nameHTML(e.no)}</td>
@@ -289,10 +299,17 @@ function teacherPaint() {
       <label>시간 <select id="btMin" onchange="BattleUI.pick(null, this.value)">${Battle.MINUTES.map(m => `<option value="${m}"${m === pickMin ? ' selected' : ''}>${m}분</option>`).join('')}</select></label>
       <button type="button" class="bt-btn bt-go" onclick="BattleUI.open()">⚔️ 배틀 열기</button></div>
     <p class="bt-help">열면 학생 화면에 '참가하기'가 떠요. 모두 들어오면 '시작'을 누르세요. 코인: 끝까지 ${Battle.JOIN_COIN} · 1·2·3위 ${Battle.RANK_COINS.join('/')} · 지난번보다 순위 오르면 +${Battle.RANKUP_COIN}. 배틀 판은 통과·오늘 목표에 들어가지 않아요.</p>`;
-  if (!b || b.state !== 'running') { tc.full = false; const tv = $('btTV'); if (tv) tv.remove(); }
+  // TV 는 진행 중과 끝난 뒤 시상 화면에서만 — 끝나도 선생님이 '닫기'를 누를 때까지 그대로 둔다(2026-12-22)
+  if (!b || b.state === 'open' || b.canceled) tc.full = false;
+  let tv = $('btTV');
+  if (tc.full && !tv) { tv = document.createElement('div'); tv.id = 'btTV'; document.body.appendChild(tv); }
+  if (!tc.full && tv) { tv.remove(); tv = null; }
   if (!b || b.state === 'done') {
-    const last = b && !b.canceled ? `<div class="bt-last"><div class="bt-h">지난 배틀 결과 · ${levelLine(b)}${b.coins ? '' : ' · <span class="t-no">게임이 꺼져 있어 코인은 안 줬어요</span>'}</div>${boardHTML(tc.entries, b.rewards)}</div>` : '';
+    const last = b && !b.canceled ? `<div class="bt-last"><div class="bt-h">지난 배틀 결과 · ${levelLine(b)}${b.coins ? '' : ' · <span class="t-no">게임이 꺼져 있어 코인은 안 줬어요</span>'}
+      <button type="button" class="bt-btn bt-ghost bt-last-full" onclick="BattleUI.full()">크게 보기</button></div>${boardHTML(tc.entries, b.rewards)}</div>` : '';
     el.innerHTML = form + last;
+    if (tv) tv.innerHTML = `<div class="bt-tv bt-full bt-award"><div class="bt-tv-head"><b>🏆 반 배틀 결과</b><span>${levelLine(b)}</span><span class="flex-1"></span>
+      <button type="button" class="bt-btn bt-ghost" onclick="BattleUI.full()">닫기</button></div>${boardHTML(tc.entries, b.coins ? b.rewards : null, true)}</div>`;
     return;
   }
   if (b.state === 'open') {
@@ -306,9 +323,6 @@ function teacherPaint() {
   const left = Battle.secondsLeft(b);
   const ending = left <= 0;
   // '크게 보기'는 화면 틀(app-shell) 밖 body 에 붙인다(틀의 흐림 효과 때문에 안에서는 화면 전체를 덮지 못함)
-  let tv = $('btTV');
-  if (tc.full && !tv) { tv = document.createElement('div'); tv.id = 'btTV'; document.body.appendChild(tv); }
-  if (!tc.full && tv) { tv.remove(); tv = null; }
   const host = tc.full ? tv : el;
   if (tc.full) el.innerHTML = '<div class="bt-empty">TV 화면으로 크게 보는 중이에요</div>';
   host.innerHTML = `<div class="bt-tv${tc.full ? ' bt-full' : ''}">
@@ -316,7 +330,7 @@ function teacherPaint() {
       <span class="bt-tv-clock${left <= 30 ? ' bt-hurry' : ''}">${ending ? '정리 중…' : mmss(left)}</span>
       <button type="button" class="bt-btn bt-ghost" onclick="BattleUI.full()">${tc.full ? '작게' : '크게 보기'}</button>
       ${ending ? '' : '<button type="button" class="bt-btn bt-ghost" onclick="BattleUI.endNow()">지금 끝내기</button>'}</div>
-    ${boardHTML(tc.entries, null)}</div>`;
+    ${boardHTML(tc.entries, null, tc.full)}</div>`;
 }
 function pick(lv, m) { if (lv) pickLv = lv; if (m) pickMin = Battle.cleanMinutes(m); }
 function open() {
