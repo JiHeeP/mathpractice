@@ -282,7 +282,7 @@ function updateCompareHeaders() {
 }
 
 /* ── 트랙 현황 — 위의 단추로 트랙을 고른다. 고른 트랙의 기록만 읽는다(DB.getBasicProgress) ── */
-const GRID_TRACKS = ['basic', 'frac', 'fmul', 'dmul', 'area'];   // a b c d e 순서
+const GRID_TRACKS = ['basic', 'frac', 'fmul', 'dmul', 'area', 'review', 'review2'];   // 1~7 구역 순서
 let gridTrack = 'basic';
 function setGridTrack(t) { gridTrack = t; loadBasic(); }
 function loadBasic(force) {
@@ -316,7 +316,7 @@ function loadToday(force) {
       const now = g.passed ? `<b class="t-ok">${g.solved ? g.best + '/' + g.size : '통과'}</b>` : g.solved ? `<b>${g.best}</b>/${g.size}` : '<span class="text-slate-400">-</span>';
       const goal = g.first ? '1판 풀기' : Levels.goalText(g.level, g.goal);
       let st, cls;
-      if (g.done) { st = g.passed ? '✓ 통과' : '✓ 달성'; cls = 'td-st-done'; nDone++; }
+      if (g.done) { st = g.passed ? '✓ 통과' : g.review.length ? `✓ 복습 ${g.review.map(Levels.levelName).join(', ')} 통과` : '✓ 달성'; cls = 'td-st-done'; nDone++; }
       else if (it.today) { st = g.solved ? '아직' : '다른 레벨만'; cls = 'td-st-try'; nTry++; }
       else { st = '기록 없음'; cls = 'td-st-none'; nNone++; }
       const stuck = it.days >= STUCK_DAYS;
@@ -371,7 +371,8 @@ function loadTrackGrid(track, force) {
     let anyTry = 0, anyPass = 0;
     tb.innerHTML = nos.map(no => {
       const p = prog[no] || { passed: {}, recent: {}, solved: {} };
-      const now = levels.find(lv => !p.passed[lv] && L.isLevelUnlocked(lv, p.passed)) || null;
+      // 복습은 순서 없이 아무 단계나 풀어서 '지금 할 레벨' 테두리를 두지 않는다
+      const now = L.TRACKS[track].extra ? null : levels.find(lv => !p.passed[lv] && L.isLevelUnlocked(lv, p.passed)) || null;
       const nPass = levels.filter(lv => p.passed[lv]).length;
       if (prog[no]) anyTry++;
       if (nPass) anyPass++;

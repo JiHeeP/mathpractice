@@ -41,5 +41,16 @@ console.log('다른 레벨만 풂');
 g = L.todayGoal([...base, prev, row('B1', T, '11111111111111111111')], null, T);
 check('B1만 풀면 B4 목표는 아직', g.level === 'B4' && !g.done);
 
+console.log('복습(6·7구역) 단계 통과');
+const R = 'R11', ones = '1'.repeat(L.LEVEL_CONFIGS[R].chalQ);
+g = L.todayGoal([...base, prev, row(R, T, ones, 'challenge')], null, T);
+check('오늘 복습 6-1 통과 → 달성, 오늘 할 레벨은 B4 그대로', g.done && !g.passed && g.level === 'B4' && g.review.join() === R);
+g = L.todayGoal([...base, prev, row(R, T, '00' + ones.slice(2), 'challenge')], null, T);
+check('복습을 풀었지만 통과 못 함 → 아직', !g.done && !g.review.length);
+g = L.todayGoal([...base, prev, row(R, P, ones, 'challenge'), row(R, T, ones, 'challenge')], null, T);
+check('어제 이미 통과한 복습을 다시 풂 → 아직', !g.done && !g.review.length);
+g = L.todayGoal([...base, prev, row(R, P, '00' + ones.slice(2), 'challenge'), row(R, T, ones, 'challenge')], null, T);
+check('어제 못 통과, 오늘 통과 → 달성', g.done && g.review.join() === R);
+
 console.log(fails ? `\n${fails}개 실패` : '\n모두 통과');
 process.exit(fails ? 1 : 0);
