@@ -634,6 +634,7 @@ function nextInTrackFor(track, start, passed) {
  *   - 아니면, 그날 그 레벨을 푼 문제(도전·중도 포기·일찍 통과, 시간 순서로 이어 붙임)의
  *     연속 창(20 또는 10문제) 안에서 가장 많이 맞힌 개수가, 그 레벨을 마지막으로 푼 날보다 1개 이상 많으면 달성.
  *   - 그 레벨을 처음 푸는 날이면 창 크기만큼(20 또는 10문제) 풀면 달성.
+ *   - 복습(6·7구역) 단계를 오늘 처음 통과해도 달성(선생님 요청 2026-12-24). 이미 통과한 복습을 다시 푼 것은 세지 않는다.
  *   창 크기가 다른 날(문제 수를 줄이기 전 예전 긴 판을 푼 날)끼리는 비교하지 않는다.
  *   어느 한쪽 규칙을 바꾸면 다른 쪽도 같이 바꿔야 한다.
  */
@@ -673,14 +674,15 @@ function goalText(level, n, bold) {
   return LEVEL_CONFIGS[level].chalQ >= w.size ? `1판 ${num} 이상 정답` : `이어 푼 ${w.size}문제에서 ${num} 이상 정답`;
 }
 /** 오늘 목표. rows = 이 학생 기록 전부, start = basicStart[번호], today = 'YYYY-MM-DD'
- *  → null(모든 레벨 끝) | { level, size, need, done, passed, first, goal, best, solved, prev, prevDate } */
+ *  → null(모든 레벨 끝) | { level, size, need, done, passed, review, first, goal, best, solved, prev, prevDate }
+ *    review: 오늘 처음 통과한 복습 레벨 이름들(없으면 빈 배열) */
 function todayGoal(rows, start, today, scoreOf) {
   const before = (rows || []).filter(r => r && r.dateKey && r.dateKey < today);
   const passedBefore = computeProgress(before, scoreOf).passed;
   const level = nextInTrackFor(currentTrack(start, passedBefore), start, passedBefore);
   if (!level) return null;
   const w = passWindow(level);
-  const g = { level, size: w.size, need: w.need, passed: false, done: false, first: false, goal: 0, best: 0, solved: 0, prev: null, prevDate: '' };
+  const g = { level, size: w.size, need: w.need, passed: false, done: false, review: [], first: false, goal: 0, best: 0, solved: 0, prev: null, prevDate: '' };
   const hits = hitsByDate(rows, level), now = hits[today];
   if (now) { g.best = now.c; g.solved = now.n; }
   const prevDate = Object.keys(hits).filter(d => d < today && hits[d].s === w.size).sort().pop();
@@ -692,7 +694,10 @@ function todayGoal(rows, start, today, scoreOf) {
     g.first = true; g.goal = w.size;
     g.done = !!now && now.n >= w.size;
   }
-  if (computeProgress(rows, scoreOf).passed[level]) g.passed = g.done = true;   // 오늘 통과 (점수 없는 일찍 통과 포함)
+  const passedNow = computeProgress(rows, scoreOf).passed;
+  if (passedNow[level]) g.passed = g.done = true;   // 오늘 통과 (점수 없는 일찍 통과 포함)
+  g.review = Object.keys(passedNow).filter(lv => LEVEL_CONFIGS[lv].type === 'review' && !passedBefore[lv]);
+  if (g.review.length) g.done = true;               // 오늘 복습 단계를 처음 통과
   return g;
 }
 

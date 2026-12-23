@@ -688,6 +688,7 @@ function goalHTML(next) {
   if (!g) return '';
   const lv = g.level !== next ? `<b>${L.levelName(g.level)}</b> ` : '';
   if (g.passed) return `<div class="goal goal-done">✓ 오늘 목표 달성! <b>${L.levelName(g.level)}</b> 통과</div>`;
+  if (g.review.length) return `<div class="goal goal-done">✓ 오늘 목표 달성! 복습 <b>${g.review.map(L.levelName).join(', ')}</b> 통과</div>`;
   if (g.done) {
     const how = g.first ? '1판 풀었어요' : `${g.prev}개 → ${g.best}개`;
     return `<div class="goal goal-done">✓ 오늘 목표 달성! (${how})</div>
