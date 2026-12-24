@@ -7,7 +7,11 @@ let currentTab = 'comparison';
 let autoOpened = false;          // 반이 하나뿐이면 로그인 직후 한 번만 바로 연다 ('← 내 반'으로 돌아왔을 땐 열지 않음)
 let compareAuto = true;           // 비교 기준일을 '이전 등교일'로 자동 설정 중인가
 
-/* ═══ 라우팅 ═══ */
+/* ═══ 라우팅 ═══
+ * 교사 주소는 /teacher (선생님 선택 2026-12-22). 주소는 편의일 뿐이고, 막는 것은 교사 로그인과 firestore.rules 의 isOwner 다. */
+const atTeacherPath = () => /\/teacher$/.test(location.pathname);
+/** 학생이 쓰는 주소의 경로 — /teacher 에서 만든 학생 링크가 교사 화면으로 가지 않게 뗀다 */
+const studentPath = () => location.pathname.replace(/\/teacher$/, '/');
 function autoRoute() {
   DB.auth.ready().then(u => { u ? showHome() : showLogin(); });
 }
@@ -19,7 +23,7 @@ function showLogin() {
   $('tEmail').focus();
 }
 function exitToStudent() {
-  history.replaceState(null, '', location.pathname);
+  history.replaceState(null, '', studentPath());
   App.showClassEntry();
 }
 
@@ -53,6 +57,7 @@ function resetPassword() {
 }
 
 function logout() {
+  BattleUI.teacherClose();
   DB.auth.signOut().then(() => { currentClass = null; autoOpened = false; showLogin(); });
 }
 
@@ -105,11 +110,12 @@ function openClass(c) {
   $('tClassCode').textContent = c.code;
   $('tCopyMsg').textContent = '';
   switchTab('comparison');
+  BattleUI.teacherResume(c.code);
 }
-function backHome() { BattleUI.teacherClose(); currentClass = null; showHome(); }
+function backHome() { BattleUI.teacherHide(); currentClass = null; showHome(); }
 
 function studentLink(no) {
-  const base = location.origin + location.pathname;
+  const base = location.origin + studentPath();
   return `${base}?class=${currentClass.code}${no ? '&student=' + encodeURIComponent(no) : ''}`;
 }
 
@@ -132,7 +138,7 @@ function switchTab(tab) {
   if (tab === 'basic') loadBasic();
   if (tab === 'today') loadToday();
   if (tab === 'comparison') { initCompareDates(); loadComparison(); }
-  if (tab === 'battle') BattleUI.teacherOpen(currentClass.code); else BattleUI.teacherClose();   // 반 배틀(2026-12-20) — 탭을 떠나면 실시간 듣기를 멈춘다
+  if (tab === 'battle') BattleUI.teacherOpen(currentClass.code); else BattleUI.teacherHide();   // 반 배틀 — 탭을 떠나면 듣기를 멈추되, 진행 중이면 순위 정리까지 뒤에서 마친다
 }
 
 /* ═══ 학생 관리 ═══ */
@@ -765,7 +771,7 @@ function printCards() {
       <div class="card">
         <div class="head"><span class="no">${esc(s.number)}번</span><span class="name">${esc(s.name)}</span></div>
         <img class="qr" src="${qrDataURL(studentLink(s.number))}" alt="QR"/>
-        <div class="url">${location.host}${location.pathname}<br/>반 코드 <b>${currentClass.code}</b> · 내 번호 <b>${esc(s.number)}</b></div>
+        <div class="url">${location.host}${studentPath()}<br/>반 코드 <b>${currentClass.code}</b> · 내 번호 <b>${esc(s.number)}</b></div>
         <div class="pin">${s.pinHash ? '비밀번호는 선생님이 알려주신 것' : '비밀번호 없음'}</div>
       </div>`).join('');
     const html = `<!DOCTYPE html><html lang="ko"><head><meta charset="UTF-8"/>
@@ -800,7 +806,7 @@ function esc(s) {
 }
 
 return {
-  autoRoute, showLogin, exitToStudent, toggleMode, submitAuth, resetPassword, logout,
+  atTeacherPath, autoRoute, showLogin, exitToStudent, toggleMode, submitAuth, resetPassword, logout,
   createClass, backHome, copyLink, switchTab,
   saveStudent, bulkImport, clearRecords, loadRanking, loadComparison, updateCompareHeaders, compareDateChanged, setCompareAuto, saveOffDays, saveBasicStart, saveGame, restartGame, showIsland, loadBasic, loadToday, downloadToday, setGridTrack, printCards
 };
