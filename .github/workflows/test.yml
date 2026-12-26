@@ -1,0 +1,29 @@
+# PR 마다, main 에 합칠 때마다 자동 검사를 돌린다.
+#   - 이 앱의 검사 (tools/test-*.js 전부, 체험 페이지가 index.html 과 맞는지)
+#   - 두 프로그램 대조 검사: 학급 관리 사이트(classcheckprogram)와 같은 기록을 같은 답으로 계산하는지
+name: 자동 검사
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: 학급 관리 사이트 코드 받기 (대조 검사용)
+        uses: actions/checkout@v4
+        with:
+          repository: JiHeeP/classcheckprogram
+          path: .classcheckprogram
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 앱 검사
+        run: node tools/test-all.js
+      - name: 두 프로그램 대조 검사
+        run: node --test test/cross-app.test.js
+        working-directory: .classcheckprogram
+        env:
+          MATHPRACTICE_DIR: ${{ github.workspace }}
