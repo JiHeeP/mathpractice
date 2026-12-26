@@ -316,7 +316,7 @@ students/2   { number: "2", name: "이영희", pinHash: "9f2c..." }
 ### 개인 링크
 
 `https://<프로젝트>.web.app/?student=3` 처럼 열면 그 학생으로 바로 들어갑니다.
-`?view=teacher` 로 열면 교사 로그인 화면으로 바로 갑니다.
+`/teacher` (또는 예전 주소 `?view=teacher`) 로 열면 교사 로그인 화면으로 바로 갑니다.
 
 ---
 

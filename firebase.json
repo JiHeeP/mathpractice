@@ -1,6 +1,7 @@
 {
   "hosting": {
     "public": ".",
+    "rewrites": [{ "source": "/teacher", "destination": "/index.html" }],
     "ignore": [
       "firebase.json",
       "firestore.rules",

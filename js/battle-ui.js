@@ -28,7 +28,7 @@ function stop() {
   if (st.unwatch) { try { st.unwatch(); } catch (e) {} }
   clearTimeout(st.sendTimer); clearTimeout(st.cdTimer); stopEntries();
   Object.assign(st, { code: null, no: null, battle: null, unwatch: null, joined: '', playing: '', ended: '', final: '', score: null, waited: '', cd: '' });
-  pop('');
+  pop(''); notice(null);
 }
 /** 화면 위 팝업 — html 이 비면 닫는다 */
 function pop(html) {
@@ -75,9 +75,24 @@ function countdown(b) {
   st.cdTimer = setTimeout(tick, 1000);
 }
 
+/** 평소 문제를 풀던 학생에게 — 문제를 가리지 않는 한 줄 알림(2026-12-22). 풀던 판을 그만둘지는 학생이 고른다 */
+function notice(b) {
+  let el = $('btNotice');
+  const area = $('practiceArea');
+  if (!b || area.classList.contains('hidden')) { if (el) el.remove(); return; }
+  if (!el) { el = document.createElement('div'); el.id = 'btNotice'; el.className = 'bt-notice'; el.setAttribute('role', 'status'); area.parentNode.insertBefore(el, area); }
+  const html = `<span>⚔️ <b>${b.state === 'open' ? '반 배틀이 열렸어요!' : '반 배틀 하는 중!'}</b> 이 판을 마치고 들어와도 돼요</span>
+    <button type="button" onclick="BattleUI.goNow()">그만하고 배틀 가기</button>`;
+  if (el.dataset.k !== b.id + b.state) { el.dataset.k = b.id + b.state; el.innerHTML = html; }
+}
+/** 풀던 판을 ✕ 와 똑같이 끝내고(푼 기록은 남음) 레벨 화면으로 — 거기서 '참가하기'가 뜬다 */
+function goNow() { notice(null); Session.exit(); }
+
 function studentPaint() {
   const b = st.battle;
   const inProblems = !$('practiceArea').classList.contains('hidden');
+  const canJoin = b && (b.state === 'open' || (b.state === 'running' && Battle.secondsLeft(b) > 3));
+  notice(inProblems && canJoin && st.playing !== b.id && st.dismissed !== b.id + b.state ? b : null);
   if (!b) { if (!st.playing) pop(''); return; }
   // 끝난 배틀 — 내가 한 배틀이면 결과(순위·코인)
   if (b.state === 'done') {
@@ -98,12 +113,12 @@ function studentPaint() {
       pop(`<div class="bt-pop-title">⚔️ 반 배틀 대기실</div><div class="bt-pop-lv">${levelLine(b)}</div>
         ${lobbyHTML()}
         <div class="bt-pop-wait"><span class="bt-dot"></span>선생님이 시작하면 3-2-1 하고 시작해요</div>
-        <ul class="bt-pop-rule"><li>정답 ${Battle.PTS}점 · 틀려도 깎지 않아요</li><li>${Battle.COMBO_EVERY}개 연속 맞히면 +${Battle.COMBO_BONUS}점</li>
+        <ul class="bt-pop-rule"><li>정답 ${Battle.PTS}점 · 틀려도 깎지 않지만 정답을 ${Battle.WRONG_WAIT_SEC}초 보고 넘어가요</li><li>${Battle.COMBO_EVERY}개 연속 맞히면 +${Battle.COMBO_BONUS}점</li>
         <li>끝까지 하면 ${Battle.JOIN_COIN}코인 · 1·2·3위 ${Battle.RANK_COINS.join('/')} · 지난번보다 순위가 오르면 +${Battle.RANKUP_COIN}</li></ul>`);
       return;
     }
     pop(`<div class="bt-pop-title">⚔️ 반 배틀이 열렸어요!</div><div class="bt-pop-lv">${levelLine(b)}</div>
-      <p class="bt-pop-sub">우리 반 모두 같은 문제를 풀어요. 처음부터 끝까지 하면 ${Battle.JOIN_COIN}코인!</p>
+      <p class="bt-pop-sub">우리 반 모두 같은 레벨을 풀어요. 처음부터 끝까지 하면 ${Battle.JOIN_COIN}코인!</p>
       <button type="button" class="big-btn big-go" onclick="BattleUI.join()">참가하기</button>
       <button type="button" class="bt-pop-later" onclick="BattleUI.later()">나중에</button>`);
     return;
@@ -137,7 +152,7 @@ function play() {
   if (!cfg) return;
   st.playing = b.id; st.ended = ''; st.endTs = Date.now() + Battle.secondsLeft(b) * 1000;
   pop('');
-  App.only('practiceArea');
+  App.only('practiceArea'); notice(null);
   const back = () => App.backToLevels();
   if (cfg.engine === 'choice') Quiz.init(b.level, 'battle', cfg, back);
   else if (cfg.engine === 'num') NumInput.init(b.level, 'battle', cfg, back);
@@ -209,9 +224,10 @@ function leave() {
 }
 
 /* ═══ 교사 ═══ */
-const tc = { code: null, battle: null, entries: [], who: {}, unB: null, unE: null, eid: '', tick: null, finishing: false };
+const tc = { code: null, battle: null, entries: [], who: {}, unB: null, unE: null, eid: '', tick: null, finishing: false, nos: [], exclude: [] };
 
 function teacherOpen(code) {
+  if (tc.code === code && tc.tick) { tc.hidden = false; teacherPaint(); return; }   // 뒤에서 돌던 배틀 — 그대로 이어서 보여 준다
   teacherClose();
   tc.code = code;
   // 입은 코스튬도 TV 얼굴에 보이게(2026-12-21) — 게임을 새로 시작하기 전 코스튬은 shopOf 가 걸러 준다
@@ -219,6 +235,11 @@ function teacherOpen(code) {
     tc.who = {};
     (ws || []).forEach(w => { tc.who[String(w.studentNo)] = { nick: Avatar.cleanNick(w.nick), look: Avatar.normalize(w.look), cst: game ? Game.shopOf(w, game).equip : '' }; });
     teacherPaint();
+  }).catch(() => {});
+  // 안 들어온 번호 — 명단에서 번호만 쓴다(이름은 화면에 안 냄). 못 읽으면 그 줄만 안 보인다
+  Promise.all([DB.getStudents(code), DB.getGame(code).catch(() => null)]).then(([l, g]) => {
+    if (tc.code !== code) return;
+    tc.nos = (l || []).map(s => String(s.number)); tc.exclude = ['99'].concat((g && g.exclude) || []); teacherPaint();
   }).catch(() => {});
   watchTeacher(code);
   tc.tick = setInterval(() => { if (tc.battle && tc.battle.state === 'running') { teacherPaint(); maybeFinish(); } }, 1000);
@@ -233,6 +254,7 @@ function watchTeacher(code) {
 }
 function setBattle(b) {
   tc.battle = b;
+  if (tc.hidden && (!b || b.state === 'done')) { teacherClose(); return; }
   if (b && b.id !== tc.eid) {
     if (tc.unE) tc.unE();
     tc.eid = b.id; tc.entries = [];
@@ -241,10 +263,20 @@ function setBattle(b) {
   }
   teacherPaint();
 }
+/** 다른 탭·반 목록으로 갈 때 — 배틀이 진행 중이면 듣기를 남겨 두고 정리까지 마친 뒤 닫는다(2026-12-22, 학생이 '순위를 정리하고 있어요'에서 멈추던 문제) */
+function teacherHide() {
+  if (!tc.battle || tc.battle.state !== 'running') { teacherClose(); return; }
+  tc.hidden = true; tc.full = false; teacherPaint();
+}
+/** 반을 열 때 — 새로고침 등으로 정리 못 한 배틀이 있으면 뒤에서 이어 정리한다 */
+function teacherResume(code) {
+  if (tc.code === code) return;
+  DB.getBattle(code).then(b => { if (b && b.state === 'running' && !tc.code) { teacherOpen(code); tc.hidden = true; } }).catch(() => {});
+}
 function teacherClose() {
   const tv = $('btTV'); if (tv) tv.remove(); tc.full = false;
   if (tc.unB) tc.unB(); if (tc.unE) tc.unE(); clearInterval(tc.tick);
-  Object.assign(tc, { code: null, battle: null, entries: [], unB: null, unE: null, eid: '', tick: null, finishing: false, err: '' });
+  Object.assign(tc, { code: null, battle: null, entries: [], unB: null, unE: null, eid: '', tick: null, finishing: false, err: '', hidden: false, nos: [], exclude: [] });
 }
 /** 시간이 끝나고 FINAL_WAIT_MS 가 지나면 정리(순위·보상·코인) */
 function maybeFinish() {
@@ -252,19 +284,37 @@ function maybeFinish() {
   if (!b || b.state !== 'running' || tc.finishing) return;
   if (Date.now() < Number(b.endTs) + Battle.FINAL_WAIT_MS) return;
   tc.finishing = true;
-  DB.finishBattle(tc.code).catch(e => alert('배틀 정리 실패: ' + (e.message || e))).finally(() => { tc.finishing = false; });
+  DB.finishBattle(tc.code).then(() => { tc.finishing = false; })
+    .catch(e => { failed('순위를 정리하지 못했어요. 5초 뒤 다시 해요')(e); setTimeout(() => { tc.finishing = false; }, 5000); });
 }
 function nameHTML(no) {
   const w = tc.who[no] || {};
   return `<span class="bt-face">${w.look ? Avatar.img(w.look, 'av-face', w.cst) : '🙂'}</span><span class="bt-no">${esc(no)}번</span>${w.nick ? `<span class="bt-nick">${esc(w.nick)}</span>` : ''}`;
 }
-function boardHTML(entries, rw) {
+/** TV '크게 보기'의 전체 순위 — 두 줄로 나눠 한 화면에 다 들어오게(2026-12-22, 17명이 화면 밖으로 잘리던 문제). 줄 높이는 화면에 맞춰 나뉜다 */
+function gridHTML(list, rw) {
+  const two = list.length > 8, rows = two ? Math.ceil(list.length / 2) : list.length;
+  return `<div class="bt-grid${two ? ' two' : ''}" style="--rows:${rows}">${list.map(e => {
+    const r = rw && rw[e.no];
+    return `<div class="bt-gr${e.rank && e.rank <= 3 ? ' top' : ''}"><span class="bt-rk">${e.rank || '-'}</span><span class="bt-who">${nameHTML(e.no)}</span>
+      <span class="bt-sc">${e.score}</span><span class="bt-cr">${e.correct}개</span>${rw ? `<span class="bt-rw">${r ? (r.up ? '📈 ' : '') + (r.total ? '+' + r.total : '') : ''}</span>` : ''}</div>`;
+  }).join('')}</div>`;
+}
+/** 안 들어온 번호 한 줄 — TV 크게 보기에는 넣지 않는다(교사 화면에서만) */
+function missingHTML() {
+  if (!tc.nos.length) return '';
+  const miss = Battle.missing(tc.nos, tc.entries, tc.exclude);
+  return miss.length ? `<div class="bt-miss"><b>아직 안 들어온 번호 ${miss.length}명</b>${miss.map(n => `<span>${esc(n)}</span>`).join('')}</div>`
+    : '<div class="bt-miss bt-all">✓ 모두 들어왔어요</div>';
+}
+function boardHTML(entries, rw, big) {
   const list = Battle.rankList(entries);
   if (!list.length) return '<div class="bt-empty">아직 참가한 학생이 없어요</div>';
   const top = list.filter(e => e.rank >= 1 && e.rank <= 3);
   const podium = top.length ? `<div class="bt-podium">${top.map(e => `<div class="bt-pod bt-pod-${e.rank}">
       <div class="bt-pod-medal">${MEDAL[e.rank - 1]}</div><div class="bt-pod-who">${nameHTML(e.no)}</div>
       <div class="bt-pod-score">${e.score}<small>점</small></div>${rw && rw[e.no] && rw[e.no].total ? `<div class="bt-pod-coin">🪙 +${rw[e.no].total}</div>` : ''}</div>`).join('')}</div>` : '';
+  if (big) return podium + gridHTML(list, rw);
   const rows = list.map(e => {
     const r = rw && rw[e.no];
     return `<tr class="${e.rank && e.rank <= 3 ? 'bt-row-top' : ''}"><td class="bt-rk">${e.rank || '-'}</td><td class="bt-who">${nameHTML(e.no)}</td>
@@ -289,16 +339,23 @@ function teacherPaint() {
       <label>시간 <select id="btMin" onchange="BattleUI.pick(null, this.value)">${Battle.MINUTES.map(m => `<option value="${m}"${m === pickMin ? ' selected' : ''}>${m}분</option>`).join('')}</select></label>
       <button type="button" class="bt-btn bt-go" onclick="BattleUI.open()">⚔️ 배틀 열기</button></div>
     <p class="bt-help">열면 학생 화면에 '참가하기'가 떠요. 모두 들어오면 '시작'을 누르세요. 코인: 끝까지 ${Battle.JOIN_COIN} · 1·2·3위 ${Battle.RANK_COINS.join('/')} · 지난번보다 순위 오르면 +${Battle.RANKUP_COIN}. 배틀 판은 통과·오늘 목표에 들어가지 않아요.</p>`;
-  if (!b || b.state !== 'running') { tc.full = false; const tv = $('btTV'); if (tv) tv.remove(); }
+  // TV 는 진행 중과 끝난 뒤 시상 화면에서만 — 끝나도 선생님이 '닫기'를 누를 때까지 그대로 둔다(2026-12-22)
+  if (!b || b.state === 'open' || b.canceled) tc.full = false;
+  let tv = $('btTV');
+  if (tc.full && !tv) { tv = document.createElement('div'); tv.id = 'btTV'; document.body.appendChild(tv); }
+  if (!tc.full && tv) { tv.remove(); tv = null; }
   if (!b || b.state === 'done') {
-    const last = b && !b.canceled ? `<div class="bt-last"><div class="bt-h">지난 배틀 결과 · ${levelLine(b)}${b.coins ? '' : ' · <span class="t-no">게임이 꺼져 있어 코인은 안 줬어요</span>'}</div>${boardHTML(tc.entries, b.rewards)}</div>` : '';
+    const last = b && !b.canceled ? `<div class="bt-last"><div class="bt-h">지난 배틀 결과 · ${levelLine(b)}${b.coins ? '' : ' · <span class="t-no">게임이 꺼져 있어 코인은 안 줬어요</span>'}
+      <button type="button" class="bt-btn bt-ghost bt-last-full" onclick="BattleUI.full()">크게 보기</button></div>${boardHTML(tc.entries, b.rewards)}</div>` : '';
     el.innerHTML = form + last;
+    if (tv) tv.innerHTML = `<div class="bt-tv bt-full bt-award"><div class="bt-tv-head"><b>🏆 반 배틀 결과</b><span>${levelLine(b)}</span><span class="flex-1"></span>
+      <button type="button" class="bt-btn bt-ghost" onclick="BattleUI.full()">닫기</button></div>${boardHTML(tc.entries, b.coins ? b.rewards : null, true)}</div>`;
     return;
   }
   if (b.state === 'open') {
     const list = tc.entries.map(e => `<span class="bt-chip">${nameHTML(e.studentNo)}</span>`).join('') || '<span class="bt-empty">아직 아무도 안 들어왔어요</span>';
     el.innerHTML = `<div class="bt-h">⚔️ 대기실 · ${levelLine(b)}</div>
-      <div class="bt-big-n">${tc.entries.length}<small>명 들어옴</small></div><div class="bt-chips">${list}</div>
+      <div class="bt-big-n">${tc.entries.length}<small>명 들어옴</small></div><div class="bt-chips">${list}</div>${missingHTML()}
       <div class="bt-actions"><button type="button" class="bt-btn bt-go" onclick="BattleUI.start()">▶ 시작</button>
       <button type="button" class="bt-btn bt-ghost" onclick="BattleUI.cancel()">열기 취소</button></div>`;
     return;
@@ -306,9 +363,6 @@ function teacherPaint() {
   const left = Battle.secondsLeft(b);
   const ending = left <= 0;
   // '크게 보기'는 화면 틀(app-shell) 밖 body 에 붙인다(틀의 흐림 효과 때문에 안에서는 화면 전체를 덮지 못함)
-  let tv = $('btTV');
-  if (tc.full && !tv) { tv = document.createElement('div'); tv.id = 'btTV'; document.body.appendChild(tv); }
-  if (!tc.full && tv) { tv.remove(); tv = null; }
   const host = tc.full ? tv : el;
   if (tc.full) el.innerHTML = '<div class="bt-empty">TV 화면으로 크게 보는 중이에요</div>';
   host.innerHTML = `<div class="bt-tv${tc.full ? ' bt-full' : ''}">
@@ -316,7 +370,8 @@ function teacherPaint() {
       <span class="bt-tv-clock${left <= 30 ? ' bt-hurry' : ''}">${ending ? '정리 중…' : mmss(left)}</span>
       <button type="button" class="bt-btn bt-ghost" onclick="BattleUI.full()">${tc.full ? '작게' : '크게 보기'}</button>
       ${ending ? '' : '<button type="button" class="bt-btn bt-ghost" onclick="BattleUI.endNow()">지금 끝내기</button>'}</div>
-    ${boardHTML(tc.entries, null)}</div>`;
+    ${boardHTML(tc.entries, null, tc.full)}</div>`;
+  if (!tc.full) host.innerHTML = errBox + host.innerHTML + missingHTML();
 }
 function pick(lv, m) { if (lv) pickLv = lv; if (m) pickMin = Battle.cleanMinutes(m); }
 function open() {
@@ -333,5 +388,5 @@ function endNow() { if (confirm('지금 배틀을 끝낼까요?')) DB.endBattleN
 function full() { tc.full = !tc.full; teacherPaint(); }
 
 window.BattleUI = { studentWatch, stop, refresh: () => { if (st.code) studentPaint(); }, join, later, play, secondsLeft, onAnswer, timeUp, endHTML, closeFinal, leave,
-                    teacherOpen, teacherClose, pick, open, start, cancel, endNow, full };
+                    goNow, teacherOpen, teacherHide, teacherResume, teacherClose, pick, open, start, cancel, endNow, full };
 })();

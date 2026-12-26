@@ -170,6 +170,7 @@ function penalize(sec) {
 /** 오답 뒤 '다음' 버튼 — 학생이 정답을 보고 눌러야 넘어간다(뮤즈 M-01 · 제미나이 G-11, 2026-12-18). Enter 로도 누른다 */
 function waitNext(fbEl, go, label) {
   if (!fbEl) { go(); return; }
+  if (isBattle()) return battleWait(fbEl, go);
   const b = document.createElement('button');
   b.type = 'button'; b.className = 'fb-next btn-main'; b.textContent = label || '다음 ▶';
   let used = false;
@@ -178,13 +179,27 @@ function waitNext(fbEl, go, label) {
   b.onclick = run;
   fbEl.appendChild(b);
   document.addEventListener('keydown', key, true);
-  // 반 배틀은 정답을 1.5초 보여 주고 저절로 다음 문제(게임 느낌 B, 2026-12-21). 평소 도전은 '다음' 버튼 그대로
-  if (isBattle()) setTimeout(() => { if (document.body.contains(b)) run(); }, 1500);
   setTimeout(() => {
     try { b.focus({ preventScroll: true }); } catch (e) {}
     // 크롬북 768 높이에서 오답 뒤 버튼이 화면 밖으로 밀리던 문제(2026-12-21) — 버튼 줄이 보이게만 살짝 내린다
     try { fbEl.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {}
   }, 0);
+}
+
+/** 반 배틀 오답 — 정답을 4초 보여 주고 저절로 다음 문제. 찍고 빨리 넘기지 못하게 '다음' 버튼은 없다(2026-12-22) */
+function battleWait(fbEl, go) {
+  let left = window.Battle ? Battle.WRONG_WAIT_SEC : 4;
+  const w = document.createElement('div');
+  w.className = 'bt-wrongwait';
+  const paint = () => { w.textContent = `정답을 살펴봐요 · ${left}초 뒤 다음 문제`; };
+  paint(); fbEl.appendChild(w);
+  const tick = () => {
+    if (!document.body.contains(w)) return;   // 시간이 끝났거나 나갔으면 그만
+    if (--left <= 0) { go(); return; }
+    paint(); setTimeout(tick, 1000);
+  };
+  setTimeout(tick, 1000);
+  setTimeout(() => { try { fbEl.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {} }, 0);
 }
 
 function problemDone(ok) {

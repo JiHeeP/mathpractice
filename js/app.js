@@ -32,7 +32,8 @@ function only(...ids) {
   $('appHeader').classList.toggle('hidden', ids.includes('practiceArea'));
   islBackdrop(ids.includes('practiceArea') || ids.includes('modeSelection') || ids.includes('shopScreen'));
   if (ids.includes('levelSelection') && state.studentNo) Update.check();
-  if (ids.includes('levelSelection') && window.BattleUI) BattleUI.refresh();
+  if (window.BattleUI && (ids.includes('levelSelection') || ids.includes('practiceArea'))) BattleUI.refresh();
+  if (!ids.includes('practiceArea') && $('btNotice')) $('btNotice').remove();
 }
 
 /* ═══ 새 버전 자동 반영 ═══
@@ -102,7 +103,8 @@ function boot() {
   DB.startBackgroundSync();   // 지난번에 풀다 끊긴 기록 · 못 보낸 기록을 다시 올린다
 
   const params = new URLSearchParams(location.search);
-  if (params.get('view') === 'teacher') { Teacher.autoRoute(); return; }
+  // 교사 주소 /teacher (vercel.json rewrites). 예전 ?view=teacher 도 그대로 된다
+  if (params.get('view') === 'teacher' || Teacher.atTeacherPath()) { Teacher.autoRoute(); return; }
   Update.start();
   const resume = Update.takeResume();
   if (resume) { resumeNo = resume.n; enterClass(resume.c, resume.n, true); return; }

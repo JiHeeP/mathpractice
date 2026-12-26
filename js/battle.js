@@ -6,6 +6,8 @@
  *   - 코인: 처음부터 끝까지 참가 5 · 1·2·3위 50/40/30 · 지난번 배틀보다 순위가 오르면 +20.
  *   - 배틀 판은 통과·오늘 목표·레벨 진도·보스 데미지에 들어가지 않는다(기록 results 에 저장하지 않음).
  *
+ *   - 틀리면 정답을 4초 보고 넘어간다. '같은 문제'는 레벨이 같다는 뜻이고 숫자는 기기마다 다르다(2026-12-22).
+ *
  * 점수(클로드 초안, 선생님께 알림): 정답 100점 · 오답 0점(깎지 않음) · 3연속 정답마다 +20.
  * 순위: 점수가 같으면 같은 등수(1, 1, 3…). 0점은 등수·보상 없음.
  * 코인은 교사 화면이 배틀을 끝낼 때 게임 설정의 칭찬·조정 목록(game/state.adj)에 k:'battle' 로 더한다
@@ -18,6 +20,7 @@ const MINUTES = [3, 4, 5, 7], DEFAULT_MIN = 4;
 const FINAL_WAIT_MS = 8000;   // 시간이 끝난 뒤 학생 기기의 마지막 점수가 올라올 때까지 기다리는 시간
 const SEND_EVERY_MS = 2000;   // 학생 점수를 서버에 보내는 간격(무료 요금제 읽기·쓰기 아끼기)
 const MAX_SCORE = 50000;
+const WRONG_WAIT_SEC = 4;       // 틀리면 정답을 보며 기다리는 시간 — 4개 중 고르는 레벨에서 찍기가 풀기보다 유리하지 않게(선생님 선택 2026-12-22)
 
 /** 한 문제를 푼 뒤 점수 — st = { score, correct, wrong, streak } (원본은 그대로) */
 function answer(st, ok) {
@@ -81,6 +84,12 @@ function rewardText(r) {
   return parts.join(' · ');
 }
 
+/** 아직 안 들어온 번호 — 명단 번호에서 참가한 번호와 게임에서 뺀 번호(18·99 등)를 뺀다 */
+function missing(numbers, entries, exclude) {
+  const out = new Set([...(entries || []).map(e => String(e.studentNo)), ...(exclude || []).map(String)]);
+  return (numbers || []).map(String).filter(n => !out.has(n));
+}
+
 /** 교사가 고른 시간(분) 확인 */
 function cleanMinutes(m) { const n = Number(m); return MINUTES.includes(n) ? n : DEFAULT_MIN; }
 
@@ -92,6 +101,6 @@ function secondsLeft(battle, now) {
   return Math.max(0, Math.min(len, left));
 }
 
-window.Battle = { PTS, COMBO_EVERY, COMBO_BONUS, JOIN_COIN, RANK_COINS, RANKUP_COIN, MINUTES, DEFAULT_MIN, FINAL_WAIT_MS, SEND_EVERY_MS, MAX_SCORE,
-                  answer, rankList, fullJoin, rewards, ranksOf, rewardText, cleanMinutes, secondsLeft };
+window.Battle = { PTS, COMBO_EVERY, COMBO_BONUS, JOIN_COIN, RANK_COINS, RANKUP_COIN, MINUTES, DEFAULT_MIN, FINAL_WAIT_MS, SEND_EVERY_MS, MAX_SCORE, WRONG_WAIT_SEC,
+                  answer, rankList, fullJoin, rewards, ranksOf, rewardText, missing, cleanMinutes, secondsLeft };
 })();
