@@ -164,6 +164,26 @@ const STONE = { now: 'stone_now', done: 'stone_done', skip: 'stone_done', open: 
 // 물길 옆 꽃밭 장식 — 빈 풀밭을 찾아 앞에서부터 놓는다: [그림, 너비]
 const FLOWERS = [['isl_sakura', 108], ['isl_prop_fountain', 108], ['isl_prop_swing', 100], ['isl_sakura', 88], ['isl_prop_lamp', 92], ['isl_prop_post', 84], ['isl_sakura', 96]];
 
+/* 구역마다 다른 땅(2027-01-01, 뮤즈·피클 사례 조사에서) — ground 땅 색(풀밭 그림의 밝기는 그대로 두고 색만 입힌다, 없으면 봄 풀밭) · veil 그 위에 덮는 얇은 색
+ * · bank [그늘, 둑, 둑 무늬, 모래] · water [깊은 물, 얕은 물] · dots 땅에 흩뿌리는 작은 그림 색 · kind 그 모양 · night 밤 */
+const LAND = {
+  basic:   { bank: ['#6f9d20', '#c9a36a', '#a88958', '#eadfae'], water: ['#2f9fd6', '#58c6ec'], kind: 'flower', dots: ['#ffffff', '#ffe27a'] },
+  frac:    { ground: '#5fc46a', bank: ['#2f8a4a', '#e7a9bf', '#c97f9b', '#ffe6ee'], water: ['#25a9b8', '#62d9dc'], kind: 'flower', dots: ['#ff9ec4', '#ffffff', '#ffd1e3'] },
+  fmul:    { ground: '#8fc7f2', bank: ['#5b93c9', '#ffffff', '#cfe2f5', '#eef7ff'], water: ['#5b8df0', '#8fc0ff'], kind: 'puff', dots: ['#ffffff', '#f3f9ff'] },
+  dmul:    { ground: '#f0c987', veil: 'rgba(255,236,190,.5)', bank: ['#c9975a', '#fff3d6', '#dfc08a', '#fffaf0'], water: ['#1298c9', '#3fd0e0'], kind: 'star', dots: ['#ff8f6b', '#ffffff', '#ffc2a8'] },
+  area:    { ground: '#b9a2ea', bank: ['#7a62b8', '#d8d4e6', '#a9a2c4', '#f3f0fb'], water: ['#4a7fe0', '#86b4ff'], kind: 'flower', dots: ['#ffffff', '#ffe27a', '#8d6ae0'] },
+  review:  { ground: '#4f9a5a', bank: ['#2b6238', '#a9794a', '#7d5630', '#e2c79a'], water: ['#1f8fb0', '#4fc3d0'], kind: 'flower', dots: ['#ffb84d', '#fff3d0'] },
+  review2: { ground: '#4a4f9e', veil: 'rgba(24,26,92,.62)', bank: ['#23265c', '#8a7bd0', '#6355ab', '#cfc4ff'], water: ['#3a56c8', '#6f8cf2'], kind: 'glow', dots: ['#ffe98a', '#fff7cf'], night: true }
+};
+/** 작은 꽃·불가사리·구름·반딧불 하나 (svg 조각) */
+function bitSVG(kind, x, y, r, c) {
+  const at = `transform="translate(${x.toFixed(0)} ${y.toFixed(0)})"`;
+  if (kind === 'puff') return `<g ${at} fill="${c}" opacity=".8"><ellipse rx="${r * 2.4}" ry="${r}"/><circle cx="${-r * .6}" cy="${-r * .7}" r="${r}"/><circle cx="${r * .8}" cy="${-r * .5}" r="${r * .8}"/></g>`;
+  if (kind === 'glow') return `<g ${at} fill="${c}"><circle r="${r * 1.9}" opacity=".22"/><circle r="${r * .6}"/></g>`;
+  if (kind === 'star') return `<path ${at} style="fill:${c}" d="${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(i => { const a = i * Math.PI / 5 + x, q = i % 2 ? r * .5 : r * 1.3; return `${i ? 'L' : 'M'}${(Math.cos(a) * q).toFixed(1)} ${(Math.sin(a) * q).toFixed(1)}`; }).join('')}Z"/>`;
+  return `<g ${at}>${[0, 1, 2, 3, 4].map(i => `<circle cx="${(Math.cos(i * 1.257) * r * .8).toFixed(1)}" cy="${(Math.sin(i * 1.257) * r * .8).toFixed(1)}" r="${(r * .62).toFixed(1)}" fill="${c}"/>`).join('')}<circle r="${(r * .5).toFixed(1)}" fill="#ffc933"/></g>`;
+}
+
 function renderStones(ctx, home, track) {
   const { state } = ctx, Lv = L();
   const tr = Lv.TRACKS[track], zone = Island.zoneOf(track), next = ctx.todayLevels()[0] || null;
@@ -218,15 +238,17 @@ function renderStones(ctx, home, track) {
     const W = board.clientWidth, H = board.clientHeight;
     if (!W || !H) return;
     const wide = W >= 700, { d, size, dir, bw, lanes } = roadLayout(lvs.length, W, H, wide), k = Math.max(W / 1366, H / 641);
-    board.className = `road-board${wide ? '' : ' tall'}`;
+    const land = LAND[track] || LAND.basic;
+    board.className = `road-board${wide ? '' : ' tall'}${land.night ? ' night' : ''}`;
+    board.style.backgroundColor = land.ground || ''; board.style.backgroundBlendMode = land.ground ? 'normal, luminosity' : '';
     board.style.setProperty('--st', size + 'px');
     // 풀밭 바탕 = 봄 섬 그림의 풀밭 부분만 크게
-    board.style.backgroundImage = `url("${Island.BG.src}")`;
+    board.style.backgroundImage = `linear-gradient(${land.veil || 'transparent'}, ${land.veil || 'transparent'}), url("${Island.BG.src}")`;
     board.style.backgroundSize = `${2700 * k}px auto`;
     board.style.backgroundPosition = `${(W - 1366 * k) / 2 - 700 * k}px ${(H - 641 * k) / 2 - 900 * k}px`;
     const layer = (c, w, more) => `<path d="${d}" stroke="${c}" stroke-width="${(size * w).toFixed(0)}" ${more || ''}/>`;
     board.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true">
-      ${layer('#6f9d20', 1.13, 'stroke-opacity=".55" transform="translate(0 9)"')}${layer('#c9a36a', 1.04)}${layer('#a88958', 1.04, 'stroke-dasharray="3 30" stroke-linecap="butt"')}${layer('#eadfae', .89)}${layer('#2f9fd6', .78)}${layer('#58c6ec', .6)}
+      <g class="road-bits"></g>${layer(land.bank[0], 1.13, 'stroke-opacity=".55" transform="translate(0 9)"')}${layer(land.bank[1], 1.04)}${layer(land.bank[2], 1.04, 'stroke-dasharray="3 30" stroke-linecap="butt"')}${layer(land.bank[3], .89)}${layer(land.water[0], .78)}${layer(land.water[1], .6)}
       <path d="${d}" class="road-mid"/></svg>`;
     const mid = board.querySelector('.road-mid'), len = mid.getTotalLength(), s0 = wide ? (lanes === 1 ? 235 : 155) : 92, s1 = len - size * .75;
     let html = '';
@@ -237,6 +259,11 @@ function renderStones(ctx, home, track) {
       const t = (i + .5) / n * len, p = mid.getPointAtLength(t), e = mid.getPointAtLength(Math.min(len, t + 4)), a = Math.atan2(e.y - p.y, e.x - p.x) * 180 / Math.PI;
       html += `<i class="road-glint" style="left:${p.x.toFixed(0)}px;top:${p.y.toFixed(0)}px;transform:rotate(${a.toFixed(0)}deg) translateY(${(i % 2 ? .22 : -.24) * size}px);animation-delay:${-i * .45}s"></i>`;
     }
+    // 땅에 흩뿌린 작은 그림
+    let sd = 11; const rn = () => (sd = sd * 16807 % 2147483647) / 2147483647, pick = a => a[Math.floor(rn() * a.length)];
+    let bits = '';
+    for (let i = 0, n = Math.round(W * H / 11000); i < n; i++) bits += bitSVG(land.kind, rn() * W, 60 + rn() * (H - 60), (3.5 + rn() * 3) * (wide ? 1 : .8), pick(land.dots));
+    board.querySelector('.road-bits').innerHTML = bits;
     const signs = [];
     let prevY = 0;
     lvs.forEach((lv, i) => {
