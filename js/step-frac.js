@@ -584,6 +584,13 @@ function onProbDone() {
   const done = Session.problemDone(probOK);
   if (done) {
     document.getElementById('stepQArea').innerHTML = Session.finishHTML() + summaryHTML();
+    // 넓은 화면은 결과가 화면에 꽉 차므로 단계별 시간표를 왼쪽 칸 안에 접어 둔다(좁은 화면은 결과 아래 그대로)
+    const qa = document.getElementById('stepQArea'), left = qa.querySelector('.res-left'), tt = qa.querySelector(':scope > .tt');
+    if (left && tt && window.matchMedia('(min-width:1024px)').matches) {
+      const d = document.createElement('details');
+      d.className = 'wr-box tt-box'; d.innerHTML = '<summary>⏱ 단계별 걸린 시간 보기</summary>';
+      d.appendChild(tt); left.appendChild(d);
+    }
     Session.saveResult();
     return;
   }

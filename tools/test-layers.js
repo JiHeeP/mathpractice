@@ -124,5 +124,12 @@ console.log('데이터 계층 조합 (db.js + db-game.js + db-battle.js)');
   check('DB.isLocal() 로컬 모드 정상 초기화', D.isLocal() === true && D.mode === 'local');
 }
 
+console.log('연습장 화면 멈춤 방지 (js/scratch.js)');
+{
+  // setWide 는 class 변화를 지켜보는 MutationObserver 안에서 불린다. classList.remove/add 는 바뀐 것이 없어도 알림을 내서 끝없이 돈다
+  const body = (read('js/scratch.js').match(/function setWide\(on\) \{[^\n]*/) || [''])[0];
+  check('setWide 는 classList.toggle 만 쓴다', /classList\.toggle/.test(body) && !/classList\.(remove|add)\(/.test(body));
+}
+
 console.log(fails ? `\n✘ ${fails}개 실패` : '\n✔ 모두 통과');
 process.exit(fails ? 1 : 0);

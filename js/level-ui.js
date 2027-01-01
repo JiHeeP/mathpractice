@@ -148,11 +148,13 @@ function renderLevelList(ctx) {
 
 /** 4지선다·숫자입력 레벨은 문제 하나를 만들어 정답과 함께 보여 준다. 과정형은 풀이 순서를 안내 */
 function exampleHTML(lv, cfg) {
-  if (cfg.engine === 'step') {
-    const flow = lv === 'L9-2' ? ['최소공배수', '첫째 분수 통분', '둘째 분수 통분']
-      : lv === 'L9-1' ? ['몫·나머지 / 분자', '분수 고치기']
-      : lv === 'L14' || lv === 'L15' ? ['가분수로', '통분', '계산', '약분·답']
-      : ['통분', '계산', '약분·답'];
+  if (cfg.engine === 'frac') {
+    const op = cfg.op || '';
+    const flow = op === 'common-steps' ? ['최소공배수', '첫째 분수 통분', '둘째 분수 통분']
+      : /^diff-/.test(op) ? ['통분', '계산', '약분·답']
+      : /^mixed-(add|sub)$/.test(op) ? ['가분수로', '통분', '계산', '약분·답']
+      : null;                                         // 곱셈 과정형은 레벨마다 순서가 달라 안내하지 않는다
+    if (!flow) return '';
     return `<div class="ex-box ex-steps"><span class="ex-lbl">풀이 순서</span>
       <div class="ex-flow">${flow.map(s => `<span class="ex-step">${s}</span>`).join('<span class="ex-arr">➜</span>')}</div>
       <div class="ex-ans">단계마다 한 칸씩 채워 풀어요</div></div>`;

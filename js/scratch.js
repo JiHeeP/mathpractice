@@ -78,7 +78,8 @@ const Scratch = (() => {
   }
 
   /* 연습장을 옆에 두려고 넓은 화면에서는 앱 틀을 넓힌다. 풀이 화면을 떠나면 원래대로 */
-  function setWide(on) { document.body.classList.toggle('num-wide', on); if (!on) document.body.classList.remove('scratch-flip'); }
+  function setWide(on) { document.body.classList.toggle('num-wide', on); if (!on) document.body.classList.toggle('scratch-flip', false); }
+  // 주의: classList.remove 는 클래스가 없어도 class 속성을 다시 써서 아래 MutationObserver 가 끝없이 돈다(화면 멈춤) → toggle(…, false) 만 쓴다
   new MutationObserver(() => {
     const area = document.getElementById('practiceArea');
     if (area && (area.classList.contains('hidden') || !document.getElementById('scratchCanvas'))) setWide(false);
