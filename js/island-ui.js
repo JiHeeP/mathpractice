@@ -1,4 +1,4 @@
-/* island-ui.js — 하늘섬 첫 화면 · 섬 배경 · 구불길 SVG 징검다리 팝업 · 보스 체력 띠
+/* island-ui.js — 하늘섬 첫 화면 · 섬 배경 · 꽃밭 물길 징검다리 · 보스 체력 띠
  * 섬 구역/해금 계산은 island.js, 보스 계산은 game.js, 캐릭터 합성 그림은 figure-ui.js.
  */
 (() => {
@@ -134,37 +134,35 @@ function renderHome(ctx) {
   return home;
 }
 
-/* ── 구불길 징검다리 SVG 경로 계산 ── */
-function roadLanes(n, wide) { return wide ? (n <= 6 ? 1 : n <= 12 ? 2 : 3) : (n <= 4 ? 1 : n <= 10 ? 2 : n <= 16 ? 3 : 4); }
+/* ── 꽃밭 물길 징검다리 (선생님 결정 2027-01-01, 징검다리 B안) ── */
+/** 물길 줄 수 — 크롬북은 1~3줄, 세로 화면은 한 줄에 돌 4개쯤 */
+function roadLanes(n, wide) { return wide ? (n <= 6 ? 1 : n <= 12 ? 2 : 3) : Math.max(2, Math.ceil(n / 4)); }
 
+/** 물길 모양: { d 경로, size 돌 너비, dir 마지막 줄 방향(1 오른쪽, -1 왼쪽), bw 끝 건물 너비, lanes 줄 수 }. 위쪽 이름표·아래쪽 시작 버튼 자리는 비워 둔다 */
 function roadLayout(n, W, H, wide) {
-  const lanes = roadLanes(n, wide);
-  const A = wide ? W : H, B = wide ? H : W;
-  const endPad = lanes === 1 ? 70 : Math.min(130, A * .14), turn = endPad * .75;
-  const sidePad = lanes === 1 ? B / 2 : Math.min(wide ? 88 : 60, B * (wide ? .26 : .16));
-  const gap = lanes === 1 ? 0 : (B - 2 * sidePad) / (lanes - 1);
-  const P = (a, b) => wide ? `${a.toFixed(1)} ${b.toFixed(1)}` : `${b.toFixed(1)} ${a.toFixed(1)}`;
-  let d = '';
+  const lanes = roadLanes(n, wide), dir = lanes % 2 ? 1 : -1;
+  const top = wide ? 205 : 190, bottom = H - (lanes === 1 ? H * .42 : wide ? (lanes === 2 ? 200 : 112) : 190);
+  const gap = lanes > 1 ? (bottom - top) / (lanes - 1) : 0, pad = wide ? 125 : 62, turn = pad * (wide ? .8 : .45);
+  const size = wide ? (lanes === 1 ? 122 * Math.min(1, W / 1366) : 92 * Math.min(1, W / 1200)) : Math.min(66, gap * .66), bw = size * (wide ? 2.35 : 1.7), q = v => v.toFixed(1);
+  let d = `M-40 ${q(lanes === 1 ? bottom : top + 8)}`;
   for (let r = 0; r < lanes; r++) {
-    const y = lanes === 1 ? B / 2 : sidePad + r * gap, fwd = r % 2 === 0;
-    const a0 = fwd ? endPad : A - endPad, a1 = fwd ? A - endPad : endPad;
-    const ext = wide ? 40 : 18;
-    if (r === 0) d += `M${P(a0 - (fwd ? ext : -ext), y)} L${P(a0, y)}`;
-    if (lanes === 1) {
-      const k = Math.max(2, Math.round((A - 2 * endPad) / 220)), amp = Math.min(60, B * .22);
-      for (let i = 0; i < k; i++) {
-        const p = a0 + (a1 - a0) * i / k, q = a0 + (a1 - a0) * (i + 1) / k, w = (i % 2 ? 1 : -1) * amp;
-        d += ` C${P(p + (q - p) * .35, y + w)} ${P(p + (q - p) * .65, y + w)} ${P(q, y)}`;
-      }
-    } else {
-      const w = Math.min(22, gap * .12);
-      d += ` C${P(a0 + (a1 - a0) * .3, y - w)} ${P(a0 + (a1 - a0) * .7, y + w)} ${P(a1, y)}`;
+    const fwd = r % 2 === 0, y = lanes === 1 ? bottom : top + r * gap, x0 = fwd ? pad : W - pad;
+    let x1 = fwd ? W - pad : pad;
+    if (r === lanes - 1) x1 = lanes === 1 ? W - bw * .95 : fwd ? (wide ? W - 430 - bw * .92 : W * .66) : W * (wide ? .2 : .34);   // 끝에는 구역 건물이 선다
+    const k = lanes === 1 ? 3 : wide ? 2 : 1, amp = lanes === 1 ? 62 : Math.min(26, gap * .15);
+    if (r === 0) d += ` L${q(x0 - 30)} ${q(y)}`;
+    for (let i = 0; i < k; i++) {
+      const a = x0 + (x1 - x0) * i / k, b = x0 + (x1 - x0) * (i + 1) / k, w = (i % 2 ? 1 : -1) * amp;
+      d += ` ${r === 0 && i === 0 ? `L${q(a)} ${q(y)} ` : ''}C${q(a + (b - a) * .35)} ${q(y + w)} ${q(a + (b - a) * .65)} ${q(y + w)} ${q(b)} ${q(y)}`;
     }
-    if (r < lanes - 1) { const t = fwd ? turn : -turn; d += ` C${P(a1 + t, y)} ${P(a1 + t, y + gap)} ${P(a1, y + gap)}`; }
-    else d += ` L${P(a1 + (fwd ? ext : -ext), y)}`;
+    if (r < lanes - 1) { const t = fwd ? turn : -turn; d += ` C${q(x1 + t)} ${q(y)} ${q(x1 + t)} ${q(y + gap)} ${q(x1)} ${q(y + gap)}`; }
   }
-  return { d, wide };
+  return { d, size, dir, bw, lanes };
 }
+
+const STONE = { now: 'stone_now', done: 'stone_done', skip: 'stone_done', open: 'stone_open', lock: 'stone_lock' };
+// 물길 옆 꽃밭 장식 — 빈 풀밭을 찾아 앞에서부터 놓는다: [그림, 너비]
+const FLOWERS = [['isl_sakura', 108], ['isl_prop_fountain', 108], ['isl_prop_swing', 100], ['isl_sakura', 88], ['isl_prop_lamp', 92], ['isl_prop_post', 84], ['isl_sakura', 96]];
 
 function renderStones(ctx, home, track) {
   const { state } = ctx, Lv = L();
@@ -180,28 +178,26 @@ function renderStones(ctx, home, track) {
   pop.className = 'stone-pop';
   pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-modal', 'true');
   const page = document.createElement('div');
-  page.className = 'stone-page road-page';
+  page.className = 'road-page';
   pop.appendChild(page);
-  const goal = here && next && Lv.trackOf(next) === track ? LevelUI.goalHTML(ctx, next) : '';
-
   const lockedHTML = () => {
     const first = lvs.find(lv => !passed[lv] && !isSkipped(lv));
     const prev = first && Lv.getPrevLevelInfo(first, state.progress);
-    if (!first || !prev) return `<div class="road-name"><b>🏁 다 건넜어요!</b> 받침대를 누르면 다시 풀 수 있어요</div>`;
-    return `<div class="road-name"><b>🔒 아직 잠겨 있어요</b> ${Lv.levelName(prev.level)}까지 통과하면 ${Lv.levelName(first)}부터 열려요</div>
-      <button type="button" class="stone-start" data-act="gotoprev" data-lv="${prev.level}">👉 ${Lv.levelName(prev.level)} 보러 가기</button>`;
+    if (!first || !prev) return `<div class="ih-chip road-name">🏁 다 건넜어요! 돌을 누르면 다시 풀 수 있어요</div>`;
+    return `<div class="ih-chip road-name">🔒 ${Lv.levelName(prev.level)}까지 통과하면 ${Lv.levelName(first)}부터 열려요</div>
+      <button type="button" class="ih-go" data-act="gotoprev" data-lv="${prev.level}"><span>👉 ${Lv.levelName(prev.level)} 보러 가기</span></button>`;
   };
 
   page.innerHTML = `
-    <div class="stone-head">
-      <button type="button" class="stone-back-wide" data-act="island">← 섬으로</button>
-      <div class="stone-title">${zone ? `<img src="${Island.SRC[zone.id]}" alt="" draggable="false">` : ''}
-        <div><b>${zone ? zone.no + ' ' + zone.name : tr.label}</b><span>${lvs.length}개 중 ${doneN}개 건넜어요${doneN ? ' ★' : ''}</span></div></div>
-      <button type="button" class="stone-x" data-act="island" aria-label="섬으로 돌아가기">✕</button></div>
     <div class="road-board" aria-label="${zone ? zone.name : tr.label} 레벨 길"></div>
-    <div class="road-info">${here
-      ? `<div class="road-name"><b>${Lv.levelName(here)}</b> ${escHTML(Lv.LEVEL_CONFIGS[here].label)}${goal ? `<div class="road-goal">${goal}</div>` : ''}</div>
-         <div class="road-acts"><button type="button" class="stone-info" data-act="info">📖 예시 보기</button><button type="button" class="stone-start" data-act="start">🔥 도전 시작</button></div>`
+    <div class="ih-top road-head">
+      <button type="button" class="ih-chip" data-act="island">← 섬으로</button>
+      <div class="road-title">${zone ? `<b>${zone.no}</b>${zone.name}` : tr.label}</div>
+      ${here && next && Lv.trackOf(next) === track ? todayGoalChipHTML(ctx) : ''}
+      <div class="ih-chip road-count" aria-label="${lvs.length}개 중 ${doneN}개 건넜어요">★ ${doneN} / ${lvs.length}</div></div>
+    <div class="ih-bottom road-info${here ? '' : ' shut'}">${here
+      ? `<button type="button" class="ih-go-info" data-act="info">📖 예시</button>
+         <button type="button" class="ih-go" data-act="start"><i aria-hidden="true">▶</i><span>${Lv.levelName(here)} 도전!<small>${escHTML(Lv.LEVEL_CONFIGS[here].label)}</small></span></button>`
       : lockedHTML()}</div>`;
   home.appendChild(pop);
 
@@ -216,33 +212,73 @@ function renderStones(ctx, home, track) {
   if (infoBtn) infoBtn.onclick = () => ctx.selectLevel(here);
   const gp = page.querySelector('[data-act=gotoprev]');
   if (gp) gp.onclick = () => { const t = Lv.trackOf(gp.dataset.lv); if (t && t !== track) { pop.remove(); state.islView = t; renderStones(ctx, home, t); } else ctx.selectLevel(gp.dataset.lv); };
-  pop.onclick = e => { if (e.target === pop) close(); };
 
   function draw() {
     if (!pop.isConnected) { window.removeEventListener('resize', draw); return; }
-    const wide = board.clientWidth >= 520;
-    board.className = `road-board lanes-${roadLanes(lvs.length, wide)}${wide ? '' : ' tall'}`;
     const W = board.clientWidth, H = board.clientHeight;
     if (!W || !H) return;
-    const { d } = roadLayout(lvs.length, W, H, wide);
+    const wide = W >= 700, { d, size, dir, bw, lanes } = roadLayout(lvs.length, W, H, wide), k = Math.max(W / 1366, H / 641);
+    board.className = `road-board${wide ? '' : ' tall'}`;
+    board.style.setProperty('--st', size + 'px');
+    // 풀밭 바탕 = 봄 섬 그림의 풀밭 부분만 크게
+    board.style.backgroundImage = `url("${Island.BG.src}")`;
+    board.style.backgroundSize = `${2700 * k}px auto`;
+    board.style.backgroundPosition = `${(W - 1366 * k) / 2 - 700 * k}px ${(H - 641 * k) / 2 - 900 * k}px`;
+    const layer = (c, w, more) => `<path d="${d}" stroke="${c}" stroke-width="${(size * w).toFixed(0)}" ${more || ''}/>`;
     board.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true">
-      <path d="${d}" class="road-edge"/><path d="${d}" class="road-top"/><path d="${d}" class="road-mid"/></svg>`;
-    const mid = board.querySelector('.road-mid'), len = mid.getTotalLength(), ext = wide ? 40 : 18, s0 = ext + 30, s1 = len - ext - 30;
+      ${layer('#6f9d20', 1.13, 'stroke-opacity=".55" transform="translate(0 9)"')}${layer('#c9a36a', 1.04)}${layer('#a88958', 1.04, 'stroke-dasharray="3 30" stroke-linecap="butt"')}${layer('#eadfae', .89)}${layer('#2f9fd6', .78)}${layer('#58c6ec', .6)}
+      <path d="${d}" class="road-mid"/></svg>`;
+    const mid = board.querySelector('.road-mid'), len = mid.getTotalLength(), s0 = wide ? (lanes === 1 ? 235 : 155) : 92, s1 = len - size * .75;
     let html = '';
+    const taken = [[0, 0, W, wide ? 84 : 120], [W - 430, H - 150, 430, 150]];   // 놓으면 안 되는 칸 [x, y, 너비, 높이]
+    for (let t = 0; t <= len; t += 30) { const p = mid.getPointAtLength(t); taken.push([p.x - size * .5, p.y - size * .55, size, size * 1.1]); }
+    // 물결 — 길을 따라 반짝이는 흰 줄(투명도만 움직여 크롬북에서도 가볍다)
+    for (let i = 0, n = Math.round(len / 130); i < n; i++) {
+      const t = (i + .5) / n * len, p = mid.getPointAtLength(t), e = mid.getPointAtLength(Math.min(len, t + 4)), a = Math.atan2(e.y - p.y, e.x - p.x) * 180 / Math.PI;
+      html += `<i class="road-glint" style="left:${p.x.toFixed(0)}px;top:${p.y.toFixed(0)}px;transform:rotate(${a.toFixed(0)}deg) translateY(${(i % 2 ? .22 : -.24) * size}px);animation-delay:${-i * .45}s"></i>`;
+    }
+    const signs = [];
+    let prevY = 0;
     lvs.forEach((lv, i) => {
       const t = lvs.length === 1 ? .5 : i / (lvs.length - 1), pt = mid.getPointAtLength(s0 + (s1 - s0) * t);
       const done = !!passed[lv], skipped = !done && isSkipped(lv), open = Lv.isLevelUnlocked(lv, passed);
       const cls = lv === here ? 'now' : done ? 'done' : skipped ? 'skip' : open ? 'open' : 'lock';
       const g = Lv.LEVEL_CONFIGS[lv].group;
       const newGroup = i > 0 && Lv.LEVEL_CONFIGS[lvs[i - 1]].group !== g || (i === 0 && lvs.some(x => Lv.LEVEL_CONFIGS[x].group !== g));
+      const sign = wide && newGroup ? Lv.GROUP_LABELS[g] || '' : '', half = 20 + sign.length * 6, push = Math.max(half, Math.min(W - half, pt.x)) - pt.x, far = Math.abs(push) > 15 && i > 0 && Math.abs(pt.y - prevY) > size * .55, sx = far ? Math.sign(push) * (half + size * .6) : push;
+      let up = far ? -size * .42 - 18 : Math.abs(push) > 15 ? 32 : 0;   // 화면 끝에서 안으로 밀린 이름표는 옆 돌을 피해 위로, 굽이에 선 돌의 것은 굽이 안쪽으로, 앞 이름표와 겹치면 한 칸 위로
+      if (sign) {
+        const box = () => [pt.x + sx - half, pt.y - size * .42 - 36 - up, half * 2 + (cls === 'now' ? half * 1.6 : 0), 40];
+        if (signs.some(b => { const c = box(); return c[0] < b[0] + b[2] && b[0] < c[0] + c[2] && c[1] < b[1] + b[3] && b[1] < c[1] + c[3]; })) up = 38;
+        signs.push(box()); taken.push(box());
+      }
+      if (cls === 'now') taken.push([pt.x - size, pt.y - size * 1.4, size * 2, size * 1.6]);
       html += `<div class="ped ${cls}" style="left:${pt.x.toFixed(1)}px;top:${pt.y.toFixed(1)}px">
-        ${newGroup ? `<span class="ped-sign">${Lv.GROUP_LABELS[g] || ''}</span>` : ''}
-        ${lv === here ? `<span class="stone-me">${FigureUI.myImg(state, 'av-face')}</span>` : ''}
-        <button type="button" class="ped-cap" data-lv="${lv}" title="${escHTML(Lv.LEVEL_CONFIGS[lv].label)}">
-          <span class="ped-n">${Lv.levelName(lv)}</span><i>${done ? '★' : skipped ? '⤼' : open ? '' : '🔒'}</i></button></div>`;
+        ${sign ? `<span class="ped-sign" style="--sx:${sx.toFixed(0)}px;--up:${up}px">${sign}</span>` : ''}
+        <button type="button" class="ped-cap" data-lv="${lv}" title="${escHTML(Lv.LEVEL_CONFIGS[lv].label)}" aria-label="${Lv.levelName(lv)} ${escHTML(Lv.LEVEL_CONFIGS[lv].label)}${done ? ' 통과' : open || skipped ? '' : ' 잠김'}">
+          <img src="${SkyIsland.SRC[STONE[cls]]}" alt="" draggable="false"><span class="ped-n">${Lv.levelName(lv)}${done ? '<i>★</i>' : skipped ? '<i>⤼</i>' : ''}</span></button>
+        ${lv === here ? `<span class="ped-me" style="left:${Math.max(-1.12 * size, 4 - pt.x).toFixed(0)}px">${FigureUI.figHTML(state, ctx.myStart(), {}, 'isl-fig')}</span>` : ''}</div>`;
+      prevY = pt.y;
     });
-    const e = mid.getPointAtLength(len);
-    html += `<div class="ped-flag" style="left:${e.x.toFixed(1)}px;top:${e.y.toFixed(1)}px">🏁</div>`;
+    // 물길 끝 = 구역 건물
+    const e = mid.getPointAtLength(len), bx = Math.max(4, Math.min(W - bw - 4, e.x + dir * bw * .42 - bw / 2));
+    if (zone) html += `<img class="road-end" src="${Island.SRC[zone.id]}" alt="" draggable="false" style="left:${bx.toFixed(0)}px;bottom:${(H - e.y - size * .75).toFixed(0)}px;width:${bw.toFixed(0)}px">`;
+    taken.push([bx, e.y + size * .75 - bw * 1.15, bw, bw * 1.15]);
+    // 꽃밭 장식: 물길·이름표와 겹치지 않는 첫 자리에
+    const placed = new Set();
+    let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+    [1, .72].forEach(z => FLOWERS.forEach(([id, w0], n) => {
+      if (placed.has(n)) return;
+      const w = w0 * z * (wide ? 1 : .62), h = w * (id === 'isl_sakura' ? 1.3 : 1);
+      for (let i = 0; i < 160; i++) {
+        const x = rnd() * (W - w), y = 80 + rnd() * (H - h - 90);
+        if (taken.some(b => x < b[0] + b[2] && b[0] < x + w && y + h * .12 < b[1] + b[3] && b[1] < y + h)) continue;
+        taken.push([x - 90, y - 20, w + 180, h + 40]);
+        html += `<img class="road-deco" src="${Island.SRC[id]}" alt="" draggable="false" style="left:${x.toFixed(0)}px;top:${y.toFixed(0)}px;width:${w.toFixed(0)}px">`;
+        placed.add(n);
+        break;
+      }
+    }));
     board.insertAdjacentHTML('beforeend', html);
     board.querySelectorAll('.ped-cap').forEach(b => { b.onclick = () => ctx.selectLevel(b.dataset.lv); });
   }

@@ -8,7 +8,7 @@
 (() => {
 const IMG = 'img/island/';
 const SRC = {};
-['sky_rock_a', 'sky_rock_b', 'sky_cloud_a', 'sky_cloud_b', 'stone_now', 'stone_lock'].forEach(k => { SRC[k] = IMG + k + '.webp'; });
+['sky_rock_a', 'sky_rock_b', 'sky_cloud_a', 'sky_cloud_b', 'stone_now', 'stone_lock', 'stone_done', 'stone_open'].forEach(k => { SRC[k] = IMG + k + '.webp'; });
 
 // 건물마다: bw 건물 너비(섬 너비의 몇 배) · b 밑동 높이(풀밭 세로 반지름의 몇 배 아래) · hero 가장 큰 섬에 섰을 때 너비(px)
 const ART = {
