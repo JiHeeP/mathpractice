@@ -249,7 +249,7 @@ function renderStones(ctx, home, track) {
     const layer = (c, w, more) => `<path d="${d}" stroke="${c}" stroke-width="${(size * w).toFixed(0)}" ${more || ''}/>`;
     board.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true">
       <g class="road-bits"></g>${layer(land.bank[0], 1.13, 'stroke-opacity=".55" transform="translate(0 9)"')}${layer(land.bank[1], 1.04)}${layer(land.bank[2], 1.04, 'stroke-dasharray="3 30" stroke-linecap="butt"')}${layer(land.bank[3], .89)}${layer(land.water[0], .78)}${layer(land.water[1], .6)}
-      <path d="${d}" class="road-mid"/></svg>`;
+      <g class="road-bloom"></g><path d="${d}" class="road-mid"/></svg>`;
     const mid = board.querySelector('.road-mid'), len = mid.getTotalLength(), s0 = wide ? (lanes === 1 ? 235 : 155) : 92, s1 = len - size * .75;
     let html = '';
     const taken = [[0, 0, W, wide ? 84 : 120], [W - 430, H - 150, 430, 150]];   // 놓으면 안 되는 칸 [x, y, 너비, 높이]
@@ -259,11 +259,17 @@ function renderStones(ctx, home, track) {
       const t = (i + .5) / n * len, p = mid.getPointAtLength(t), e = mid.getPointAtLength(Math.min(len, t + 4)), a = Math.atan2(e.y - p.y, e.x - p.x) * 180 / Math.PI;
       html += `<i class="road-glint" style="left:${p.x.toFixed(0)}px;top:${p.y.toFixed(0)}px;transform:rotate(${a.toFixed(0)}deg) translateY(${(i % 2 ? .22 : -.24) * size}px);animation-delay:${-i * .45}s"></i>`;
     }
-    // 땅에 흩뿌린 작은 그림
+    // 땅에 흩뿌린 작은 그림 + 건너온 만큼 물가에 피는 꽃(Pikmin Bloom 처럼 '내가 만든 길')
     let sd = 11; const rn = () => (sd = sd * 16807 % 2147483647) / 2147483647, pick = a => a[Math.floor(rn() * a.length)];
-    let bits = '';
+    let bits = '', bloom = '';
     for (let i = 0, n = Math.round(W * H / 11000); i < n; i++) bits += bitSVG(land.kind, rn() * W, 60 + rn() * (H - 60), (3.5 + rn() * 3) * (wide ? 1 : .8), pick(land.dots));
-    board.querySelector('.road-bits').innerHTML = bits;
+    const lastDone = lvs.reduce((m, lv, i) => (passed[lv] || isSkipped(lv) ? i : m), -1);
+    const reach = lastDone < 0 ? 0 : lastDone === lvs.length - 1 ? len : s0 + (s1 - s0) * (lastDone + .5) / Math.max(1, lvs.length - 1);
+    for (let t = 6, i = 0; t < reach; t += size * .13, i++) {
+      const p = mid.getPointAtLength(t), e = mid.getPointAtLength(Math.min(len, t + 3)), a = Math.atan2(e.y - p.y, e.x - p.x) + Math.PI / 2, o = (i % 2 ? 1 : -1) * size * (.47 + rn() * .2);
+      bloom += bitSVG('flower', p.x + Math.cos(a) * o, p.y + Math.sin(a) * o, size * (.05 + rn() * .045), pick(['#ff7fb0', '#ffffff', '#ffd43b', '#b58cff', '#ff9b5e']));
+    }
+    board.querySelector('.road-bits').innerHTML = bits; board.querySelector('.road-bloom').innerHTML = bloom;
     const signs = [];
     let prevY = 0;
     lvs.forEach((lv, i) => {
@@ -282,7 +288,7 @@ function renderStones(ctx, home, track) {
       if (cls === 'now') taken.push([pt.x - size, pt.y - size * 1.4, size * 2, size * 1.6]);
       html += `<div class="ped ${cls}" style="left:${pt.x.toFixed(1)}px;top:${pt.y.toFixed(1)}px">
         ${sign ? `<span class="ped-sign" style="--sx:${sx.toFixed(0)}px;--up:${up}px">${sign}</span>` : ''}
-        <button type="button" class="ped-cap" data-lv="${lv}" title="${escHTML(Lv.LEVEL_CONFIGS[lv].label)}" aria-label="${Lv.levelName(lv)} ${escHTML(Lv.LEVEL_CONFIGS[lv].label)}${done ? ' 통과' : open || skipped ? '' : ' 잠김'}">
+        ${cls === 'now' ? '<i class="ped-beam" aria-hidden="true"></i>' : ''}<button type="button" class="ped-cap" data-lv="${lv}" title="${escHTML(Lv.LEVEL_CONFIGS[lv].label)}" aria-label="${Lv.levelName(lv)} ${escHTML(Lv.LEVEL_CONFIGS[lv].label)}${done ? ' 통과' : open || skipped ? '' : ' 잠김'}">
           <img src="${SkyIsland.SRC[STONE[cls]]}" alt="" draggable="false"><span class="ped-n">${Lv.levelName(lv)}${done ? '<i>★</i>' : skipped ? '<i>⤼</i>' : ''}</span></button>
         ${lv === here ? `<span class="ped-me" style="left:${Math.max(-1.12 * size, 4 - pt.x).toFixed(0)}px">${FigureUI.figHTML(state, ctx.myStart(), {}, 'isl-fig')}</span>` : ''}</div>`;
       prevY = pt.y;

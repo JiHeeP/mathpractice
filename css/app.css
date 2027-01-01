@@ -394,6 +394,9 @@ body.num-wide .app-shell{max-width:64rem}
 .ped-n i { display:block; font-style:normal; font-size:.78em; color:#fff6a0; text-shadow:0 2px 0 #0d6b45; }
 .ped.done .ped-n, .ped.skip .ped-n { color:#0b5137; } .ped.open .ped-n { color:#12427c; }
 .ped.now .ped-cap { width:calc(var(--st) * 1.5); } .ped.now .ped-n { font-size:calc(var(--st) * .36); color:#7a4200; }
+.ped-beam { position:absolute; left:0; bottom:calc(var(--st) * -.12); width:calc(var(--st) * 1.5); height:calc(var(--st) * 2.5); transform:translateX(-50%); pointer-events:none; clip-path:polygon(0 0,100% 0,88% 100%,12% 100%);
+  background:linear-gradient(rgba(255,244,170,0),rgba(255,240,140,.75)); animation:roadBeam 2.4s ease-in-out infinite; }
+@keyframes roadBeam { 50% { opacity:.55; } }
 .road-board.night .road-deco, .road-board.night .road-end { filter:brightness(.92) drop-shadow(0 0 14px rgba(255,226,130,.55)); }
 .ped-me { position:absolute; width:calc(var(--st) * 1.06); bottom:calc(var(--st) * .1); pointer-events:none; animation:skBob 1.3s ease-in-out infinite; }
 .ped-me .fig { width:100%; font-size:1rem; }
@@ -405,7 +408,7 @@ body.num-wide .app-shell{max-width:64rem}
 .road-count { margin-left:auto; }
 .isl-home .road-info.shut { flex-direction:column; align-items:flex-end; } .isl-home:not(.wide) .road-info.shut { align-items:stretch; }
 @media (max-width:699px) { .road-title { font-size:1.45rem; -webkit-text-stroke-width:6px; } .road-info .road-name { white-space:normal; } }
-@media (prefers-reduced-motion: reduce) { .stone-pop, .road-glint, .ped-me { animation:none; } }
+@media (prefers-reduced-motion: reduce) { .stone-pop, .road-glint, .ped-me, .ped-beam { animation:none; } }
 /* 지금 칸의 묶음 이름은 얼굴 옆으로 — 아래에 두면 다음 줄 이름표와 겹쳤다(2026-12-21) */
 
 /* ══ 하늘섬 첫 화면 (선생님 결정 2027-01-01, 메인 A안) — 그림은 js/sky-island.js, 크기 맞추기는 island-ui.js fit() ══ */
