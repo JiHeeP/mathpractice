@@ -7,7 +7,7 @@
  */
 (() => {
 const KEY = 'mp.sound';
-const reduce = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
+const reduce = () => window.Utils ? Utils.prefersReducedMotion() : false;
 function soundOn() { try { return localStorage.getItem(KEY) === '1'; } catch (e) { return false; } }
 function soundBtnHTML() {
   const on = soundOn();

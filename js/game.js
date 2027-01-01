@@ -105,6 +105,32 @@ function resolveKills(claims, startTs) {
   return list;
 }
 
+/** 방금 푼 판(freshEvents) 중 보스를 쓰러뜨린 막타를 순수 계산한다 (저장 부수효과 없음)
+ *  - others: 나를 제외한 다른 학생 요약 [{ studentNo, dmg, lastHit }]
+ *  - existingClaims: 이미 기록된 막타 주장 목록 [{ s, ts }]
+ *  돌려주는 값: 새로 기록해야 할 막타 [{ s, ts, next }] */
+function detectNewKills(game, mineEvents, freshEvents, others, existingClaims) {
+  if (!isOn(game) || !Array.isArray(freshEvents) || !freshEvents.length) return [];
+  const freshSet = new Set(freshEvents);
+  const othersList = others || [];
+  const othersSum = othersList.reduce((a, w) => a + (Number(w.dmg) || 0), 0);
+  const prev = othersList.filter(w => w.lastHit > 0).sort((a, b) => b.lastHit - a.lastHit)[0];
+  const claims = (existingClaims || []).slice();
+  const out = [];
+  let run = 0;
+  (mineEvents || []).forEach(e => {
+    run += Number(e.dmg) || 0;
+    if (!freshSet.has(e)) return;
+    const before = bossOf(r2(othersSum + run - e.dmg), game);
+    const after = bossOf(r2(othersSum + run), game);
+    if (after.killed <= before.killed || claims.some(c => Number(c.s) === before.stage && Number(c.ts) >= Number(game.startTs))) return;
+    const kill = { s: before.stage, ts: e.ts, next: prev ? String(prev.studentNo) : '' };
+    claims.push(kill);
+    out.push(kill);
+  });
+  return out;
+}
+
 /** 화면에 쓰는 숫자 — 소수 첫째 자리까지, 필요 없는 0은 뺀다 (0.3 · 1 · 12.6) */
 function fmt(v) { return String(Math.round((Number(v) || 0) * 10) / 10); }
 
@@ -427,9 +453,16 @@ function backupCSV(backup) {
 }
    // 8등교일 넘게 버티면 '계수 낮추기', 2등교일 안에 쓰러지면 '계수 올리기' 안내
 
-window.Game = { PASS_DMG, CHIP_DMG, CHIP_NEED, DEFAULT_COEFS, BOSSES, BOSS_ART, bossArt, STALL_DAYS, FAST_DAYS, coefAt, hpAt, isOn, isExcluded, damageOf, bossOf, resolveKills, fmt, parseExclude,
+/** 한 학생의 총 번 코인 (기록 기반 코인 + 교사 칭찬·조정·배틀 보상, 0 미만 방지) */
+function totalCoins(rows, game, scoreOf, kills, mine, studentNo) {
+  const c = coinsOf(rows, game, scoreOf, kills, mine);
+  const a = adjOf(game, studentNo);
+  return Object.assign({}, c, { adj: a.total, adjList: a.list, total: Math.max(0, c.total + a.total) });
+}
+
+window.Game = { PASS_DMG, CHIP_DMG, CHIP_NEED, DEFAULT_COEFS, BOSSES, BOSS_ART, bossArt, STALL_DAYS, FAST_DAYS, coefAt, hpAt, isOn, isExcluded, damageOf, bossOf, resolveKills, detectNewKills, fmt, parseExclude,
                 parseCoefs, mergeCoefs, stageStartTs, schoolDaysSince,
-                COIN_PASS, COIN_PER_CORRECT, COIN_DAY_MAX, COIN_KILL, COIN_GIFT, coinsOf,
+                COIN_PASS, COIN_PER_CORRECT, COIN_DAY_MAX, COIN_KILL, COIN_GIFT, coinsOf, totalCoins,
                 GRADES, MULT_CAP, COSTUMES, costumeOf, multOf, PETS, PET_BONUS, PET_ADULT_BONUS, PET_STAGE_DAYS, PET_STAGE_KO, petOf, itemOf, petStage, petSrc, petBonus, petDays, DECORS, DECOR_BONUS, decorOf, shopOf, balanceOf, buyCheck, afterBuy, CST_SET, costumeSrc,
                 BOX_PRICE, BOX_PITY, BOX_ODDS, leftByGrade, boxCheck, boxOdds, boxDraw, afterBox,
                 PRAISE_MIN, PRAISE_MAX, FIX_MAX, adjOf, parseNos, adjCheck, addAdj, removeAdj, makeBackup, backupCSV, BACKUP_RESULT_KEYS };

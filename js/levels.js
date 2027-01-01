@@ -136,191 +136,150 @@ const GROUP_LABELS = {
  */
 const T = (q, per) => q * per;
 
-const BTHEME = {bg:'bg-slate-50', border:'border-slate-200', hbg:'hover:bg-slate-100', lbl:'text-slate-800', descCls:'text-slate-600'};
-
 /* 기초 연산 — engine 'num' (js/numinput.js): 보기 없이 숫자를 직접 써넣는다. 문제는 generator.js 의 type 으로 만든다.
  * 제한시간 단가: 한 줄 계산 20~25초 · 두 자리 곱셈 40초 · 큰 곱셈·나눗셈 50~60초 · 구구 나눗셈 8초 */
 const BASIC_CONFIGS = {
   B1:  { group:'b-sub', engine:'num', type:'b-sub3',   chalQ:20, chalTime:T(20,25), open:true,
-         label:'받아내림 있는 세 자리 뺄셈', desc:'일의 자리부터 — 모자라면 윗자리에서 10을 빌려 와요', theme:BTHEME },
+         label:'받아내림 있는 세 자리 뺄셈', desc:'일의 자리부터 — 모자라면 윗자리에서 10을 빌려 와요' },
   B2:  { group:'b-mul', engine:'num', type:'b-mul-1',  chalQ:20, chalTime:T(20,20), open:true,
-         label:'(두·세 자리) × (한 자리)', desc:'일의 자리부터 곱하고 올림을 더해요', theme:BTHEME },
+         label:'(두·세 자리) × (한 자리)', desc:'일의 자리부터 곱하고 올림을 더해요' },
   B3:  { group:'b-mul', engine:'num', type:'b-mul-22', chalQ:10, chalTime:T(10,40), open:true,
-         label:'(두 자리) × (두 자리)', desc:'일의 자리 곱 + 십의 자리 곱(한 칸 왼쪽)', theme:BTHEME },
+         label:'(두 자리) × (두 자리)', desc:'일의 자리 곱 + 십의 자리 곱(한 칸 왼쪽)' },
   B4:  { group:'b-mul', engine:'num', type:'b-mul-32', chalQ:10, chalTime:T(10,60), open:true,
-         label:'(세 자리) × (두 자리)', desc:'연습장에 세로로 써서 계산해요', theme:BTHEME },
+         label:'(세 자리) × (두 자리)', desc:'연습장에 세로로 써서 계산해요' },
   B5:  { group:'b-div', engine:'num', type:'b-div-99', chalQ:20, chalTime:T(20,8),  open:true,
-         label:'곱셈구구 나눗셈', desc:'21 ÷ 7 = 3 — 곱셈구구를 거꾸로', theme:BTHEME },
+         label:'곱셈구구 나눗셈', desc:'21 ÷ 7 = 3 — 곱셈구구를 거꾸로' },
   B6:  { group:'b-div', engine:'num', type:'b-div-21', chalQ:20, chalTime:T(20,25), open:true,
-         label:'(두 자리) ÷ (한 자리)', desc:'몫과 나머지를 써요 — 나머지는 나누는 수보다 작아요', theme:BTHEME },
+         label:'(두 자리) ÷ (한 자리)', desc:'몫과 나머지를 써요 — 나머지는 나누는 수보다 작아요' },
   B7:  { group:'b-div', engine:'num', type:'b-div-31', chalQ:10, chalTime:T(10,35), open:true,
-         label:'(세 자리) ÷ (한 자리)', desc:'몫과 나머지를 써요', theme:BTHEME },
+         label:'(세 자리) ÷ (한 자리)', desc:'몫과 나머지를 써요' },
   B8:  { group:'b-div', engine:'num', type:'b-div-x2', chalQ:10, chalTime:T(10,60), open:true,
-         label:'÷ (두 자리)', desc:'몫을 어림해서 곱해 보고 고쳐요 · 몫과 나머지', theme:BTHEME },
+         label:'÷ (두 자리)', desc:'몫을 어림해서 곱해 보고 고쳐요 · 몫과 나머지' },
   B9:  { group:'b-fm',  engine:'num', type:'b-divisors', chalQ:10, chalTime:T(10,40), open:true,
-         label:'약수 모두 쓰기', desc:'1과 자기 자신도 약수 — 짝을 지어 빠짐없이', theme:BTHEME },
+         label:'약수 모두 쓰기', desc:'1과 자기 자신도 약수 — 짝을 지어 빠짐없이' },
   B10: { group:'b-fm',  engine:'num', type:'b-multiples', chalQ:10, chalTime:T(10,30), open:true,
-         label:'배수와 공배수', desc:'배수 쓰기 · 공배수 · 최소공배수', theme:BTHEME }
+         label:'배수와 공배수', desc:'배수 쓰기 · 공배수 · 최소공배수' }
 };
 
 const LEVEL_CONFIGS = {
   L1:  { group:'concept', engine:'choice', type:'pic-frac',   chalQ:20, chalTime:T(20,12),
-         label:'분수 개념 — 그림 보고 맞히기', desc:'색칠된 부분을 분수로 나타내기',
-         theme:{bg:'bg-rose-50',   border:'border-rose-200',   hbg:'hover:bg-rose-100',   lbl:'text-rose-800',   descCls:'text-rose-600'} },
+         label:'분수 개념 — 그림 보고 맞히기', desc:'색칠된 부분을 분수로 나타내기' },
   L2:  { group:'concept', engine:'choice', type:'pic-dec',    chalQ:20, chalTime:T(20,12),
-         label:'소수 개념 — 그림 보고 맞히기', desc:'색칠된 부분을 소수로 나타내기',
-         theme:{bg:'bg-rose-50',   border:'border-rose-300',   hbg:'hover:bg-rose-100',   lbl:'text-rose-900',   descCls:'text-rose-700'} },
+         label:'소수 개념 — 그림 보고 맞히기', desc:'색칠된 부분을 소수로 나타내기' },
 
   L3:  { group:'convert', engine:'choice', type:'to-mixed',   chalQ:20, chalTime:T(20,15),
-         label:'가분수 → 대분수', desc:'나누어 몫과 나머지로 바꾸기',
-         theme:{bg:'bg-amber-50',  border:'border-amber-200',  hbg:'hover:bg-amber-100',  lbl:'text-amber-800',  descCls:'text-amber-600'} },
+         label:'가분수 → 대분수', desc:'나누어 몫과 나머지로 바꾸기' },
   L4:  { group:'convert', engine:'choice', type:'to-improper',chalQ:20, chalTime:T(20,15),
-         label:'대분수 → 가분수', desc:'정수 × 분모 + 분자',
-         theme:{bg:'bg-amber-50',  border:'border-amber-300',  hbg:'hover:bg-amber-100',  lbl:'text-amber-900',  descCls:'text-amber-700'} },
+         label:'대분수 → 가분수', desc:'정수 × 분모 + 분자' },
   L5:  { group:'convert', engine:'choice', type:'frac-to-dec',chalQ:20, chalTime:T(20,15),
-         label:'분수 → 소수', desc:'분모가 10 · 100 · 1000인 분수 · 대분수 포함',
-         theme:{bg:'bg-orange-50', border:'border-orange-200', hbg:'hover:bg-orange-100', lbl:'text-orange-800', descCls:'text-orange-600'} },
+         label:'분수 → 소수', desc:'분모가 10 · 100 · 1000인 분수 · 대분수 포함' },
   L6:  { group:'convert', engine:'choice', type:'dec-to-frac',chalQ:20, chalTime:T(20,15),
-         label:'소수 → 분수', desc:'분모가 10 · 100 · 1000인 분수로 · 대분수 포함',
-         theme:{bg:'bg-orange-50', border:'border-orange-300', hbg:'hover:bg-orange-100', lbl:'text-orange-900', descCls:'text-orange-700'} },
+         label:'소수 → 분수', desc:'분모가 10 · 100 · 1000인 분수로 · 대분수 포함' },
 
   L7:  { group:'same',    engine:'choice', type:'same-add',   chalQ:20, chalTime:T(20,13),
-         label:'분모가 같은 분수의 덧셈', desc:'분모는 그대로, 분자끼리 더하기',
-         theme:{bg:'bg-green-50',  border:'border-green-200',  hbg:'hover:bg-green-100',  lbl:'text-green-800',  descCls:'text-green-600'} },
+         label:'분모가 같은 분수의 덧셈', desc:'분모는 그대로, 분자끼리 더하기' },
   L8:  { group:'same',    engine:'choice', type:'same-sub',   chalQ:20, chalTime:T(20,13),
-         label:'분모가 같은 분수의 뺄셈', desc:'분모는 그대로, 분자끼리 빼기',
-         theme:{bg:'bg-green-50',  border:'border-green-300',  hbg:'hover:bg-green-100',  lbl:'text-green-900',  descCls:'text-green-700'} },
+         label:'분모가 같은 분수의 뺄셈', desc:'분모는 그대로, 분자끼리 빼기' },
 
   L9:  { group:'common',  engine:'choice', type:'lcm',        chalQ:20, chalTime:T(20,15),
-         label:'최소공배수 구하기', desc:'통분의 준비 운동',
-         theme:{bg:'bg-teal-50',   border:'border-teal-200',   hbg:'hover:bg-teal-100',   lbl:'text-teal-800',   descCls:'text-teal-600'} },
+         label:'최소공배수 구하기', desc:'통분의 준비 운동' },
   'L9-2': { group:'common', engine:'frac', op:'common-steps', chalQ:10, chalTime:T(10,50),
-         label:'통분 과정 연습', desc:'최소공배수 → 분모·분자에 같은 수 곱하기 → 통분한 분수 쓰기',
-         theme:{bg:'bg-teal-50',   border:'border-teal-300',   hbg:'hover:bg-teal-100',   lbl:'text-teal-900',   descCls:'text-teal-700'} },
+         label:'통분 과정 연습', desc:'최소공배수 → 분모·분자에 같은 수 곱하기 → 통분한 분수 쓰기' },
   L10: { group:'common',  engine:'choice', type:'common-denom',chalQ:20, chalTime:T(20,18),
-         label:'분수 통분하기', desc:'최소공배수를 공통분모로',
-         theme:{bg:'bg-teal-50',   border:'border-teal-300',   hbg:'hover:bg-teal-100',   lbl:'text-teal-900',   descCls:'text-teal-700'} },
+         label:'분수 통분하기', desc:'최소공배수를 공통분모로' },
 
   L11: { group:'diff',    engine:'frac',   op:'diff-add1',    chalQ:10, chalTime:T(10,70),
-         label:'분모가 다른 분수의 덧셈 (과정)', desc:'합이 1을 넘는 진분수 — 통분 → 계산 → 대분수',
-         theme:{bg:'bg-cyan-50',   border:'border-cyan-200',   hbg:'hover:bg-cyan-100',   lbl:'text-cyan-800',   descCls:'text-cyan-600'} },
+         label:'분모가 다른 분수의 덧셈 (과정)', desc:'합이 1을 넘는 진분수 — 통분 → 계산 → 대분수' },
   L12: { group:'diff',    engine:'choice', type:'diff-add1',  chalQ:20, chalTime:T(20,20),
-         label:'분모가 다른 분수의 덧셈', desc:'4지선다로 빠르게 풀기',
-         theme:{bg:'bg-cyan-50',   border:'border-cyan-300',   hbg:'hover:bg-cyan-100',   lbl:'text-cyan-900',   descCls:'text-cyan-700'} },
+         label:'분모가 다른 분수의 덧셈', desc:'4지선다로 빠르게 풀기' },
   L13: { group:'diff',    engine:'frac',   op:'diff-sub',     chalQ:10, chalTime:T(10,65),
-         label:'분모가 다른 분수의 뺄셈 (과정)', desc:'통분 → 빼기 → 약분',
-         theme:{bg:'bg-sky-50',    border:'border-sky-200',    hbg:'hover:bg-sky-100',    lbl:'text-sky-800',    descCls:'text-sky-600'} },
+         label:'분모가 다른 분수의 뺄셈 (과정)', desc:'통분 → 빼기 → 약분' },
   L14: { group:'diff',    engine:'choice', type:'diff-sub',   chalQ:20, chalTime:T(20,19),
-         label:'분모가 다른 분수의 뺄셈', desc:'4지선다로 빠르게 풀기',
-         theme:{bg:'bg-sky-50',    border:'border-sky-300',    hbg:'hover:bg-sky-100',    lbl:'text-sky-900',    descCls:'text-sky-700'} },
+         label:'분모가 다른 분수의 뺄셈', desc:'4지선다로 빠르게 풀기' },
 
   L15: { group:'mixed',   engine:'frac',   op:'mixed-add',    chalQ:8,  chalTime:T(8,104),
-         label:'대분수의 덧셈 (과정)', desc:'가분수로 → 통분 → 계산 → 대분수',
-         theme:{bg:'bg-indigo-50', border:'border-indigo-200', hbg:'hover:bg-indigo-100', lbl:'text-indigo-800', descCls:'text-indigo-600'} },
+         label:'대분수의 덧셈 (과정)', desc:'가분수로 → 통분 → 계산 → 대분수' },
   L16: { group:'mixed',   engine:'choice', type:'mixed-add',  chalQ:15, chalTime:T(15,26),
-         label:'대분수의 덧셈', desc:'4지선다로 빠르게 풀기',
-         theme:{bg:'bg-indigo-50', border:'border-indigo-300', hbg:'hover:bg-indigo-100', lbl:'text-indigo-900', descCls:'text-indigo-700'} },
+         label:'대분수의 덧셈', desc:'4지선다로 빠르게 풀기' },
   L17: { group:'mixed',   engine:'frac',   op:'mixed-sub',    chalQ:8,  chalTime:T(8,104),
-         label:'대분수의 뺄셈 (과정)', desc:'가분수로 → 통분 → 계산 → 대분수',
-         theme:{bg:'bg-violet-50', border:'border-violet-200', hbg:'hover:bg-violet-100', lbl:'text-violet-800', descCls:'text-violet-600'} },
+         label:'대분수의 뺄셈 (과정)', desc:'가분수로 → 통분 → 계산 → 대분수' },
   L18: { group:'mixed',   engine:'choice', type:'mixed-sub',  chalQ:15, chalTime:T(15,26),
-         label:'대분수의 뺄셈', desc:'4지선다로 빠르게 풀기',
-         theme:{bg:'bg-violet-50', border:'border-violet-300', hbg:'hover:bg-violet-100', lbl:'text-violet-900', descCls:'text-violet-700'} },
+         label:'대분수의 뺄셈', desc:'4지선다로 빠르게 풀기' },
 
   L19: { group:'dec',     engine:'choice', type:'dec-add',    chalQ:20, chalTime:T(20,13),
-         label:'소수의 덧셈', desc:'소수점 아래 두 자리까지 · 자릿수 같음',
-         theme:{bg:'bg-fuchsia-50',border:'border-fuchsia-200',hbg:'hover:bg-fuchsia-100',lbl:'text-fuchsia-800',descCls:'text-fuchsia-600'} },
+         label:'소수의 덧셈', desc:'소수점 아래 두 자리까지 · 자릿수 같음' },
   L20: { group:'dec',     engine:'choice', type:'dec-sub',    chalQ:20, chalTime:T(20,13),
-         label:'소수의 뺄셈', desc:'소수점 아래 두 자리까지 · 자릿수 같음',
-         theme:{bg:'bg-fuchsia-50',border:'border-fuchsia-300',hbg:'hover:bg-fuchsia-100',lbl:'text-fuchsia-900',descCls:'text-fuchsia-700'} },
+         label:'소수의 뺄셈', desc:'소수점 아래 두 자리까지 · 자릿수 같음' },
   L21: { group:'dec',     engine:'choice', type:'dec-add-mix',chalQ:20, chalTime:T(20,14),
-         label:'소수의 덧셈 (자릿수 다름)', desc:'소수점 자리를 맞춰 계산하기',
-         theme:{bg:'bg-pink-50',   border:'border-pink-200',   hbg:'hover:bg-pink-100',   lbl:'text-pink-800',   descCls:'text-pink-600'} },
+         label:'소수의 덧셈 (자릿수 다름)', desc:'소수점 자리를 맞춰 계산하기' },
   L22: { group:'dec',     engine:'choice', type:'dec-sub-mix',chalQ:20, chalTime:T(20,14),
-         label:'소수의 뺄셈 (자릿수 다름)', desc:'소수점 자리를 맞춰 계산하기',
-         theme:{bg:'bg-pink-50',   border:'border-pink-300',   hbg:'hover:bg-pink-100',   lbl:'text-pink-900',   descCls:'text-pink-700'} },
+         label:'소수의 뺄셈 (자릿수 다름)', desc:'소수점 자리를 맞춰 계산하기' },
 
   L23: { group:'mul',     engine:'frac',   op:'frac-mul-nat',        chalQ:10, chalTime:T(10,45),
-         label:'진분수 × 자연수 (과정)', desc:'분모는 그대로, 분자 × 자연수 → 약분 → 대분수',
-         theme:{bg:'bg-lime-50',   border:'border-lime-200',   hbg:'hover:bg-lime-100',   lbl:'text-lime-800',   descCls:'text-lime-600'} },
+         label:'진분수 × 자연수 (과정)', desc:'분모는 그대로, 분자 × 자연수 → 약분 → 대분수' },
   L24: { group:'mul',     engine:'choice', type:'frac-mul-nat',      chalQ:10, chalTime:T(10,16), wasQ:20,
-         label:'진분수 × 자연수 계산하기', desc:'4지선다로 빠르게 풀기 — 보기가 서로 비슷하니 꼼꼼히',
-         theme:{bg:'bg-lime-50',   border:'border-lime-300',   hbg:'hover:bg-lime-100',   lbl:'text-lime-900',   descCls:'text-lime-700'} },
+         label:'진분수 × 자연수 계산하기', desc:'4지선다로 빠르게 풀기 — 보기가 서로 비슷하니 꼼꼼히' },
   L25: { group:'mul',     engine:'frac',   op:'mixed-mul-nat-split', chalQ:8,  chalTime:T(8,65),
-         label:'대분수 × 자연수 (과정 ①)', desc:'자연수 부분과 분수 부분을 따로 곱해서 더하기',
-         theme:{bg:'bg-emerald-50',border:'border-emerald-200',hbg:'hover:bg-emerald-100',lbl:'text-emerald-800',descCls:'text-emerald-600'} },
-  L26: { group:'mul',     engine:'frac',   op:'mixed-mul-nat-improper', chalQ:8, chalTime:T(8,55),
-         label:'대분수 × 자연수 (과정 ②)', desc:'대분수를 가분수로 바꿔서 곱하기',
-         theme:{bg:'bg-emerald-50',border:'border-emerald-300',hbg:'hover:bg-emerald-100',lbl:'text-emerald-900',descCls:'text-emerald-700'} },
+         label:'대분수 × 자연수 (과정 ①)', desc:'자연수 부분과 분수 부분을 따로 곱해서 더하기' },
+  L26: { group:'mul',     engine:'frac',   op:'mixed-mul-nat-improper', chalQ:8,  chalTime:T(8,55),
+         label:'대분수 × 자연수 (과정 ②)', desc:'대분수를 가분수로 바꿔서 곱하기' },
   L27: { group:'mul',     engine:'choice', type:'mixed-mul-nat',     chalQ:15, chalTime:T(15,24),
-         label:'대분수 × 자연수 계산하기', desc:'4지선다로 빠르게 풀기 — 보기가 서로 비슷하니 꼼꼼히',
-         theme:{bg:'bg-green-50',  border:'border-green-300',  hbg:'hover:bg-green-100',  lbl:'text-green-900',  descCls:'text-green-700'} },
+         label:'대분수 × 자연수 계산하기', desc:'4지선다로 빠르게 풀기 — 보기가 서로 비슷하니 꼼꼼히' },
 
   L28: { group:'mul2',    engine:'frac',   op:'nat-mul-frac',           chalQ:10, chalTime:T(10,45),
-         label:'자연수 × 진분수 (과정)', desc:'분모는 그대로, 자연수 × 분자 → 약분 → 대분수',
-         theme:{bg:'bg-yellow-50', border:'border-yellow-200', hbg:'hover:bg-yellow-100', lbl:'text-yellow-800', descCls:'text-yellow-700'} },
+         label:'자연수 × 진분수 (과정)', desc:'분모는 그대로, 자연수 × 분자 → 약분 → 대분수' },
   L29: { group:'mul2',    engine:'choice', type:'nat-mul-frac',         chalQ:10, chalTime:T(10,16), wasQ:20,
-         label:'자연수 × 진분수 계산하기', desc:'4지선다로 빠르게 풀기 — 보기가 서로 비슷하니 꼼꼼히',
-         theme:{bg:'bg-yellow-50', border:'border-yellow-300', hbg:'hover:bg-yellow-100', lbl:'text-yellow-900', descCls:'text-yellow-800'} },
+         label:'자연수 × 진분수 계산하기', desc:'4지선다로 빠르게 풀기 — 보기가 서로 비슷하니 꼼꼼히' },
   L30: { group:'mul2',    engine:'frac',   op:'nat-mul-mixed-split',    chalQ:8,  chalTime:T(8,65),
-         label:'자연수 × 대분수 (과정 ①)', desc:'자연수 부분과 분수 부분에 따로 곱해서 더하기',
-         theme:{bg:'bg-orange-50', border:'border-orange-200', hbg:'hover:bg-orange-100', lbl:'text-orange-800', descCls:'text-orange-600'} },
+         label:'자연수 × 대분수 (과정 ①)', desc:'자연수 부분과 분수 부분에 따로 곱해서 더하기' },
   L31: { group:'mul2',    engine:'frac',   op:'nat-mul-mixed-improper', chalQ:8,  chalTime:T(8,55),
-         label:'자연수 × 대분수 (과정 ②)', desc:'대분수를 가분수로 바꿔서 곱하기',
-         theme:{bg:'bg-orange-50', border:'border-orange-300', hbg:'hover:bg-orange-100', lbl:'text-orange-900', descCls:'text-orange-700'} },
+         label:'자연수 × 대분수 (과정 ②)', desc:'대분수를 가분수로 바꿔서 곱하기' },
   L32: { group:'mul2',    engine:'choice', type:'nat-mul-mixed',        chalQ:15, chalTime:T(15,24),
-         label:'자연수 × 대분수 계산하기', desc:'4지선다로 빠르게 풀기 — 보기가 서로 비슷하니 꼼꼼히',
-         theme:{bg:'bg-orange-50', border:'border-orange-300', hbg:'hover:bg-orange-100', lbl:'text-orange-900', descCls:'text-orange-700'} },
+         label:'자연수 × 대분수 계산하기', desc:'4지선다로 빠르게 풀기 — 보기가 서로 비슷하니 꼼꼼히' },
   L33: { group:'mul2',    engine:'frac',   op:'frac-mul-frac',          chalQ:10, chalTime:T(10,50),
-         label:'진분수 × 진분수 (과정)', desc:'분자끼리 · 분모끼리 곱하기 → 약분',
-         theme:{bg:'bg-red-50',    border:'border-red-200',    hbg:'hover:bg-red-100',    lbl:'text-red-800',    descCls:'text-red-600'} },
+         label:'진분수 × 진분수 (과정)', desc:'분자끼리 · 분모끼리 곱하기 → 약분' },
   L34: { group:'mul2',    engine:'choice', type:'frac-mul-frac',        chalQ:10, chalTime:T(10,20), wasQ:20,
-         label:'진분수 × 진분수 계산하기', desc:'4지선다로 빠르게 풀기',
-         theme:{bg:'bg-red-50',    border:'border-red-300',    hbg:'hover:bg-red-100',    lbl:'text-red-900',    descCls:'text-red-700'} },
+         label:'진분수 × 진분수 계산하기', desc:'4지선다로 빠르게 풀기' },
   L35: { group:'mul2',    engine:'frac',   op:'mixed-mul-mixed',        chalQ:8,  chalTime:T(8,90),
-         label:'대분수 × 대분수 (과정)', desc:'두 대분수를 가분수로 → 분자끼리 · 분모끼리 곱하기 → 약분 → 대분수',
-         theme:{bg:'bg-purple-50', border:'border-purple-200', hbg:'hover:bg-purple-100', lbl:'text-purple-800', descCls:'text-purple-600'} },
+         label:'대분수 × 대분수 (과정)', desc:'두 대분수를 가분수로 → 분자끼리 · 분모끼리 곱하기 → 약분 → 대분수' },
   L36: { group:'mul2',    engine:'choice', type:'mixed-mul-mixed',      chalQ:15, chalTime:T(15,30),
-         label:'대분수 × 대분수 계산하기', desc:'4지선다로 빠르게 풀기 — 자연수끼리 · 분수끼리 곱하면 안 돼요',
-         theme:{bg:'bg-purple-50', border:'border-purple-300', hbg:'hover:bg-purple-100', lbl:'text-purple-900', descCls:'text-purple-700'} }
+         label:'대분수 × 대분수 계산하기', desc:'4지선다로 빠르게 풀기 — 자연수끼리 · 분수끼리 곱하면 안 돼요' }
 };
 
 /* 소수의 곱셈 — D1~D5 는 숫자 직접 입력(소수점 키), D6 는 4지선다(소수점 위치를 잘못 찍은 보기).
  * 제한시간 단가: 소수 × 자연수 25초 · 소수 × 소수 35초 · 자릿수 다른 소수 × 소수 50초 · 소수점 옮기기 15초 · 4지선다 20초
  * 통과는 분수·소수 트랙과 같은 '최근 문제 창'(10문제 레벨은 10문제 중 9개).
  * 2026-12-20 선생님 결정: D1·D2·D5·D6 도 20 → 10문제(4구역 모두 10문제) — 예전 20문제 판은 wasQ 로 20문제 중 18개 */
-const DTHEME = {bg:'bg-sky-50', border:'border-sky-200', hbg:'hover:bg-sky-100', lbl:'text-sky-800', descCls:'text-sky-600'};
 const DMUL_CONFIGS = {
   D1: { group:'d-mul', engine:'num', type:'d-mul-dn', chalQ:10, chalTime:T(10,25), wasQ:20,
-        label:'(소수) × (자연수)', desc:'자연수처럼 곱하고, 곱하는 소수의 자릿수만큼 소수점을 찍어요', theme:DTHEME },
+        label:'(소수) × (자연수)', desc:'자연수처럼 곱하고, 곱하는 소수의 자릿수만큼 소수점을 찍어요' },
   D2: { group:'d-mul', engine:'num', type:'d-mul-nd', chalQ:10, chalTime:T(10,25), wasQ:20,
-        label:'(자연수) × (소수)', desc:'자연수처럼 곱하고, 소수의 자릿수만큼 소수점을 찍어요', theme:DTHEME },
+        label:'(자연수) × (소수)', desc:'자연수처럼 곱하고, 소수의 자릿수만큼 소수점을 찍어요' },
   D3: { group:'d-mul', engine:'num', type:'d-mul-11', chalQ:10, chalTime:T(10,35), wasQ:20,
-        label:'(소수) × (소수)', desc:'소수 한 자리 × 소수 한 자리 = 소수 두 자리 — 자리가 모자라면 앞에 0을 채워요', theme:DTHEME },
+        label:'(소수) × (소수)', desc:'소수 한 자리 × 소수 한 자리 = 소수 두 자리 — 자리가 모자라면 앞에 0을 채워요' },
   D4: { group:'d-mul', engine:'num', type:'d-mul-21', chalQ:10, chalTime:T(10,50),
-        label:'자릿수가 다른 소수의 곱셈', desc:'두 소수의 소수점 아래 자릿수를 더한 만큼 소수점을 찍어요', theme:DTHEME },
+        label:'자릿수가 다른 소수의 곱셈', desc:'두 소수의 소수점 아래 자릿수를 더한 만큼 소수점을 찍어요' },
   D5: { group:'d-mul', engine:'num', type:'d-mul-shift', chalQ:10, chalTime:T(10,15), wasQ:20,
-        label:'곱의 소수점 위치', desc:'× 10 · 100 · 1000 은 오른쪽으로, × 0.1 · 0.01 · 0.001 은 왼쪽으로', theme:DTHEME },
+        label:'곱의 소수점 위치', desc:'× 10 · 100 · 1000 은 오른쪽으로, × 0.1 · 0.01 · 0.001 은 왼쪽으로' },
   D6: { group:'d-mix', engine:'choice', type:'dec-mul', chalQ:10, chalTime:T(10,20), wasQ:20,
-        label:'소수의 곱셈 계산하기', desc:'4지선다로 빠르게 풀기 — 소수점 위치가 다른 보기를 조심해요', theme:DTHEME }
+        label:'소수의 곱셈 계산하기', desc:'4지선다로 빠르게 풀기 — 소수점 위치가 다른 보기를 조심해요' }
 };
 
 /* 도형의 넓이 — 모두 숫자 직접 입력. 그림에 길이가 적혀 있고, 단위(cm² · m²)는 답 칸 옆에 미리 적어 둔다(선생님 결정 2026-11-18).
  * 제한시간 단가: 직사각형 25초 · 평행사변형~사다리꼴 40초 · 섞어서 45초 */
-const ATHEME = {bg:'bg-teal-50', border:'border-teal-200', hbg:'hover:bg-teal-100', lbl:'text-teal-800', descCls:'text-teal-600'};
 const AREA_CONFIGS = {
   A1: { group:'a-area', engine:'num', type:'a-rect',  chalQ:20, chalTime:T(20,25),
-        label:'직사각형 · 정사각형의 넓이', desc:'(가로) × (세로) · 정사각형은 (한 변) × (한 변)', theme:ATHEME },
+        label:'직사각형 · 정사각형의 넓이', desc:'(가로) × (세로) · 정사각형은 (한 변) × (한 변)' },
   A2: { group:'a-area', engine:'num', type:'a-para',  chalQ:10, chalTime:T(10,40), wasQ:20,
-        label:'평행사변형의 넓이', desc:'(밑변) × (높이) — 높이는 밑변과 수직인 점선이에요', theme:ATHEME },
+        label:'평행사변형의 넓이', desc:'(밑변) × (높이) — 높이는 밑변과 수직인 점선이에요' },
   A3: { group:'a-area', engine:'num', type:'a-tri',   chalQ:10, chalTime:T(10,40), wasQ:20,
-        label:'삼각형의 넓이', desc:'(밑변) × (높이) ÷ 2 — 높이가 삼각형 밖에 있을 때도 있어요', theme:ATHEME },
+        label:'삼각형의 넓이', desc:'(밑변) × (높이) ÷ 2 — 높이가 삼각형 밖에 있을 때도 있어요' },
   A4: { group:'a-area', engine:'num', type:'a-rhom',  chalQ:10, chalTime:T(10,40), wasQ:20,
-        label:'마름모의 넓이', desc:'(한 대각선) × (다른 대각선) ÷ 2', theme:ATHEME },
+        label:'마름모의 넓이', desc:'(한 대각선) × (다른 대각선) ÷ 2' },
   A5: { group:'a-area', engine:'num', type:'a-trap',  chalQ:10, chalTime:T(10,40), wasQ:20,
-        label:'사다리꼴의 넓이', desc:'(윗변 + 아랫변) × (높이) ÷ 2', theme:ATHEME },
+        label:'사다리꼴의 넓이', desc:'(윗변 + 아랫변) × (높이) ÷ 2' },
   A6: { group:'a-mix',  engine:'num', type:'a-mix',   chalQ:10, chalTime:T(10,45), wasQ:20,
-        label:'여러 가지 도형의 넓이', desc:'모양을 보고 알맞은 방법을 골라 넓이를 구해요', theme:ATHEME }
+        label:'여러 가지 도형의 넓이', desc:'모양을 보고 알맞은 방법을 골라 넓이를 구해요' }
 };
 /* 5학년 복습 — 4지선다, 한 판 = blueprint 순서대로(단원 순서). 문제 유형(t)은 generator.js · review-gen.js 의 4지선다 생성기.
  * 단원 이름은 2022 개정 교과서(2026 5-1 목차 확인 2026-12-18). 제한시간 = 유형별 단가 합.
@@ -365,12 +324,11 @@ const R1_BP = bp([
   ['diff-add1', 'diff-sub', 'mixed-add', 'mixed-sub'],
   ['r-perim', 'r-area', 'r-area']
 ]);
-const RTHEME = {bg:'bg-amber-50', border:'border-amber-200', hbg:'hover:bg-amber-100', lbl:'text-amber-800', descCls:'text-amber-600'};
 const secOf = b => b.reduce((s, x) => s + REVIEW_SEC[x.t], 0);
 const REVIEW_CONFIGS = {
   R1: { group:'r-1', engine:'choice', type:'review', blueprint:R1_BP, units:REVIEW_UNITS.R1, sem:1,
         chalQ:R1_BP.length, chalTime:secOf(R1_BP), open:true, fullRun:true, hints:2,
-        label:'1학기 종합', desc:'1학기 6단원을 차례로 — 단원마다 2~4문제', theme:RTHEME, hidden:true }
+        label:'1학기 종합', desc:'1학기 6단원을 차례로 — 단원마다 2~4문제', hidden:true }
 };
 /* 단원 징검돌 R11~R16 · R21~R26 — 주제마다 5문제. 문제 위 띠에 '단원 · 주제'가 보인다 */
 ['R1', 'R2'].forEach(sem => REVIEW_TOPICS[sem].forEach((topics, i) => {
@@ -378,7 +336,7 @@ const REVIEW_CONFIGS = {
   REVIEW_CONFIGS[sem + (i + 1)] = { group: sem === 'R1' ? 'r-1' : 'r-2', engine:'choice', type:'review', blueprint,
     units: REVIEW_UNITS[sem], sem: sem === 'R1' ? 1 : 2, unitOnly: i + 1,
     chalQ: blueprint.length, chalTime: secOf(blueprint), open:true, fullRun:true, hints:2,
-    label: `${i + 1}단원 ${REVIEW_UNITS[sem][i]}`, desc: topics.map(x => x[1]).join(' · ') + ` — 주제마다 ${PER_TOPIC}문제`, theme:RTHEME };
+    label: `${i + 1}단원 ${REVIEW_UNITS[sem][i]}`, desc: topics.map(x => x[1]).join(' · ') + ` — 주제마다 ${PER_TOPIC}문제` };
 }));
 Object.assign(LEVEL_CONFIGS, BASIC_CONFIGS, DMUL_CONFIGS, AREA_CONFIGS, REVIEW_CONFIGS);
 
@@ -456,7 +414,8 @@ const SEQ_RE = /^[01]{1,400}$/;
  *  - seq 가 없는 예전 기록: 예전 규칙(완주한 판의 점수가 통과 점수 이상)으로 판정 → 이미 통과한 레벨은 그대로 인정
  *  scoreOf(r) 는 점수로 인정되는 기록이면 점수를, 아니면 null 을 돌려주는 함수(db.js)
  */
-function computeProgress(rows, scoreOf) {
+function computeProgress(rows, scoreFn) {
+  const fn = scoreFn === undefined ? scoreOf : scoreFn;
   const passed = {}, recent = {}, seen = {};
   (rows || []).slice().sort((a, b) => (a.ts || 0) - (b.ts || 0)).forEach(r => {
     const lv = r && r.level;
@@ -479,7 +438,7 @@ function computeProgress(rows, scoreOf) {
         if (!passed[lv] && windowCorrect(h.slice(-w.size)) >= w.need) passed[lv] = true;
       }
     } else if (r.seq === undefined || r.seq === null) {
-      const s = scoreOf ? scoreOf(r) : null;
+      const s = fn ? fn(r) : null;
       if (s !== null && s >= unlockThreshold(lv)) passed[lv] = true;
     }
   });
@@ -673,12 +632,45 @@ function goalText(level, n, bold) {
   const w = passWindow(level);
   return LEVEL_CONFIGS[level].chalQ >= w.size ? `1판 ${num} 이상 정답` : `이어 푼 ${w.size}문제에서 ${num} 이상 정답`;
 }
+/** 점수로 인정할 수 있는 기록인지 판정하고 점수를 돌려준다.
+ *  도전인데 문제 수를 다 채우지 않은 기록(중도 포기)은 점수로 치지 않는다.
+ *  — 예전에 '그만하기'로 저장돼 버린 가짜 만점 기록도 여기서 걸러진다.
+ */
+function scoreOf(r) {
+  if (!r || r.score === null || r.score === undefined) return null;
+  const s = Number(r.score);
+  if (isNaN(s)) return null;
+  const cfg = LEVEL_CONFIGS[r.level];
+  if (r.mode === 'challenge' && cfg && typeof r.totalQuestions === 'number' && r.totalQuestions < cfg.chalQ) return null;
+  return s;
+}
+
+/** 분수·소수 트랙 안의 순서(1~37). 기초 연산 B1~B10 · d · e · 복습은 0 → 랭킹·학생 비교에서 빠진다 */
+function levelWeight(lv) { return LEVEL_ORDER.indexOf(lv) + 1; }
+
+/** 기록 목록 → { 레벨: 최고점 } (나중에 끼워 넣은 레벨의 통과 인정 포함) */
+function bestOf(rows, scoreFn) {
+  const fn = scoreFn === undefined ? scoreOf : scoreFn;
+  const best = {};
+  (rows || []).forEach(r => {
+    const s = fn ? fn(r) : null;
+    if (s === null) return;
+    if (!best[r.level] || s > best[r.level]) best[r.level] = s;
+  });
+  return applyBackfillPass(best);
+}
+function lastTsOf(rows, scoreFn) {
+  const fn = scoreFn === undefined ? scoreOf : scoreFn;
+  return (rows || []).reduce((m, r) => ((fn ? fn(r) : null) !== null && r.ts > m ? r.ts : m), 0);
+}
+
 /** 오늘 목표. rows = 이 학생 기록 전부, start = basicStart[번호], today = 'YYYY-MM-DD'
  *  → null(모든 레벨 끝) | { level, size, need, done, passed, review, first, goal, best, solved, prev, prevDate }
  *    review: 오늘 처음 통과한 복습 레벨 이름들(없으면 빈 배열) */
-function todayGoal(rows, start, today, scoreOf) {
+function todayGoal(rows, start, today, scoreFn) {
+  const fn = scoreFn === undefined ? scoreOf : scoreFn;
   const before = (rows || []).filter(r => r && r.dateKey && r.dateKey < today);
-  const passedBefore = computeProgress(before, scoreOf).passed;
+  const passedBefore = computeProgress(before, fn).passed;
   const level = nextInTrackFor(currentTrack(start, passedBefore), start, passedBefore);
   if (!level) return null;
   const w = passWindow(level);
@@ -694,19 +686,45 @@ function todayGoal(rows, start, today, scoreOf) {
     g.first = true; g.goal = w.size;
     g.done = !!now && now.n >= w.size;
   }
-  const passedNow = computeProgress(rows, scoreOf).passed;
+  const passedNow = computeProgress(rows, fn).passed;
   if (passedNow[level]) g.passed = g.done = true;   // 오늘 통과 (점수 없는 일찍 통과 포함)
   g.review = Object.keys(passedNow).filter(lv => LEVEL_CONFIGS[lv].type === 'review' && !passedBefore[lv]);
   if (g.review.length) g.done = true;               // 오늘 복습 단계를 처음 통과
   return g;
 }
 
+/** 방금 저장한 판(row)으로 오늘 목표를 막 달성했는지 (기록 전부가 없으면 false) */
+function goalJustDone(rows, row, start, today, scoreFn) {
+  if (!rows || !row) return false;
+  const fn = scoreFn === undefined ? scoreOf : scoreFn;
+  const before = rows.filter(r => r && r.ts !== row.ts);
+  const g0 = todayGoal(before, start, today, fn);
+  const g1 = todayGoal(before.concat([Object.assign({ dateKey: row.dateKey || today }, row)]), start, today, fn);
+  return !!(g0 && g1 && !g0.done && g1.done);
+}
+
+/** 교사 '오늘' 탭 살펴볼 점(수학 앱 조사 B안 ③) — 새 저장 칸 없이 기록에서 센다
+ *  - quit: 오늘 '틀린 직후 그만둔 판'(중도 포기 판 중 마지막 문제가 오답). 일찍 통과·3개 틀리면 다시는 빼고
+ *  - fixes: 오늘 '다시 해 보기'에서 고친 문제 수
+ *  - days: 지금 레벨(아직 통과 전)을 푼 날 수 */
+function todayInsights(rows, goal, today, dkFn) {
+  const dk = dkFn || (r => r.dateKey || '');
+  const list = rows || [];
+  const todays = list.filter(r => dk(r) === today);
+  return {
+    today: todays.length,
+    quit: todays.filter(r => r.mode === 'aborted' && (!r.resultStatus || r.resultStatus === 'aborted') && /0$/.test(r.seq || '')).length,
+    fixes: todays.reduce((a, r) => a + (Number(r.fixes) || 0), 0),
+    days: goal && !goal.passed ? new Set(list.filter(r => r.level === goal.level).map(dk)).size : 0
+  };
+}
+
 function getLevelLabel(lv) { return levelName(lv); }
 
 window.Levels = {
   LEVEL_ORDER, BASIC_LINES, BASIC_ORDER, DMUL_ORDER, AREA_ORDER, REVIEW_ORDER, REVIEW2_ORDER, REVIEW_UNITS, REVIEW_TOPICS, REVIEW_SEC, TRACKS, TRACK_KEYS, ALL_LEVELS, SCRATCH_LEVELS,
-  trackOf, levelName, prevInTrack, nextInTrack, currentTrack, nextInTrackFor, isRunRule, shownSize, failAt, parseBasicStart, formatBasicStart, basicSkipped, nextBasicLevel, LEVEL_MAX, LEVEL_CONFIGS, GROUP_LABELS, PRACTICE_MODES, allowedWrong, unlockThreshold,
-  passWindow, windowCorrect, windowPassed, computeProgress, todayGoal, goalText,
+  trackOf, levelName, levelWeight, prevInTrack, nextInTrack, currentTrack, nextInTrackFor, isRunRule, shownSize, failAt, parseBasicStart, formatBasicStart, basicSkipped, nextBasicLevel, LEVEL_MAX, LEVEL_CONFIGS, GROUP_LABELS, PRACTICE_MODES, allowedWrong, unlockThreshold,
+  scoreOf, bestOf, lastTsOf, passWindow, windowCorrect, windowPassed, computeProgress, todayGoal, goalJustDone, todayInsights, goalText,
   isLevelUnlocked, getPrevLevelInfo, calculateScore, buildScoreOutcome, getLevelLabel,
   applyBackfillPass
 };

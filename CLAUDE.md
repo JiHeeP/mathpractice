@@ -24,20 +24,17 @@
 5. 합친 뒤: main 커밋의 Vercel 표시가 success인지 보고, 운영 `/demo`의 파일이 main과 같은지 확인한다. 열어 둔 학생 창은 저절로 새 버전을 받는다(`js/app.js`의 `Update`).
 6. 실제 반 서버 저장, 배틀 동시 접속, 기기 터치는 자동으로 확인할 수 없다 → 선생님이 99번으로 확인.
 
-## 어디에 무엇이 있나
-| 파일 | 내용 |
-|---|---|
-| `js/levels.js` | 레벨 목록, 통과 규칙(`passWindow`·`computeProgress`), 오늘 목표(`todayGoal`), 화면 이름 |
-| `js/app.js` | 학생 흐름(반 코드 → 번호 → 레벨 → 연습), 새 버전 자동 반영 |
-| `js/session.js` | 한 판의 뼈대(타이머·결과 화면·기록 저장) |
-| `js/quiz.js` `js/numinput.js` `js/step-frac.js` | 문제 방식 3가지: 4지선다, 숫자 입력(기초), 과정형 |
-| `js/generator.js` `js/review-gen.js` `js/review-gen2.js` | 문제 만들기(본 레벨, 1학기 복습, 2학기 복습) |
-| `js/island.js` `js/game.js` `js/avatar.js` `js/fx.js` | 섬 지도, 반 보스·코인, 캐릭터, 문제 화면 효과 |
-| `js/battle.js` `js/battle-ui.js` | 반 배틀 계산, 화면 |
-| `js/teacher.js` | 교사 화면 |
-| `js/db.js` | Firestore 읽기·쓰기 전부 |
-| `js/scratch.js` `js/numpad.js` | 계산 연습장, 화면 숫자판 |
-| `demo.html` `js/demo-seed.js` | 체험 페이지(직접 고치지 말고 `tools/build-demo.js`로 생성) |
-| `tools/test-*.js` | 검사. 새 규칙을 넣으면 검사도 같이 넣는다 |
+## 어디에 무엇이 있나 (레이어별 지도)
+| 레이어 | 파일 | 내용 |
+|---|---|---|
+| 공용 유틸 | `js/utils.js` | HTML 이스케이프·시간/날짜 포맷·비율·모션 설정 (`window.Utils`) |
+| 단계 전체 로직 (순수) | `js/levels.js` | 트랙·레벨 목록, 통과 규칙(`passWindow`·`computeProgress`), 점수(`scoreOf`·`bestOf`), 오늘 목표(`todayGoal`·`goalJustDone`·`todayInsights`), 화면 이름 |
+| 단계 문제 생성/표기 | `js/generator.js` `js/review-gen.js` `js/review-gen2.js` `js/fraction.js` `js/decimal.js` `js/pictures.js` `js/shapes.js` `js/schoolday.js` | 문제 만들기(본 레벨·1/2학기 복습), 분수·소수·도형 표기, 등교일 계산 |
+| 게임 로직 (순수) | `js/game.js` `js/island.js` `js/avatar.js` `js/battle.js` | 반 보스·막타(`detectNewKills`), 코인(`totalCoins`), 상점·상자·펫·꾸미기, 섬 구역 해금(`startedTracks`), 캐릭터/별명 규칙, 배틀 계산 |
+| 데이터 계층 | `js/db.js` `js/db-game.js` `js/db-battle.js` | 코어 저장소(Firestore/localStorage·캐시·outbox·draft·학급/기록), 게임 저장소(보스·지갑·상점 트랜잭션·백업), 배틀 실시간 저장소 (`window.DB` 단일 퍼사드) |
+| 세션 · 문제 엔진 | `js/session.js` `js/quiz.js` `js/numinput.js` `js/step-frac.js` `js/scratch.js` `js/numpad.js` `js/fx.js` | 한 판 진행 상태머신(모드 어댑터·타이머·기록 저장), 3가지 문제 엔진, 연습장·숫자판·손맛 |
+| 화면 구성 (UI) | `js/app.js` `js/figure-ui.js` `js/island-ui.js` `js/shop-ui.js` `js/level-ui.js` `js/result-ui.js` `js/battle-ui.js` | 학생 흐름 셸, 캐릭터 합성, 섬·구불길 징검다리, 캐릭터/상점/상자, 목록·레벨 카드, 결과/보스 피드백, 배틀 화면 |
+| 교사 화면 | `js/teacher.js` `js/teacher-game-ui.js` | 교사 대시보드·명단·설정, 교사용 게임 관리(보스·코인·별명·학년 말 백업·TV 섬) |
+| 체험 · 검사 | `demo.html` `js/demo-seed.js` `tools/test-*.js` | 체험 페이지(`tools/build-demo.js`로 생성), 단위·레이어 경계 검사(`test-layers.js` 포함) |
 
 화면 이름과 속 이름이 다르다: 화면 `1-1`=B1, `2-16`=L15, `3-1`=L23, `4-1`=D1, `5-1`=A1, `6-1`=R11, `7-1`=R21. 기록·판정은 속 이름을 쓴다.

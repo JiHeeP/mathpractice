@@ -19,13 +19,18 @@ function normalize(v) {
   return { char: Number.isFinite(n) && n >= 0 && n < CHARS.length ? n : DEFAULT_LOOK.char };
 }
 
+/** look + costume → { src, fallback } (HTML 없이 그림 경로만 반환) */
+function srcOf(look, costume) {
+  const v = normalize(look) || DEFAULT_LOOK, base = CHARS[v.char].src;
+  const cst = costume && window.Game && window.Game.costumeSrc ? window.Game.costumeSrc(v.char, costume) : '';
+  return { src: cst || base, fallback: cst ? base : '' };
+}
+
 /** look → <img> 문자열 (cls: 'av-face' 면 CSS 가 얼굴 쪽만 잘라 크게 보여 준다) */
 function img(look, cls, costume) {
-  const v = normalize(look) || DEFAULT_LOOK, base = CHARS[v.char].src;
-  // 코스튬(G4)을 입었으면 코스튬 그림 한 장이 캐릭터 그림을 대신한다(v70 과 같은 방식). 그림이 없으면 원래 캐릭터로
-  const cst = costume && window.Game && Game.costumeSrc ? Game.costumeSrc(v.char, costume) : '';
-  if (cst) return `<img src="${cst}" alt="내 캐릭터" class="${cls || ''}" draggable="false" loading="lazy" onerror="this.onerror=null;this.src='${base}'">`;
-  return `<img src="${base}" alt="내 캐릭터" class="${cls || ''}" draggable="false">`;
+  const { src, fallback } = srcOf(look, costume);
+  if (fallback) return `<img src="${src}" alt="내 캐릭터" class="${cls || ''}" draggable="false" loading="lazy" onerror="this.onerror=null;this.src='${fallback}'">`;
+  return `<img src="${src}" alt="내 캐릭터" class="${cls || ''}" draggable="false">`;
 }
 
 /** 서버에 보낼 값 — 숫자 하나만 */
@@ -49,5 +54,5 @@ function cleanNick(s) {
   return Array.from(t).slice(0, NICK_MAX).join('').trim();
 }
 
-window.Avatar = { CHARS, DEFAULT_LOOK, NICK_MAX, normalize, img, toSave, canEdit, cleanNick };
+window.Avatar = { CHARS, DEFAULT_LOOK, NICK_MAX, normalize, srcOf, img, toSave, canEdit, cleanNick };
 })();

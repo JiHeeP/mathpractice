@@ -4,8 +4,8 @@
  */
 (() => {
 const $ = id => document.getElementById(id);
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const mmss = sec => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+const esc = s => Utils.escHTML(s);
+const mmss = sec => Utils.mmss(sec);
 const MEDAL = ['🥇', '🥈', '🥉'];
 
 /* ═══ 학생 ═══ */
