@@ -21,6 +21,18 @@
   --c-ok:#0F766E; --c-ok-soft:#CCFBF1; --c-ok-line:#5EEAD4;
   --c-no:#C2410C; --c-no-soft:#FFEDD5; --c-no-line:#FDBA74;
 }
+/* ══ 글씨체 (2027-01-01 선생님 결정 '전부 주아') ══
+ * 파일은 vendor/ 안에 있어 밖의 글꼴 서버를 쓰지 않는다. 라이선스: vendor/FONTS-LICENSE.txt (OFL).
+ *  - 주아는 굵기가 하나뿐 → 100~900 을 모두 이 파일로 정해 브라우저가 억지로 굵게 번지게 하지 않는다.
+ *  - 주아에 없는 글자: + − × ÷ = < > 는 누니토(기호끼리 모양이 같도록 앞에 둔다), 러시아어도 누니토, 중국어는 기기 글꼴.
+ *  - 주아는 같은 크기에서 작아 보여 6% 키운다(size-adjust).
+ *  - 주아 숫자는 너비가 제각각(1이 좁음) → jua-latin 에 같은 너비 숫자(tnum)를 더해 넣었다. 자릿수를 맞출 곳은 font-variant-numeric:tabular-nums. */
+@font-face{font-family:'MathSign';src:url('../vendor/nunito-math.woff2') format('woff2');font-weight:200 1000;font-display:swap;unicode-range:U+2B,U+3C-3E,U+B7,U+B0-B3,U+D7,U+F7,U+2212,U+2013-2014,U+2018-201D,U+2026}
+@font-face{font-family:'Jua';src:url('../vendor/jua-latin.woff2') format('woff2');font-weight:100 900;size-adjust:106%;font-display:swap;unicode-range:U+20-7E,U+A0-FF}
+@font-face{font-family:'Jua';src:url('../vendor/jua-ko.woff2') format('woff2');font-weight:100 900;size-adjust:106%;font-display:swap;unicode-range:U+3000-303F,U+3130-318F,U+AC00-D7A3}
+@font-face{font-family:'NunitoCyr';src:url('../vendor/nunito-cyrillic.woff2') format('woff2');font-weight:200 1000;font-display:swap;unicode-range:U+400-45F,U+490-491,U+4B0-4B1,U+2116}
+:root{--font:'MathSign','Jua','NunitoCyr',system-ui,'Malgun Gothic','Apple SD Gothic Neo','Noto Sans CJK KR','Noto Sans KR',sans-serif,'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji'}
+html,body,.font-sans{font-family:var(--font)}
 .app-bg{background:var(--c-bg)}
 .app-card{border:1px solid #e2e8f0}
 .app-hd{background:#fff;color:var(--c-main-dark);border-bottom:1px solid #e2e8f0}
@@ -62,7 +74,7 @@
 .fi{display:flex;align-items:center;gap:.4rem}
 .fi-frac{display:flex;flex-direction:column;align-items:center;gap:.25rem}
 .fi-bar{width:3.6rem;height:3px;background:#374151;border-radius:2px}
-.fi-box{width:4.6rem;padding:.55rem;font-size:1.3rem;font-weight:800;text-align:center;font-family:'Courier New',monospace;border:2px solid #d1d5db;border-radius:.7rem}
+.fi-box{width:4.6rem;padding:.55rem;font-size:1.3rem;font-weight:800;text-align:center;font-family:inherit;font-variant-numeric:tabular-nums;border:2px solid #d1d5db;border-radius:.7rem}
 .fi-mini{width:3.2rem;padding:.35rem;font-size:1.1rem;margin-left:.3rem}
 .ws-row{display:flex;align-items:center;justify-content:center;flex-wrap:nowrap;gap:.1rem}
 .ws-row .fi-box{width:3.6rem;padding:.4rem;font-size:1.15rem}

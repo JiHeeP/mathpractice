@@ -30,7 +30,9 @@ markup = markup.replace(/[ \t]*<script[^>]*src="[^"]*"[^>]*><\/script>\r?\n?/g, 
 // 인라인 <script> 안에서 문서를 조기에 닫아 버리지 않도록 방어
 const safe = js => js.replace(/<\/script/gi, '<\\/script');
 
-const styles = CSS.map(read).join('\n');
+// 글꼴(vendor/*.woff2)도 파일 안에 넣는다
+const styles = CSS.map(read).join('\n').replace(/url\('\.\.\/(vendor\/[\w-]+\.woff2)'\)/g, (_, f) =>
+  `url('data:font/woff2;base64,${fs.readFileSync(path.join(ROOT, f)).toString('base64')}')`);
 // 캐릭터 그림(img/char/*.webp)은 파일 안에 넣는다 — 서버 없이 열어도 보이도록
 const charDir = path.join(ROOT, 'img', 'char');
 const charData = {};
