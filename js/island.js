@@ -102,7 +102,21 @@ function mapHTML(killed, opts) {
     <img class="isl-bg" src="${BG.src}" alt="" draggable="false">${extras}${shop}${reviews}${zones}${bs}</div>`;
 }
 
+/** 통과한 레벨 기록 → 섬에서 열린 것으로 칠 트랙 키 목록
+ *  - 통과한 레벨이 하나라도 있는 구역
+ *  - 기초(1구역)가 남아 있어도 2·3구역을 다 통과했으면 다음 구역(4구역 등)도 '지금 단계'로 연다(2026-12-21).
+ *    단, 2구역은 원래대로 1구역(기초)을 끝내야 열린다(앞 구역이 기초가 아닐 때만). */
+function startedTracks(passed, levelsRef) {
+  const L = levelsRef || window.Levels;
+  if (!L) return [];
+  const p = passed || {};
+  const started = ZONES.map(z => z.track).filter(t => L.TRACKS[t].levels.some(lv => p[lv]));
+  const front = L.TRACK_KEYS.find(t => !L.TRACKS[t].open && L.TRACKS[t].levels.some(lv => !p[lv]));
+  if (front && ZONES.findIndex(z => z.track === front) >= 2 && started.indexOf(front) === -1) started.push(front);
+  return started;
+}
+
 const zoneOf = track => ZONES.concat(REVIEW_ZONES).find(z => z.track === track) || null;
 
-window.Island = { zoneOf, ZONES, REVIEW_ZONES, EXTRAS, SHOP, BG, SRC, reachOf, extraCount, toNext, summary, reachSummary, mapHTML };
+window.Island = { zoneOf, ZONES, REVIEW_ZONES, EXTRAS, SHOP, BG, SRC, reachOf, startedTracks, extraCount, toNext, summary, reachSummary, mapHTML };
 })();

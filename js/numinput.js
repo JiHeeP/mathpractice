@@ -27,14 +27,7 @@ const HELP = { B4: '중간 계산 칸', B9: '짝 찾기 칸', D1: '자릿수 도
 function init(lv, mode, config, onExit) {
   level = lv; cfg = config; helpOn = false; fixing = false;
   Session.start(lv, mode, config, 'num', onExit);
-  const area = document.getElementById('practiceArea');
-  area.classList.remove('hidden');
-  area.innerHTML = `${Session.headerHTML()}${Scratch.wrap(cfg, `
-    <div class="bg-white rounded-2xl shadow-lg border border-gray-100 p-5">
-      <div class="text-center text-xs text-gray-400 font-black mb-4 tracking-widest">${cfg.label}</div>
-      <div id="numBody"></div>
-    </div>`)}`;
-  Scratch.mount();
+  Session.mountShell(cfg, 'numBody');
   Session.startTimer();
   next();
 }

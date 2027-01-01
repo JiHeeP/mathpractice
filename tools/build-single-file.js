@@ -17,8 +17,8 @@ const fragment = process.argv.includes('--fragment');
 const CSS = ['vendor/tailwind.css', 'css/app.css'];
 const JS = [
   'vendor/chart.umd.js',
-  'js/fraction.js', 'js/decimal.js', 'js/pictures.js', 'js/shapes.js', 'js/levels.js', 'js/game.js', 'js/battle.js', 'js/avatar.js', 'js/island.js', 'js/schoolday.js', 'js/generator.js', 'js/review-gen.js', 'js/review-gen2.js',
-  'js/db.js', 'js/fx.js', 'js/session.js', 'js/numpad.js', 'js/step-frac.js', 'js/scratch.js', 'js/quiz.js', 'js/numinput.js', 'js/battle-ui.js', 'js/app.js'
+  'js/utils.js', 'js/fraction.js', 'js/decimal.js', 'js/pictures.js', 'js/shapes.js', 'js/levels.js', 'js/game.js', 'js/battle.js', 'js/avatar.js', 'js/island.js', 'js/schoolday.js', 'js/generator.js', 'js/review-gen.js', 'js/review-gen2.js',
+  'js/db.js', 'js/db-game.js', 'js/db-battle.js', 'js/fx.js', 'js/result-ui.js', 'js/session.js', 'js/numpad.js', 'js/step-frac.js', 'js/scratch.js', 'js/quiz.js', 'js/numinput.js', 'js/battle-ui.js', 'js/figure-ui.js', 'js/shop-ui.js', 'js/island-ui.js', 'js/level-ui.js', 'js/app.js'
 ];
 
 const html = read('index.html');

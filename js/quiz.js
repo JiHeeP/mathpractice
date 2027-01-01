@@ -15,16 +15,7 @@ function init(lv, mode, config, onExit) {
   nextQuestion();
 }
 
-function render() {
-  const area = document.getElementById('practiceArea');
-  area.classList.remove('hidden');
-  area.innerHTML = `${Session.headerHTML()}${Scratch.wrap(cfg, `
-    <div class="bg-white rounded-2xl shadow-lg border border-gray-100 p-5">
-      <div class="text-center text-xs text-gray-400 font-black mb-4 tracking-widest">${cfg.label}</div>
-      <div id="quizBody"></div>
-    </div>`)}`;
-  Scratch.mount();   // 종이 계산이 필요한 레벨(cfg.scratch)만 계산 연습장이 붙는다
-}
+function render() { Session.mountShell(cfg, 'quizBody'); }
 
 function refill() { queue = Gen.generateChoiceSet(level, 20); }
 
