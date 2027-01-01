@@ -146,8 +146,17 @@ function renderLevelList(ctx) {
   });
 }
 
-/** 4지선다·숫자입력 레벨은 문제 하나를 만들어 정답과 함께 보여 준다. 과정형은 생략 */
+/** 4지선다·숫자입력 레벨은 문제 하나를 만들어 정답과 함께 보여 준다. 과정형은 풀이 순서를 안내 */
 function exampleHTML(lv, cfg) {
+  if (cfg.engine === 'step') {
+    const flow = lv === 'L9-2' ? ['최소공배수', '첫째 분수 통분', '둘째 분수 통분']
+      : lv === 'L9-1' ? ['몫·나머지 / 분자', '분수 고치기']
+      : lv === 'L14' || lv === 'L15' ? ['가분수로', '통분', '계산', '약분·답']
+      : ['통분', '계산', '약분·답'];
+    return `<div class="ex-box ex-steps"><span class="ex-lbl">풀이 순서</span>
+      <div class="ex-flow">${flow.map(s => `<span class="ex-step">${s}</span>`).join('<span class="ex-arr">➜</span>')}</div>
+      <div class="ex-ans">단계마다 한 칸씩 채워 풀어요</div></div>`;
+  }
   if (cfg.engine === 'num') {
     try {
       const q = Gen.generateNumProblem(lv);
@@ -172,6 +181,11 @@ function renderLevelCard(ctx, lv) {
   state.level = lv;
   const cfg = Lv.LEVEL_CONFIGS[lv];
   $('modeLevel').textContent = Lv.levelName(lv);
+  const trEl = $('modeTrack');
+  if (trEl) {
+    const trKey = Lv.trackOf(lv), zone = window.Island && Island.zoneOf ? Island.zoneOf(trKey) : null;
+    trEl.textContent = zone ? `${zone.no} ${zone.name}` : (Lv.TRACKS[trKey] ? Lv.TRACKS[trKey].label : '');
+  }
   $('modeTitle').textContent = cfg.label;
   $('modeDesc').textContent = cfg.desc;
   $('modeExample').innerHTML = exampleHTML(lv, cfg);

@@ -221,6 +221,7 @@ function renderShop(ctx) {
   box.innerHTML = `<div class="sh-head">
       <button class="sh-back" type="button" data-act="back">← 돌아가기</button>
       <h2 class="av-title">🛍️ 상점</h2>
+      <div class="sh-cats"><button type="button" data-cat="shCatCos">👕 코스튬</button><button type="button" data-cat="shCatPet">🐾 펫</button><button type="button" data-cat="shCat-aura">✨ 빛</button><button type="button" data-cat="shCat-stand">🟢 받침대</button></div>
       <div class="sh-coin">🪙 남은 코인 <b>${left}</b></div>
     </div>
     ${!can ? `<div class="sh-lock"><span>🔒 오늘 목표를 하면 사고 입을 수 있어요. 구경은 지금 해도 돼요.</span>${ctx.todayLevels()[0] ? '<button type="button" class="sh-lock-go" data-act="today">🔥 오늘 할 것 하러 가기</button>' : ''}</div>` : ''}
@@ -238,13 +239,12 @@ function renderShop(ctx) {
       </div>
     </div><div class="sh-dock"></div></div>
     <div class="sh-right">
-    <div class="sh-cats"><button type="button" data-cat="shCatCos">👕 코스튬</button><button type="button" data-cat="shCatPet">🐾 펫</button><button type="button" data-cat="shCat-aura">✨ 빛</button><button type="button" data-cat="shCat-stand">🟢 받침대</button></div>
     <div id="shCatBox">${boxHTML(ctx, sh, left, can)}</div>
     <div id="shCatCos"></div>${sections}
     ${petSections}
     ${decSections}
     </div></div>
-    <button class="av-later" data-act="back">돌아가기</button>
+    <button class="av-later sh-foot-back" data-act="back">돌아가기</button>
     <div class="sh-space"></div>`;
 
   dropShopBar();
@@ -257,7 +257,14 @@ function renderShop(ctx) {
   }
   const root = [box, document.querySelector('body > .sh-float')].filter(Boolean);
   const q = sel => root.map(r => r.querySelector(sel)).find(Boolean);
-  box.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { shopPick = b.dataset.c; shopMsg = ''; const y = window.scrollY; renderShop(ctx); window.scrollTo(0, y); });
+  box.querySelectorAll('[data-c]').forEach(b => b.onclick = () => {
+    shopPick = b.dataset.c; shopMsg = '';
+    const y = window.scrollY, sr = box.querySelector('.sh-right'), rt = sr ? sr.scrollTop : 0;
+    renderShop(ctx);
+    window.scrollTo(0, y);
+    const sr2 = box.querySelector('.sh-right');
+    if (sr2) sr2.scrollTop = rt;
+  });
   box.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => { const t = $(b.dataset.cat); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   box.querySelectorAll('[data-act=back]').forEach(b => b.onclick = () => ctx.showLevelHome());
   const goToday = box.querySelector('[data-act=today]');
