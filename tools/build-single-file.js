@@ -17,7 +17,7 @@ const fragment = process.argv.includes('--fragment');
 const CSS = ['vendor/tailwind.css', 'css/app.css'];
 const JS = [
   'vendor/chart.umd.js',
-  'js/utils.js', 'js/fraction.js', 'js/decimal.js', 'js/pictures.js', 'js/shapes.js', 'js/levels.js', 'js/game.js', 'js/battle.js', 'js/avatar.js', 'js/island.js', 'js/schoolday.js', 'js/generator.js', 'js/review-gen.js', 'js/review-gen2.js',
+  'js/utils.js', 'js/fraction.js', 'js/decimal.js', 'js/pictures.js', 'js/shapes.js', 'js/levels.js', 'js/game.js', 'js/battle.js', 'js/avatar.js', 'js/island.js', 'js/sky-island.js', 'js/schoolday.js', 'js/generator.js', 'js/review-gen.js', 'js/review-gen2.js',
   'js/db.js', 'js/db-game.js', 'js/db-battle.js', 'js/fx.js', 'js/result-ui.js', 'js/session.js', 'js/numpad.js', 'js/step-frac.js', 'js/scratch.js', 'js/quiz.js', 'js/numinput.js', 'js/battle-ui.js', 'js/figure-ui.js', 'js/shop-ui.js', 'js/island-ui.js', 'js/level-ui.js', 'js/app.js'
 ];
 
@@ -47,7 +47,8 @@ if (fs.existsSync(islDir)) fs.readdirSync(islDir).filter(f => f.endsWith('.webp'
   islData[f.replace(/\.webp$/, '')] = 'data:image/webp;base64,' + fs.readFileSync(path.join(islDir, f)).toString('base64');
 });
 const islPatch = `if (window.Island) { const d = ${JSON.stringify(islData)}; Object.keys(Island.SRC).forEach(k => { if (d[k]) Island.SRC[k] = d[k]; }); if (d[Island.BG.id]) Island.BG.src = d[Island.BG.id]; }`;
-const patches = { 'js/avatar.js': charPatch, 'js/island.js': islPatch };
+const skyPatch = `if (window.SkyIsland) { const d = ${JSON.stringify(Object.fromEntries(Object.entries(islData).filter(([k]) => /^(sky_|stone_)/.test(k))))}; Object.keys(SkyIsland.SRC).forEach(k => { if (d[k]) SkyIsland.SRC[k] = d[k]; }); }`;
+const patches = { 'js/avatar.js': charPatch, 'js/island.js': islPatch, 'js/sky-island.js': skyPatch };
 const scripts = JS.map(f => `/* ── ${f} ── */\n${safe(read(f))}${patches[f] ? '\n' + patches[f] : ''}`).join('\n');
 
 /* 뷰어 테마가 어둡더라도 앱 고유의 밝은 배경을 그대로 쓴다 */

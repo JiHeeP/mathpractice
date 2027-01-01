@@ -118,5 +118,5 @@ function startedTracks(passed, levelsRef) {
 
 const zoneOf = track => ZONES.concat(REVIEW_ZONES).find(z => z.track === track) || null;
 
-window.Island = { zoneOf, ZONES, REVIEW_ZONES, EXTRAS, SHOP, BG, SRC, reachOf, startedTracks, extraCount, toNext, summary, reachSummary, mapHTML };
+window.Island = { zoneOf, iGa, ZONES, REVIEW_ZONES, EXTRAS, SHOP, BG, SRC, reachOf, startedTracks, extraCount, toNext, summary, reachSummary, mapHTML };
 })();

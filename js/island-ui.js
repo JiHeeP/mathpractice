@@ -1,4 +1,4 @@
-/* island-ui.js — 반 공동 섬 전체 화면 · 섬 배경 · 구불길 SVG 징검다리 팝업 · 보스 체력 띠
+/* island-ui.js — 하늘섬 첫 화면 · 섬 배경 · 구불길 SVG 징검다리 팝업 · 보스 체력 띠
  * 섬 구역/해금 계산은 island.js, 보스 계산은 game.js, 캐릭터 합성 그림은 figure-ui.js.
  */
 (() => {
@@ -22,20 +22,11 @@ function bossBandHTML(b, coinLeft) {
 
 function islandTopHTML(ctx) {
   const { state } = ctx;
-  const b = state.boss, boss = b.boss, pct = Math.max(0, Math.min(100, (boss.hp / boss.max) * 100));
   return `<div class="ih-top">
-    <div class="ih-hud-me">
-      <button class="ih-me" type="button" data-act="avatar" aria-label="내 캐릭터">${FigureUI.myImg(state, 'av-face')}</button>
-      <div class="ih-who"><b>${state.nick ? escHTML(state.nick) : state.studentNo + '번'}</b>${b.coins ? `<span class="ih-coin">🪙 ${ctx.coinLeft()}</span>` : ''}</div>
-    </div>
-    <div class="ih-hud-boss">
-      <div class="ih-boss" role="img" aria-label="우리 반 보스 ${boss.name} 남은 체력 ${Math.ceil(boss.hp)} / ${boss.max}">
-        <span class="ih-bicon" aria-hidden="true">${boss.icon}</span>
-        <div class="ih-bmain"><div class="ih-bname">${boss.name}</div>
-          <div class="ih-bline"><div class="boss-hp"><i style="width:${pct}%"></i></div><b class="ih-heart">❤️ ${Math.ceil(boss.hp)}</b></div></div>
-      </div>
-      <button class="ih-switch" type="button" onclick="App.backToStudents()" title="다른 번호로 바꾸기" aria-label="다른 번호로 바꾸기">🔢 다른 번호</button>
-    </div>
+    <button class="ih-me" type="button" data-act="avatar" aria-label="내 캐릭터">${FigureUI.myImg(state, 'av-face')}</button>
+    <div class="ih-chip ih-who"><b>${state.nick ? escHTML(state.nick) : state.studentNo + '번'}</b>${state.boss.coins ? `<span class="ih-coin">🪙 ${ctx.coinLeft()}</span>` : ''}</div>
+    ${todayGoalChipHTML(ctx)}
+    <button class="ih-chip ih-switch" type="button" onclick="App.backToStudents()" aria-label="다른 번호로 바꾸기">🔢 다른 번호</button>
   </div>`;
 }
 
@@ -50,19 +41,16 @@ function todayGoalChipHTML(ctx) {
   if (!state.myRows) return '';
   const g = Lv.todayGoal(state.myRows, ctx.myStart(), DB.dateKey(new Date()), DB.scoreOf);
   if (!g) return '';
-  if (g.passed || g.review.length || g.done) return `<div class="ih-goal done">✓ 오늘 목표 달성!</div>`;
+  if (g.passed || g.review.length || g.done) return `<div class="ih-chip ih-goal done">✓ 오늘 목표 달성!</div>`;
   const txt = g.first ? (g.solved ? '1판 더 풀기' : '1판 풀기') : Lv.goalText(g.level, g.goal, true);
-  return `<div class="ih-goal">🎯 오늘 목표 · ${txt}</div>`;
+  return `<div class="ih-chip ih-goal">🎯 오늘 목표 · ${txt}</div>`;
 }
 
 function todayGoHTML(ctx) {
   const next = ctx.todayLevels()[0] || null;
-  if (!next) return `<div class="ih-go done">모든 레벨을 통과했어요! 🎉 구역을 눌러 다시 풀 수 있어요</div>`;
-  return `<div class="ih-go-wrap">
-    <button class="ih-go" type="button" data-act="today"><span class="ih-go-k">🔥 오늘 할 것</span>
-      <b>${L().levelName(next)}</b> <span class="ih-go-l">${L().LEVEL_CONFIGS[next].label}</span></button>
-    <button class="ih-go-info" type="button" data-act="todayInfo" title="예시 먼저 보기" aria-label="예시 먼저 보기">📖 예시</button>
-  </div>`;
+  if (!next) return `<div class="ih-chip ih-alldone">모든 레벨을 통과했어요! 🎉 섬을 눌러 다시 풀 수 있어요</div>`;
+  return `<button class="ih-go-info" type="button" data-act="todayInfo" title="예시 먼저 보기" aria-label="예시 먼저 보기">📖 예시</button>
+    <button class="ih-go" type="button" data-act="today"><i aria-hidden="true">▶</i><span>오늘의 모험 ${L().levelName(next)}<small>${L().LEVEL_CONFIGS[next].label}</small></span></button>`;
 }
 
 function bindIslandCommon(ctx, root) {
@@ -75,8 +63,6 @@ function bindIslandCommon(ctx, root) {
     tip.textContent = '오늘 목표를 달성하면 캐릭터를 바꿀 수 있어요';
     clearTimeout(tip._t); tip._t = setTimeout(() => tip.remove(), 2500);
   };
-  const sh = root.querySelector('[data-act=shop]');
-  if (sh) { sh.onclick = () => ShopUI.openShop(ctx); sh.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ShopUI.openShop(ctx); } }; }
   const go = root.querySelector('[data-act=today]');
   if (go) go.onclick = () => {
     const next = ctx.todayLevels()[0];
@@ -97,7 +83,6 @@ function backdrop(on, state) {
   if (bd) return;
   bd = document.createElement('div');
   bd.className = 'isl-backdrop'; bd.setAttribute('aria-hidden', 'true');
-  bd.style.setProperty('--isl-bg', `url("${new URL(Island.BG.src, location.href).href}")`);
   document.body.prepend(bd);
 }
 
@@ -108,55 +93,44 @@ function dropHome() {
 }
 
 function renderHome(ctx) {
-  const { state } = ctx;
-  const killed = state.boss.boss.killed, mine = ctx.currentTrack();
-  const started = Island.startedTracks(state.progress.passed, L());
+  const { state } = ctx, Lv = L(), passed = state.progress.passed;
+  const mine = ctx.currentTrack(), lvs = mine ? Lv.TRACKS[mine].levels : [];
+  const doneN = lvs.filter(lv => passed[lv] || Lv.basicSkipped(ctx.myStart(), lv)).length;
   const home = document.createElement('div');
   home.className = 'isl-home';
-  home.style.setProperty('--isl-bg', `url("${new URL(Island.BG.src, location.href).href}")`);
-  home.innerHTML = `${islandTopHTML(ctx)}
-    <div class="ih-map">${Island.mapHTML(killed, { meTrack: mine, started, meImg: FigureUI.figHTML(state, ctx.myStart(), {}, 'isl-fig'), tap: true, shop: ctx.shopOpen(), boss: islBoss(state) })}</div>
-    <div class="ih-bottom">
-      <div class="ih-hud-left"><div class="ih-sum">🏝️ ${Island.reachSummary(mine, started)}</div>${todayGoalChipHTML(ctx)}</div>
-      <div class="ih-hud-right">${todayGoHTML(ctx)}
-        <div class="ih-links"><button type="button" onclick="App.backToStudents()">🔢 다른 번호</button></div>
-      </div>
-    </div>`;
+  home.innerHTML = `<div class="sk-rays" aria-hidden="true"></div><div class="sk-scene"></div>${islandTopHTML(ctx)}<div class="ih-bottom">${todayGoHTML(ctx)}</div>`;
   document.body.appendChild(home);
   bindIslandCommon(ctx, home);
+  const scene = home.querySelector('.sk-scene');
 
-  home.querySelectorAll('.isl-zone[data-lock]').forEach(z => {
-    const tell = () => {
-      home.querySelectorAll('.isl-lock-tip').forEach(t => t.remove());
-      const tip = document.createElement('span'); tip.className = 'isl-lock-tip'; tip.textContent = '🔒 ' + z.dataset.lock;
-      z.appendChild(tip); setTimeout(() => tip.remove(), 2500);
-    };
-    z.onclick = tell;
-    z.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tell(); } };
-  });
-  home.querySelectorAll('.isl-zone[data-track]').forEach(z => {
-    const enter = () => { state.islView = z.dataset.track; renderStones(ctx, home, z.dataset.track); };
-    z.onclick = enter;
-    z.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); enter(); } };
-  });
+  const press = el => {
+    if (el.dataset.track) { state.islView = el.dataset.track; renderStones(ctx, home, el.dataset.track); return; }
+    if (el.dataset.act === 'shop') { ShopUI.openShop(ctx); return; }
+    home.querySelectorAll('.isl-lock-tip').forEach(t => t.remove());
+    const tip = document.createElement('span'); tip.className = 'isl-lock-tip'; tip.textContent = '🔒 ' + el.dataset.lock;
+    el.appendChild(tip); setTimeout(() => tip.remove(), 2500);
+  };
+  scene.onclick = e => { const el = e.target.closest('.tap'); if (el) press(el); };
+  scene.onkeydown = e => { if (e.key !== 'Enter' && e.key !== ' ') return; const el = e.target.closest('.tap'); if (el) { e.preventDefault(); press(el); } };
 
+  let shape = '';
   const fit = () => {
-    const box = home.querySelector('.ih-map'), map = box && box.querySelector('.isl-map');
-    if (!map || !box.isConnected) return;
-    const W = window.innerWidth, H = window.innerHeight, wide = W / H >= 1.2;
-    home.classList.toggle('wide', wide);
-    if (wide) {
-      const w = Math.ceil(Math.max(W, H * 1.5));
-      map.style.width = w + 'px'; map.style.left = Math.floor((W - w) / 2) + 'px';
-      return;
+    if (!home.isConnected) return;
+    const W = window.innerWidth, H = window.innerHeight, next = W / H >= 1.2 ? 'wide' : 'tall', lay = SkyIsland.LAYOUT[next];
+    if (shape !== next) {
+      shape = next;
+      home.classList.toggle('wide', next === 'wide');
+      scene.innerHTML = SkyIsland.html({ tall: next === 'tall', track: mine, started: Island.startedTracks(passed, Lv), part: lvs.length ? doneN / lvs.length : 1,
+        meImg: FigureUI.figHTML(state, ctx.myStart(), {}, 'isl-fig'), shop: ctx.shopOpen(), boss: islBoss(state), killed: state.boss.boss.killed });
     }
-    map.style.left = '';
-    const w = Math.min(box.clientWidth, box.clientHeight * 1.5);
-    map.style.width = Math.max(200, Math.floor(w)) + 'px';
+    // 가로 화면은 높이에 맞춰 줄이되 세로가 남으면 섬 사이를 벌려 채운다
+    const k = Math.min(W / lay.W, H / (lay.H * (next === 'wide' ? 1 : .86)));
+    scene.style.width = lay.W + 'px'; scene.style.height = H / k + 'px';
+    scene.style.transform = `translateX(${(W - lay.W * k) / 2}px) scale(${k})`;
   };
   islResize = fit;
   window.addEventListener('resize', fit);
-  requestAnimationFrame(fit);
+  fit();
   return home;
 }
 
