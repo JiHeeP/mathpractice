@@ -394,6 +394,7 @@ body.num-wide .app-shell{max-width:64rem}
 .ped-n i { display:block; font-style:normal; font-size:.78em; color:#fff6a0; text-shadow:0 2px 0 #0d6b45; }
 .ped.done .ped-n, .ped.skip .ped-n { color:#0b5137; } .ped.open .ped-n { color:#12427c; }
 .ped.now .ped-cap { width:calc(var(--st) * 1.5); } .ped.now .ped-n { font-size:calc(var(--st) * .36); color:#7a4200; }
+.road-board.night .road-deco, .road-board.night .road-end { filter:brightness(.92) drop-shadow(0 0 14px rgba(255,226,130,.55)); }
 .ped-me { position:absolute; width:calc(var(--st) * 1.06); bottom:calc(var(--st) * .1); pointer-events:none; animation:skBob 1.3s ease-in-out infinite; }
 .ped-me .fig { width:100%; font-size:1rem; }
 .ped-sign { position:absolute; left:var(--sx); bottom:calc(var(--st) * .42 + var(--up, 0px)); transform:translateX(-50%) rotate(-1.5deg); z-index:3; white-space:nowrap; padding:2px 12px 3px; border-radius:10px;
