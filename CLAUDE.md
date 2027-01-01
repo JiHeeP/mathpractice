@@ -33,7 +33,7 @@
 | 게임 로직 (순수) | `js/game.js` `js/island.js` `js/avatar.js` `js/battle.js` | 반 보스·막타(`detectNewKills`), 코인(`totalCoins`), 상점·상자·펫·꾸미기, 섬 구역 해금(`startedTracks`), 캐릭터/별명 규칙, 배틀 계산 |
 | 데이터 계층 | `js/db.js` `js/db-game.js` `js/db-battle.js` | 코어 저장소(Firestore/localStorage·캐시·outbox·draft·학급/기록), 게임 저장소(보스·지갑·상점 트랜잭션·백업), 배틀 실시간 저장소 (`window.DB` 단일 퍼사드) |
 | 세션 · 문제 엔진 | `js/session.js` `js/quiz.js` `js/numinput.js` `js/step-frac.js` `js/scratch.js` `js/numpad.js` `js/fx.js` | 한 판 진행 상태머신(모드 어댑터·타이머·기록 저장), 3가지 문제 엔진, 연습장·숫자판·손맛 |
-| 화면 구성 (UI) | `js/app.js` `js/figure-ui.js` `js/island-ui.js` `js/shop-ui.js` `js/level-ui.js` `js/result-ui.js` `js/battle-ui.js` | 학생 흐름 셸, 캐릭터 합성, 섬·구불길 징검다리, 캐릭터/상점/상자, 목록·레벨 카드, 결과/보스 피드백, 배틀 화면 |
+| 화면 구성 (UI) | `js/app.js` `js/figure-ui.js` `js/sky-island.js` `js/island-ui.js` `js/shop-ui.js` `js/level-ui.js` `js/result-ui.js` `js/battle-ui.js` | 학생 흐름 셸, 캐릭터 합성, 하늘섬 첫 화면 그림(`sky-island.js`), 섬 누르기·구불길 징검다리, 캐릭터/상점/상자, 목록·레벨 카드, 결과/보스 피드백, 배틀 화면 |
 | 교사 화면 | `js/teacher.js` `js/teacher-game-ui.js` | 교사 대시보드·명단·설정, 교사용 게임 관리(보스·코인·별명·학년 말 백업·TV 섬) |
 | 체험 · 검사 | `demo.html` `js/demo-seed.js` `tools/test-*.js` | 체험 페이지(`tools/build-demo.js`로 생성), 단위·레이어 경계 검사(`test-layers.js` 포함) |
 
