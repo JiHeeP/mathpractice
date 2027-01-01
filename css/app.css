@@ -3,7 +3,7 @@
  *   [1] 토큰 · 공용 색·버튼          : :root ~ .stu-on
  *   [2] 문제 풀이 엔진               : 분수 표기 · 풀이판 · 숫자판 · 4지선다 · 그림 · 숫자입력 · 세로셈 · 연습장 · 복습 · 손맛(fx)
  *   [3] 학생 화면 · 세션 · 결과      : 오늘 할 것 · 레벨 카드 · 통과 막대 · 결과 화면 · 틀린 문제 · 섬 위 팝업
- *   [4] 게임 요소                    : 반 보스 · 캐릭터 · 코인 · 반 공동 섬 · 구불길 징검다리 · 상점 · 랜덤 상자 · 펫 · 빛/받침대
+ *   [4] 게임 요소                    : 반 보스 · 캐릭터 · 코인 · 반 공동 섬 · 꽃밭 물길 징검다리 · 상점 · 랜덤 상자 · 펫 · 빛/받침대
  *   [5] 반 배틀                      : 학생 팝업 · 대기실 · 교사 TV 크게 보기
  *   [6] 교사 화면                    : 교사 탭 · 기초/트랙 현황 · 오늘 탭 · 살펴볼 점
  *   [7] 반응형 (크롬북 1024px+ 등)   : 각 구역 하단 @media 블록
@@ -364,8 +364,6 @@ body.num-wide .app-shell{max-width:64rem}
 
 /* 남는 칸(세로 화면 위아래)도 섬으로 채운다 — 같은 그림을 크게 흐리게 깔고, 가운데 또렷한 지도 */
 
-.stone-me img.av-face { position:absolute; inset:0; width:100%; height:100%; max-width:none; transform:none; object-fit:cover; object-position:50% 12%; }
-
 .isl-zone.tap { cursor:pointer; }
 .isl-zone.tap:hover img, .isl-zone.tap:focus img { transform: translateY(-3px) scale(1.04); }
 .isl-zone.tap img { transition: transform .15s; }
@@ -375,60 +373,39 @@ body.num-wide .app-shell{max-width:64rem}
 
 .isl-back-btn { align-self:flex-start; padding:6px 14px; border-radius:999px; background:#ecfeff; border:1.5px solid #a5f3fc; color:#0e7490; font-weight:800; font-size:.9rem; }
 
-.stone-page { display:flex; flex-direction:column; gap:10px; }
-.stone-head { display:flex; align-items:center; gap:10px; }
-.stone-back { flex:none; padding:6px 12px; border-radius:999px; background:#ecfeff; border:1.5px solid #a5f3fc; color:#0e7490; font-weight:800; font-size:.9rem; }
-.stone-title { display:flex; align-items:center; gap:8px; }
-.stone-title img { width:56px; }
-.stone-title b { display:block; font-size:1.15rem; color:#0f172a; }
-.stone-title span { font-size:.8rem; color:#64748b; font-weight:700; }
-/* 구불길 징검다리 */
-.road-page { width:min(980px, 100%) !important; gap:8px; }
-.road-board { position:relative; height:min(380px, calc(100vh - 290px)); min-height:220px; border-radius:20px; overflow:hidden;
-  background: radial-gradient(circle at 14% 22%, #a3e07a 0 7%, transparent 8%), radial-gradient(circle at 82% 74%, #a3e07a 0 6%, transparent 7%),
-    radial-gradient(circle at 58% 12%, #8fd16a 0 5%, transparent 6%), radial-gradient(circle at 36% 86%, #8fd16a 0 5%, transparent 6%), linear-gradient(160deg, #9be070, #6fbf4a); }
+/* ══ 꽃밭 물길 징검다리 (선생님 결정 2027-01-01, 징검다리 B안) — 자리 계산은 island-ui.js roadLayout()·draw() ══ */
+.stone-pop { position:absolute; inset:0; z-index:30; background:#a6cc2b; animation:popIn .18s ease-out; }
+.road-page, .road-board { position:absolute; inset:0; overflow:hidden; }
 .road-board svg { position:absolute; inset:0; }
-.road-board path { fill:none; stroke-linecap:round; stroke-linejoin:round; }
-.road-edge { stroke:#c98a1b; stroke-width:44; } .road-top { stroke:#f7c948; stroke-width:34; } .road-mid { stroke:rgba(255,255,255,.6); stroke-width:3; stroke-dasharray:2 16; }
-.ped { position:absolute; transform:translate(-50%, -62%); display:flex; flex-direction:column; align-items:center; z-index:2; }
-.ped-cap { width:56px; height:42px; border-radius:50% / 45%; display:flex; flex-direction:column; align-items:center; justify-content:center; line-height:1;
-  background:radial-gradient(ellipse at 50% 35%, #9e9e9e, #616161); color:#fff; box-shadow:0 7px 0 #424242, 0 9px 6px rgba(0,0,0,.25); }
-.ped-cap:active { transform:translateY(3px); }
-.ped-n { font-weight:900; font-size:.95rem; }
-.ped-cap i { font-style:normal; font-size:.7rem; color:#ffd54f; margin-top:2px; }
-.ped.done .ped-cap, .ped.skip .ped-cap { background:radial-gradient(ellipse at 50% 35%, #b57a37, #7a4a1c); box-shadow:0 7px 0 #3b220b, 0 9px 6px rgba(0,0,0,.25); }
-.ped.skip .ped-cap { opacity:.85; }
-.ped.open .ped-cap { background:radial-gradient(ellipse at 50% 35%, #a8c7f5, #3b6fd6); box-shadow:0 7px 0 #1e3a8a, 0 9px 6px rgba(0,0,0,.25); }
-.ped.now .ped-cap { width:78px; height:56px; background:radial-gradient(ellipse at 50% 35%, #fff3c4, #f59e0b); color:#7c2d12;
-  box-shadow:0 8px 0 #b45309, 0 0 0 6px rgba(255,255,255,.75), 0 0 30px #ffe082; animation: pedPulse 1.6s ease-in-out infinite; }
-.ped.now .ped-n { font-size:1.25rem; }
-@keyframes pedPulse { 50% { box-shadow:0 8px 0 #b45309, 0 0 0 10px rgba(255,255,255,.45), 0 0 40px #ffe082; } }
-.stone-me { position:relative; width:52px; height:52px; margin-bottom:-6px; border-radius:50%; overflow:hidden; border:3px solid #fff; background:#fff7ed;
-  box-shadow:0 3px 8px rgba(0,0,0,.3); z-index:1; animation: meHop 1.2s ease-in-out infinite; }
-@keyframes meHop { 50% { transform:translateY(-6px); } }
-.ped-sign { position:absolute; bottom:100%; margin-bottom:4px; white-space:nowrap; background:#7c4a1d; color:#fff; font-size:.7rem; font-weight:800;
-  padding:2px 7px; border-radius:6px; box-shadow:0 2px 0 #4a2a0e; }
+.road-board img { max-width:none; }
+.road-board path { fill:none; stroke-linecap:round; stroke-linejoin:round; } .road-board path[stroke-linecap=butt] { stroke-linecap:butt; }
+.road-mid { stroke:none; }
+.road-glint { position:absolute; width:34px; height:4px; margin:-2px 0 0 -17px; border-radius:9px; background:#e6fbff; opacity:.75; animation:roadGlint 3.2s ease-in-out infinite; }
+@keyframes roadGlint { 50% { opacity:.1; } }
+.road-deco, .road-end { position:absolute; pointer-events:none; }
+.road-deco { z-index:1; } .road-end { z-index:3; }
+.ped { position:absolute; z-index:4; }
+.ped.now { z-index:6; }
+.ped-cap { position:absolute; width:var(--st); aspect-ratio:3 / 2; transform:translate(-50%,-44%); filter:drop-shadow(0 4px 2px rgba(0,50,90,.35)); transition:transform .15s; }
+.ped-cap img { width:100%; display:block; }
+.ped-cap:hover { transform:translate(-50%,-50%); } .ped-cap:active { transform:translate(-50%,-38%); }
+.ped-cap:focus-visible { outline:4px solid #2563eb; outline-offset:2px; border-radius:50%; }
+.ped-n { position:absolute; left:0; right:0; top:39%; transform:translateY(-50%); text-align:center; line-height:.92; font-size:calc(var(--st) * .235); color:#33485d; }
+.ped-n i { display:block; font-style:normal; font-size:.78em; color:#fff6a0; text-shadow:0 2px 0 #0d6b45; }
+.ped.done .ped-n, .ped.skip .ped-n { color:#0b5137; } .ped.open .ped-n { color:#12427c; }
+.ped.now .ped-cap { width:calc(var(--st) * 1.5); } .ped.now .ped-n { font-size:calc(var(--st) * .36); color:#7a4200; }
+.ped-me { position:absolute; width:calc(var(--st) * 1.06); bottom:calc(var(--st) * .1); pointer-events:none; animation:skBob 1.3s ease-in-out infinite; }
+.ped-me .fig { width:100%; font-size:1rem; }
+.ped-sign { position:absolute; left:var(--sx); bottom:calc(var(--st) * .42 + var(--up, 0px)); transform:translateX(-50%) rotate(-1.5deg); z-index:3; white-space:nowrap; padding:2px 12px 3px; border-radius:10px;
+  background:linear-gradient(#d9a05f,#a96c33); border:3px solid #7a4a22; color:#fff8e0; font-size:17px; line-height:1.35; text-shadow:0 2px 0 #7a4a22; box-shadow:0 4px 0 rgba(60,40,0,.3); }
+.ped.now .ped-sign { left:calc(var(--st) * .2); bottom:calc(var(--st) * .8); transform:rotate(-1.5deg); }
+.road-title { display:flex; align-items:center; gap:9px; font-size:2rem; line-height:1.2; color:#fff; -webkit-text-stroke:8px #1d4f8f; paint-order:stroke fill; filter:drop-shadow(0 3px 0 #123662); }
+.road-title b { font-weight:400; }
+.road-count { margin-left:auto; }
+.isl-home .road-info.shut { flex-direction:column; align-items:flex-end; } .isl-home:not(.wide) .road-info.shut { align-items:stretch; }
+@media (max-width:699px) { .road-title { font-size:1.45rem; -webkit-text-stroke-width:6px; } .road-info .road-name { white-space:normal; } }
+@media (prefers-reduced-motion: reduce) { .stone-pop, .road-glint, .ped-me { animation:none; } }
 /* 지금 칸의 묶음 이름은 얼굴 옆으로 — 아래에 두면 다음 줄 이름표와 겹쳤다(2026-12-21) */
-.ped.now .ped-sign { bottom:auto; top:0; left:100%; margin:0 0 0 6px; z-index:3; }
-.ped-flag { position:absolute; transform:translate(-30%, -80%); font-size:2rem; z-index:2; pointer-events:none; }
-.road-info { display:flex; align-items:center; gap:12px; padding:2px 4px; }
-.road-name { flex:1; min-width:0; font-size:1.05rem; font-weight:800; color:#0f172a; word-break:keep-all; }
-.road-name b { font-size:1.25rem; margin-right:4px; }
-.road-goal { margin-top:4px; font-size:.85rem; }
-.road-goal .goal { padding:2px 0; background:none; }
-.stone-start { flex:none; padding:12px 26px; border-radius:16px; background:#2563eb; color:#fff; font-size:1.2rem; font-weight:900; box-shadow:0 5px 0 #1e40af; }
-.stone-start:active { transform:translateY(2px); box-shadow:0 2px 0 #1e40af; }
-.road-board.lanes-1 { height:min(250px, calc(100vh - 290px)); }
-.road-board.lanes-2 { height:min(310px, calc(100vh - 290px)); }
-.road-board.tall { height:min(470px, calc(100vh - 300px)); }
-.road-board.tall .ped-sign { display:none; }
-@media (max-width: 560px) {
-  .road-edge { stroke-width:36; } .road-top { stroke-width:28; }
-  .ped-cap { width:46px; height:34px; } .ped-n { font-size:.8rem; } .ped.now .ped-cap { width:60px; height:44px; } .ped.now .ped-n { font-size:1rem; }
-  .stone-me { width:40px; height:40px; } .ped-sign { font-size:.6rem; padding:1px 5px; }
-  .road-info { flex-direction:column; align-items:stretch; } .stone-start { width:100%; }
-}
-@media (prefers-reduced-motion: reduce) { .ped.now .ped-cap, .stone-me { animation:none; } }
 
 /* ══ 하늘섬 첫 화면 (선생님 결정 2027-01-01, 메인 A안) — 그림은 js/sky-island.js, 크기 맞추기는 island-ui.js fit() ══ */
 .isl-home { position:fixed; inset:0; z-index:30; overflow:hidden; isolation:isolate; color:#16324f;
@@ -539,15 +516,8 @@ body.num-wide .app-shell{max-width:64rem}
 .sh-bar .sh-act { box-shadow:0 4px 14px rgba(15,23,42,.18); }
 .sh-msg { margin-bottom:6px; text-align:center; font-size:.85rem; font-weight:800; color:#b91c1c; background:#fef2f2; border:1px solid #fecaca; border-radius:12px; padding:6px 10px; }
 /* 징검다리 팝업 — 섬 입구 위에 뜬다(선생님 요청 2026-12-18) */
-.stone-pop { position:absolute; inset:0; z-index:30; display:flex; align-items:center; justify-content:center; padding:12px;
-  background:rgba(15,23,42,.45); animation: popIn .18s ease-out; }
 @keyframes popIn { from { opacity:0; } }
-.stone-pop .stone-page { width:min(760px, 100%); max-height:100%; overflow:auto; background:#fff; border-radius:24px; padding:14px; box-shadow:0 12px 40px rgba(0,0,0,.3);
-  animation: popUp .22s ease-out; }
 @keyframes popUp { from { transform: translateY(16px) scale(.97); } }
-.stone-pop .stone-head { justify-content:space-between; }
-.stone-x { flex:none; width:40px; height:40px; border-radius:50%; background:#f1f5f9; color:#475569; font-size:1.2rem; font-weight:900; }
-@media (prefers-reduced-motion: reduce) { .stone-pop, .stone-pop .stone-page { animation:none; } }
 /* ── 랜덤 상자 (G5) ── */
 .bx-card { margin-top:.75rem; border-radius:1rem; padding:.75rem .85rem; background:linear-gradient(135deg,#fdf4ff,#eff6ff); border:2px solid #e9d5ff; }
 .bx-top { display:flex; align-items:center; gap:10px; }
@@ -1110,20 +1080,11 @@ body.scratch-flip .num-layout > .scratch { order:-1; }
 
 /* 섬 첫 화면·징검다리·레벨 카드 신규 요소 기본 */
 
-.stone-back-wide { display:none; }
-.road-acts { display:flex; align-items:center; gap:8px; flex:none; }
-.stone-info { padding:12px 16px; border-radius:16px; background:#eff6ff; color:#1d4ed8; border:2px solid #bfdbfe; font-size:1rem; font-weight:900; white-space:nowrap; }
-.stone-info:hover { background:#dbeafe; }
 .ms-track { display:none; }
 .ex-steps { gap:.75rem; }
 .ex-flow { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:.4rem; margin:.35rem 0; }
 .ex-step { padding:.35rem .8rem; border-radius:999px; background:#eff6ff; border:2px solid #93c5fd; color:#1e3a8a; font-weight:900; font-size:.95rem; }
 .ex-arr { color:#94a3b8; font-weight:900; }
-@media (max-width:560px) {
-  .road-acts { width:100%; }
-  .road-acts .stone-info { flex:0 0 auto; padding:10px 12px; font-size:.9rem; }
-  .road-acts .stone-start { flex:1; width:auto; }
-}
 
 /* 1024px 미만(폰·태블릿 세로): 2단으로 묶은 칸을 풀어 예전 세로 순서를 그대로 지킨다 */
 @media (max-width:1023px) {
@@ -1695,65 +1656,6 @@ body.scratch-flip .num-layout > .scratch { order:-1; }
   #modeSelection .ex-ans { font-size:1.3rem; padding:.5rem 1.35rem; border-radius:999px; background:#eff6ff; border:2px solid #93c5fd; color:#1e3a8a; }
   #modeSelection .ex-step { font-size:1.15rem; padding:.5rem 1.1rem; }
 
-  /* 구불길 징검다리 — 100vw × 100dvh 풀스크린 보드 */
-  .stone-pop { padding:0; background:#0f172a; }
-  .stone-pop .stone-page.road-page {
-    width:100% !important;
-    height:100%;
-    max-height:100%;
-    border-radius:0;
-    padding:0;
-    box-shadow:none;
-    gap:0;
-    display:flex;
-    flex-direction:column;
-    overflow:hidden;
-    background:#f0fdf4;
-  }
-  .stone-pop .stone-head {
-    flex:0 0 56px;
-    height:56px;
-    padding:0 1.25rem;
-    background:#0f172a;
-    color:#fff;
-    justify-content:flex-start;
-    gap:1rem;
-    box-shadow:0 2px 10px rgba(15,23,42,.22);
-    z-index:3;
-  }
-  .stone-pop .stone-back-wide {
-    display:inline-flex;
-    align-items:center;
-    padding:.4rem 1rem;
-    border-radius:999px;
-    background:rgba(255,255,255,.14);
-    color:#fff;
-    font-weight:900;
-    font-size:.9rem;
-  }
-  .stone-pop .stone-back-wide:hover { background:rgba(255,255,255,.24); }
-  .stone-pop .stone-title img { width:40px; }
-  .stone-pop .stone-title b { color:#fff; font-size:1.15rem; }
-  .stone-pop .stone-title span { color:#cbd5e1; font-size:.82rem; }
-  .stone-pop .stone-x { margin-left:auto; background:rgba(255,255,255,.14); color:#fff; width:2.3rem; height:2.3rem; }
-  .stone-pop .stone-x:hover { background:rgba(255,255,255,.24); }
-  .stone-pop .road-board {
-    flex:1 1 0;
-    min-height:0;
-    height:auto !important;
-    border-radius:0;
-  }
-  .stone-pop .road-info {
-    flex:0 0 auto;
-    min-height:76px;
-    padding:.75rem 1.75rem;
-    background:#fff;
-    border-top:1px solid #e2e8f0;
-    box-shadow:0 -4px 16px rgba(15,23,42,.08);
-    z-index:3;
-  }
-  .stone-pop .road-name { font-size:1.15rem; }
-  .stone-pop .road-name b { font-size:1.35rem; color:var(--c-main-dark); }
 }
 
 /* 크롬북 실제 창 높이(주소창·작업 표시줄을 뺀 약 640px)와 태블릿 가로 — 낮은 화면에서도 잘리지 않게 줄인다 */
