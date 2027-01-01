@@ -73,11 +73,15 @@ function next() {
   cur = firstCur(); waiting = false; marks = null;
   Scratch.clear();
   document.getElementById('numBody').innerHTML = `
-    ${fixing ? Session.FIX_TAG : ''}
-    ${HELP[level] ? `<div class="text-center mb-2"><button type="button" id="numHelp" class="num-help">${helpOn ? '✓ ' : ''}${HELP[level]} ${helpOn ? '끄기' : '켜기'}</button><div class="text-xs text-gray-500 mt-1">켜면 이 칸도 채점해요</div></div>` : ''}
-    <div id="numStage"></div>
-    <div id="numFb" class="min-h-8 mt-2 text-center font-bold text-lg"></div>
-    ${NumPad.html(isAuto() ? { noGo: true } : isDec() ? { extra: '.', extraLabel: '.' } : {})}`;
+    <div class="num-stage-wrap">
+      ${fixing ? Session.FIX_TAG : ''}
+      ${HELP[level] ? `<div class="text-center mb-2"><button type="button" id="numHelp" class="num-help">${helpOn ? '✓ ' : ''}${HELP[level]} ${helpOn ? '끄기' : '켜기'}</button><div class="text-xs text-gray-500 mt-1">켜면 이 칸도 채점해요</div></div>` : ''}
+      <div id="numStage"></div>
+    </div>
+    <div class="num-deck">
+      <div id="numFb" class="min-h-8 mt-2 text-center font-bold text-lg"></div>
+      ${NumPad.html(isAuto() ? { noGo: true } : isDec() ? { extra: '.', extraLabel: '.' } : {})}
+    </div>`;
   NumPad.bind(document.getElementById('numBody'), press);
   const hb = document.getElementById('numHelp');
   if (hb) hb.onclick = toggleHelp;
@@ -299,7 +303,7 @@ function submit() {
     Session.saveResult();
   };
   // 오답이면 정답을 보고 '다음'을 눌러야 넘어간다(뮤즈 M-01). 판이 안 끝났으면 비슷한 문제를 한 번 더(B안 ①)
-  if (ok) setTimeout(go, tail ? 1800 : 700);
+  if (ok) Session.delayNext(tail ? 1800 : 700, go);
   else if (Session.canFix(done)) Session.waitNext(fb, startFix, '✏️ 비슷한 문제 한 번 더');
   else Session.waitNext(fb, go, done ? '결과 보기 ▶' : '다음 ▶');
 }
@@ -309,7 +313,7 @@ function startFix() { fixing = true; Session.pauseClock(); next(); }
 function fixAnswered(ok, fb, tail) {
   Session.fixDone(ok);
   const back = () => { fixing = false; Session.resumeClock(); next(); };
-  if (ok) { fb.innerHTML = '<span class="t-ok">고쳤어요! ✓</span>'; setTimeout(back, tail ? 1500 : 900); }
+  if (ok) { fb.innerHTML = '<span class="t-ok">고쳤어요! ✓</span>'; Session.delayNext(tail ? 1500 : 900, back); }
   else { fb.innerHTML += '<div class="text-sm text-gray-500 mt-1">괜찮아요. 정답을 보고 다음 문제로 가요</div>'; Session.waitNext(fb, back, '다음 ▶'); }
 }
 

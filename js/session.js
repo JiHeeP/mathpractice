@@ -38,11 +38,12 @@ const MODES = {
     init(cfg) { S.total = cfg.chalQ; S.timeLimit = cfg.chalTime; },
     header(x, snd) {
       const face = typeof App !== 'undefined' && App.myFace ? App.myFace() : '', p0 = pct(S.solved, S.total);
-      return `<div class="sx-top"><span class="sx-num" id="sessSolved">${S.solved} / ${S.total}</span>
+      const lv = window.Levels && S.level ? Levels.levelName(S.level) : '';
+      return `<div class="sx-hud"><div class="sx-top">${lv ? `<span class="sx-lv">${lv}</span>` : ''}<span class="sx-num" id="sessSolved">${S.solved} / ${S.total}</span>
           <div class="sx-walk${face ? ' has-face' : ''}"><div class="sx-bar"><b id="sessProg" style="width:${p0}%"></b></div>
             ${face ? `<span class="sx-face" id="sessFace" style="left:${p0}%">${face}</span>` : ''}<span class="sx-flag" aria-hidden="true">🏁</span></div>${snd}${x}</div>
         <div class="sx-clock" id="sessClock">⏱<div class="sx-bar"><b id="sessClockBar" style="width:100%"></b></div><span id="sessTimer">--</span></div>
-        <div id="sessWindow" class="mb-3">${windowHTML(S.level, S.recent, S.wasPassed || S.justPassed)}</div>`;
+        <div id="sessWindow" class="mb-3">${windowHTML(S.level, S.recent, S.wasPassed || S.justPassed)}</div></div>`;
     },
     startTimer() {
       const paint = () => {
@@ -97,9 +98,9 @@ const MODES = {
       S.battle = { score: 0, correct: 0, wrong: 0, streak: 0 };
     },
     header(x) {
-      return `<div class="sx-top bt-top"><span class="bt-tag">⚔️ 반 배틀</span><span class="bt-score">⭐ <b id="btScore">0</b>점</span>
+      return `<div class="sx-hud sx-hud-bt"><div class="sx-top bt-top"><span class="bt-tag">⚔️ 반 배틀</span><span class="bt-score">⭐ <b id="btScore">0</b>점</span>
           <span id="btCombo" class="bt-combo"></span><span class="flex-1"></span>${x}</div>
-        <div class="sx-clock" id="sessClock">⏱<div class="sx-bar"><b id="sessClockBar" style="width:100%"></b></div><span id="sessTimer">--</span></div>`;
+        <div class="sx-clock" id="sessClock">⏱<div class="sx-bar"><b id="sessClockBar" style="width:100%"></b></div><span id="sessTimer">--</span></div></div>`;
     },
     startTimer() {
       const paintB = () => {
@@ -130,8 +131,9 @@ const MODES = {
   free: {
     init() { S.total = 0; S.timeLimit = 0; },
     header(x, snd) {
-      return `<div class="sx-top"><span class="sx-num" id="sessSolved">${S.solved}문제</span>
-        <span class="sx-free">🌱 연습 · 점수 없음</span><span class="flex-1"></span>${snd}${x}</div>`;
+      const lv = window.Levels && S.level ? Levels.levelName(S.level) : '';
+      return `<div class="sx-hud"><div class="sx-top">${lv ? `<span class="sx-lv">${lv}</span>` : ''}<span class="sx-num" id="sessSolved">${S.solved}문제</span>
+        <span class="sx-free">🌱 연습 · 점수 없음</span><span class="flex-1"></span>${snd}${x}</div></div>`;
     },
     startTimer() {},
     onProblemDone(ok) {
@@ -171,9 +173,9 @@ function mountShell(cfg, bodyId) {
   const area = document.getElementById('practiceArea');
   area.classList.remove('hidden');
   area.innerHTML = `${headerHTML()}${Scratch.wrap(cfg, `
-    <div class="bg-white rounded-2xl shadow-lg border border-gray-100 p-5">
-      <div class="text-center text-xs text-gray-400 font-black mb-4 tracking-widest">${cfg.label}</div>
-      <div id="${bodyId}"></div>
+    <div class="prac-card bg-white rounded-2xl shadow-lg border border-gray-100 p-5">
+      <div class="prac-label text-center text-xs text-gray-400 font-black mb-4 tracking-widest">${cfg.label}</div>
+      <div id="${bodyId}" class="prac-body"></div>
     </div>`)}`;
   Scratch.mount();
 }
@@ -273,6 +275,32 @@ function waitNext(fbEl, go, label) {
   adapter().waitNext(fbEl, go, label);
 }
 
+/* ═══ 정답 뒤 짧은 대기 (Space/Enter 빨리감기 지원 · 나갈 때 자동 취소) ═══ */
+let cancelDelay = null;
+function delayNext(ms, go) {
+  if (cancelDelay) cancelDelay();
+  let done = false;
+  let tid = null, armId = null;
+  const finish = run => {
+    if (done) return;
+    done = true;
+    clearTimeout(tid); clearTimeout(armId);
+    document.removeEventListener('keydown', onKey, true);
+    if (cancelDelay === cancel) cancelDelay = null;
+    if (run) go();
+  };
+  const cancel = () => finish(false);
+  const onKey = e => {
+    if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) {
+      const pa = document.getElementById('practiceArea');
+      if (pa && !pa.classList.contains('hidden')) { e.preventDefault(); e.stopPropagation(); finish(true); }
+    }
+  };
+  cancelDelay = cancel;
+  tid = setTimeout(() => finish(true), ms);
+  armId = setTimeout(() => { if (!done) document.addEventListener('keydown', onKey, true); }, 60);
+}
+
 /* ═══ 문제 완료 · 결과 저장 ═══ */
 function problemDone(ok) {
   S.solved++;
@@ -281,6 +309,7 @@ function problemDone(ok) {
 }
 
 function finishHTML() {
+  if (cancelDelay) cancelDelay();
   if (window.Fx) Fx.clearCombo();
   if (typeof Scratch !== 'undefined') Scratch.hide();
   stopTimer();
@@ -351,6 +380,7 @@ window.addEventListener('beforeunload', e => {
 
 function exit(after) {
   if (typeof after !== 'string') after = undefined;
+  if (cancelDelay) cancelDelay();
   stopTimer();
   if (guarded && !leavingByBack && after !== 'again') {
     guarded = false;
@@ -365,7 +395,7 @@ function exit(after) {
 
 window.Session = {
   state: S, start, mountShell, isChallenge, isBattle, elapsed,
-  headerHTML, updateSolved, startTimer, stopTimer, penalize, waitNext,
+  headerHTML, updateSolved, startTimer, stopTimer, penalize, waitNext, delayNext,
   canFix, pauseClock, resumeClock, fixDone, FIX_TAG, noteWrong,
   problemDone, finishHTML, saveResult, exit, windowHTML
 };

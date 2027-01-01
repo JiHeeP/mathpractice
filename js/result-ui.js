@@ -25,13 +25,17 @@ function finishHTML(S, dur) {
   if (S.failedOut || (!passed && !S.wasPassed)) {
     const fig = typeof App !== 'undefined' && App.myFig ? App.myFig() : '';
     return `<div class="res-card res-retry bg-white p-4 rounded-2xl border border-gray-200 text-center">
-      <div class="rr-top">${fig ? `<div class="rr-fig" aria-hidden="true">${fig}</div>` : ''}
-        <div class="rr-main"><div class="rr-title">다시 도전! 💪</div><div class="rr-sub">잠깐 쉬고 한 번 더 해 보자</div>
-          <div class="rc-pills">${pill('맞힌 문제', '⭕ ' + S.correct)}${S.failedOut ? '' : pill('걸린 시간', '⏱ ' + mmss(dur), over ? 'rc-over' : '')}</div></div></div>
-      ${note}
-      <div id="sessGoal"></div>
-      <div id="sessBoss"></div>
-      ${wrongsHTML(S.wrongs)}
+      <div class="res-grid">
+        <div class="res-left">
+          <div class="rr-top">${fig ? `<div class="rr-fig" aria-hidden="true">${fig}</div>` : ''}
+            <div class="rr-main"><div class="rr-title">다시 도전! 💪</div><div class="rr-sub">잠깐 쉬고 한 번 더 해 보자</div>
+              <div class="rc-pills">${pill('맞힌 문제', '⭕ ' + S.correct)}${S.failedOut ? '' : pill('걸린 시간', '⏱ ' + mmss(dur), over ? 'rc-over' : '')}</div></div></div>
+          ${note}
+          <div id="sessGoal"></div>
+          ${wrongsHTML(S.wrongs)}
+        </div>
+        <div class="res-right"><div id="sessBoss"></div></div>
+      </div>
       <div class="res-btns rc-btns"><button onclick="Session.exit('again')" class="big-btn big-go">🔁 다시 도전</button>${back}</div>
     </div>`;
   }
@@ -50,27 +54,35 @@ function finishHTML(S, dur) {
       : `<button onclick="Session.exit('again')" class="big-btn big-go">🔥 한 번 더</button>`;
     return `<div class="res-card res-clear bg-white p-4 rounded-2xl border border-gray-200 text-center">
       <div class="rc-conf" aria-hidden="true">${conf}</div>
-      <div class="rc-title">${lvName} CLEAR!</div>
-      <div class="rc-pills">${pill('맞힌 문제', '⭕ ' + S.correct)}${pill('걸린 시간', '⏱ ' + mmss(dur), over ? 'rc-over' : '')}</div>
-      ${note}
-      <div id="sessGoal"></div>
-      <div id="sessBoss"></div>
-      ${wrongsHTML(S.wrongs)}
+      <div class="res-grid">
+        <div class="res-left">
+          <div class="rc-title">${lvName} CLEAR!</div>
+          <div class="rc-pills">${pill('맞힌 문제', '⭕ ' + S.correct)}${pill('걸린 시간', '⏱ ' + mmss(dur), over ? 'rc-over' : '')}</div>
+          ${note}
+          <div id="sessGoal"></div>
+          ${wrongsHTML(S.wrongs)}
+        </div>
+        <div class="res-right"><div id="sessBoss"></div></div>
+      </div>
       <div class="res-btns rc-btns">${hop}${buttons}${back}</div>
     </div>`;
   }
 
   // 이미 통과한 레벨을 끝까지 다시 푼 판
   const buttons = `<button onclick="Session.exit('again')" class="big-btn big-go">🔥 한 번 더</button>`;
-  return `<div class="res-card bg-white p-4 rounded-2xl border border-gray-200 text-center">
-    <div class="res-line"><b class="t-main">잘했어요!</b><span class="t-ok">⭕ ${S.correct}</span><span class="t-no">❌ ${S.incorrect}</span><span class="${over ? 't-no' : 't-main'}">⏱ ${mmss(dur)}</span></div>
-    ${over ? '<div class="mb-2 text-sm font-bold t-no">시간이 지났어요</div>' : ''}
-    ${note}
-    <div id="sessGoal"></div>
-    <div id="sessBoss"></div>
-    ${wrongsHTML(S.wrongs)}
-    <div class="res-btns flex flex-col gap-3">${buttons}
-      <button onclick="Session.exit()" class="text-sm font-bold text-gray-500 underline mt-1">목록으로</button></div>
+  return `<div class="res-card res-again bg-white p-4 rounded-2xl border border-gray-200 text-center">
+    <div class="res-grid">
+      <div class="res-left">
+        <div class="res-line"><b class="t-main">잘했어요!</b><span class="t-ok">⭕ ${S.correct}</span><span class="t-no">❌ ${S.incorrect}</span><span class="${over ? 't-no' : 't-main'}">⏱ ${mmss(dur)}</span></div>
+        ${over ? '<div class="mb-2 text-sm font-bold t-no">시간이 지났어요</div>' : ''}
+        ${note}
+        <div id="sessGoal"></div>
+        ${wrongsHTML(S.wrongs)}
+      </div>
+      <div class="res-right"><div id="sessBoss"></div></div>
+    </div>
+    <div class="res-btns rc-btns flex flex-col gap-3">${buttons}
+      <button onclick="Session.exit()" class="big-btn rc-home">목록으로</button></div>
   </div>`;
 }
 

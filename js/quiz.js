@@ -30,19 +30,23 @@ function nextQuestion() {
   waiting = false;
   Scratch.clear();
   document.getElementById('quizBody').innerHTML = `
-    ${fixing ? Session.FIX_TAG : ''}
-    ${cur.unit ? `<div class="q-unit">${cur.unit}</div>` : ''}
-    <div class="text-center mb-6"><div class="quiz-q">${cur.display}</div></div>
-    ${hintHTML()}
-    <div id="quizChoices" class="grid grid-cols-2 gap-3"></div>
-    <div id="quizFb" class="min-h-8 mt-4 text-center font-bold text-lg"></div>`;
+    <div class="quiz-stage">
+      ${fixing ? Session.FIX_TAG : ''}
+      ${cur.unit ? `<div class="q-unit">${cur.unit}</div>` : ''}
+      <div class="text-center quiz-q-wrap"><div class="quiz-q">${cur.display}</div></div>
+      ${hintHTML()}
+    </div>
+    <div class="quiz-deck">
+      <div id="quizChoices" class="grid grid-cols-2 gap-3"></div>
+      <div id="quizFb" class="min-h-8 mt-4 text-center font-bold text-lg"></div>
+    </div>`;
   const hb = document.getElementById('hintBtn');
   if (hb) hb.onclick = showHint;
   const grid = document.getElementById('quizChoices');
   cur.choices.forEach((c, i) => {
     const btn = document.createElement('button');
-    btn.className = 'quiz-choice';
-    btn.innerHTML = c.html;
+    btn.className = `quiz-choice qc-c${i % 4}`;
+    btn.innerHTML = `<span class="qc-key hide-touch" aria-hidden="true">${i + 1}</span><span class="qc-body">${c.html}</span>`;
     btn.onclick = () => pick(i, btn);
     grid.appendChild(btn);
   });
@@ -95,7 +99,7 @@ function pick(i, btn) {
       Session.saveResult();
     } else nextQuestion();
   };
-  if (ok) setTimeout(go, 700);
+  if (ok) Session.delayNext(700, go);
   else if (Session.canFix(done)) Session.waitNext(fb, startFix, '✏️ 비슷한 문제 한 번 더');
   else Session.waitNext(fb, go, done ? '결과 보기 ▶' : '다음 ▶');
 }
@@ -105,7 +109,7 @@ function startFix() { fixing = true; Session.pauseClock(); nextQuestion(); }
 function fixAnswered(ok, fb) {
   Session.fixDone(ok);
   const back = () => { fixing = false; Session.resumeClock(); nextQuestion(); };
-  if (ok) { fb.innerHTML = '<span class="t-ok">고쳤어요! ✓</span>'; setTimeout(back, 900); }
+  if (ok) { fb.innerHTML = '<span class="t-ok">고쳤어요! ✓</span>'; Session.delayNext(900, back); }
   else { fb.innerHTML += '<div class="text-sm text-gray-500 mt-1">괜찮아요. 정답을 보고 다음 문제로 가요</div>'; Session.waitNext(fb, back, '다음 ▶'); }
 }
 

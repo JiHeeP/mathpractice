@@ -364,10 +364,12 @@ function render() {
   area.classList.remove('hidden');
   // 연습장이 붙는 과정형 레벨(cfg.scratch, 지금은 L15)은 문제 옆에 연습장. 문제마다 새로 그려지므로 저절로 지워진다
   area.innerHTML = `${Session.headerHTML()}${Scratch.wrap(cfg, `
-    <div class="bg-white rounded-2xl shadow-lg border border-gray-100 p-5">
-      <div class="text-center text-xs text-gray-400 font-black mb-3 tracking-widest">${cfg.label}</div>
-      ${boardHTML()}
-      <div id="stepQArea" class="mt-5"></div>
+    <div class="prac-card prac-step bg-white rounded-2xl shadow-lg border border-gray-100 p-5">
+      <div class="prac-label text-center text-xs text-gray-400 font-black mb-3 tracking-widest">${cfg.label}</div>
+      <div class="step-layout">
+        ${boardHTML()}
+        <div id="stepQArea" class="mt-5"></div>
+      </div>
     </div>`)}`;
   Scratch.mount();
 }
@@ -582,6 +584,13 @@ function onProbDone() {
   const done = Session.problemDone(probOK);
   if (done) {
     document.getElementById('stepQArea').innerHTML = Session.finishHTML() + summaryHTML();
+    // 넓은 화면은 결과가 화면에 꽉 차므로 단계별 시간표를 왼쪽 칸 안에 접어 둔다(좁은 화면은 결과 아래 그대로)
+    const qa = document.getElementById('stepQArea'), left = qa.querySelector('.res-left'), tt = qa.querySelector(':scope > .tt');
+    if (left && tt && window.matchMedia('(min-width:1024px)').matches) {
+      const d = document.createElement('details');
+      d.className = 'wr-box tt-box'; d.innerHTML = '<summary>⏱ 단계별 걸린 시간 보기</summary>';
+      d.appendChild(tt); left.appendChild(d);
+    }
     Session.saveResult();
     return;
   }
